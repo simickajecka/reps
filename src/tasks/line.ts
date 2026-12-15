@@ -19,6 +19,9 @@ export interface TaskLine {
 	created?: string;
 	cancelled?: string;
 	recurrence?: string;
+	/** HH:mm from a leading "10:00" or "10:00 - 12:00" (Day Planner format). */
+	startTime?: string;
+	endTime?: string;
 }
 
 const TASK_RE = /^(\s*(?:[-*+]|\d+[.)])\s+\[)(.)(\]\s?)(.*)$/;
@@ -58,6 +61,7 @@ const RECURRENCE_RE = new RegExp(`🔁${VS}\\s*([^${FIELD_START}^]+?)\\s*(?=[${F
 const OTHER_FIELDS_RE = new RegExp(`(?:🆔|⛔|🏁)${VS}\\s*[^\\s${FIELD_START}]*`, "gu");
 const BLOCK_ID_RE = /\s\^[\w-]+\s*$/;
 const TAG_RE = /(^|\s)(#[^\s#]+)/g;
+const TIME_PREFIX_RE = /^([01]?\d|2[0-3]):([0-5]\d)(?:\s*-\s*([01]?\d|2[0-3]):([0-5]\d))?(?=\s|$)\s*/;
 
 function fieldRegex(field: DateField, flags = "u"): RegExp {
 	return new RegExp(`\\s*${DATE_MARKERS[field]}${VS}\\s*${DATE}`, flags);
@@ -98,7 +102,15 @@ export function parseTaskLine(line: string): TaskLine | null {
 	}
 
 	body = body.replace(OTHER_FIELDS_RE, "").replace(BLOCK_ID_RE, "");
-	task.text = body.replace(/\s+/g, " ").trim();
+	body = body.replace(/\s+/g, " ").trim();
+
+	const time = TIME_PREFIX_RE.exec(body);
+	if (time) {
+		task.startTime = `${time[1].padStart(2, "0")}:${time[2]}`;
+		if (time[3]) task.endTime = `${time[3].padStart(2, "0")}:${time[4]}`;
+		body = body.slice(time[0].length);
+	}
+	task.text = body;
 	task.tags = Array.from(task.text.matchAll(TAG_RE), (m) => m[2]);
 	return task;
 }
@@ -136,6 +148,15 @@ export function setPriority(line: string, priority: Priority | null): string {
 		return updated.slice(0, blockId.index).trimEnd() + ` ${emoji}` + blockId[0];
 	}
 	return `${updated.trimEnd()} ${emoji}`;
+}
+
+/** Sets or (with null) removes the leading time. */
+export function setTime(line: string, start: string | null, end: string | null = null): string {
+	return line.replace(TASK_RE, (_m, head: string, status: string, close: string, rest: string) => {
+		const text = rest.replace(TIME_PREFIX_RE, "");
+		const time = start ? `${start}${end ? ` - ${end}` : ""} ` : "";
+		return `${head}${status}${close.trimEnd()} ${time}${text}`;
+	});
 }
 
 export function setStatus(line: string, status: string): string {

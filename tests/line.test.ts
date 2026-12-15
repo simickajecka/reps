@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseTaskLine, setDateField, setPriority, setStatus, toggleDone } from "../src/tasks/line";
+import { parseTaskLine, setDateField, setPriority, setStatus, setTime, toggleDone } from "../src/tasks/line";
 
 describe("parseTaskLine", () => {
 	it("reads every field", () => {
@@ -61,6 +61,33 @@ describe("setDateField", () => {
 		expect(setDateField("- [ ] a ⏳ 2026-12-16 ⏳ 2026-12-17", "scheduled", "2026-12-18")).toBe(
 			"- [ ] a ⏳ 2026-12-18",
 		);
+	});
+});
+
+describe("times", () => {
+	it("reads a leading time range", () => {
+		expect(parseTaskLine("- [ ] 10:00 - 12:00 study PPO #learn ⏳ 2026-12-16")).toMatchObject({
+			text: "study PPO #learn",
+			startTime: "10:00",
+			endTime: "12:00",
+			scheduled: "2026-12-16",
+		});
+		const call = parseTaskLine("- [ ] 9:05 call");
+		expect(call).toMatchObject({ text: "call", startTime: "09:05" });
+		expect(call?.endTime).toBeUndefined();
+	});
+
+	it("leaves numbers that aren't times alone", () => {
+		const rounds = parseTaskLine("- [ ] 25:00 rounds");
+		expect(rounds?.text).toBe("25:00 rounds");
+		expect(rounds?.startTime).toBeUndefined();
+		expect(parseTaskLine("- [ ] read 10:00 notes")?.startTime).toBeUndefined();
+	});
+
+	it("sets, replaces and removes the time", () => {
+		expect(setTime("- [ ] study ⏳ 2026-12-16", "10:00", "11:30")).toBe("- [ ] 10:00 - 11:30 study ⏳ 2026-12-16");
+		expect(setTime("- [ ] 10:00 - 11:30 study", "14:00", "15:30")).toBe("- [ ] 14:00 - 15:30 study");
+		expect(setTime("  - [x] 10:00 study", null)).toBe("  - [x] study");
 	});
 });
 

@@ -13,6 +13,10 @@ export interface ParsedTask {
 	scheduled?: string;
 	/** YYYY-MM-DD */
 	due?: string;
+	/** HH:mm, 24-hour */
+	startTime?: string;
+	/** HH:mm, 24-hour; only with startTime */
+	endTime?: string;
 	tags: string[];
 }
 
@@ -56,6 +60,13 @@ const SHORT_WEEKDAY_LEAD_RE = /\b(on|by|due|next|this|until|till|before)\s+$/i;
 
 const DUE_LEAD_RE = /\b(?:due|by)(?:\s+on)?\s*$/i;
 const ON_LEAD_RE = /\bon\s*$/i;
+const TIME_LEAD_RE = /\b(?:at|from)\s*$/i;
+
+// chrono skips bare hour ranges, so "today 10-12" is read here, but only
+// right after a date: on its own "chapters 1-3" is not a time.
+const HOUR_RANGE_RE = /^\s+(?:at\s+|from\s+)?(\d{1,2})(?::([0-5]\d))?\s*[-–]\s*(\d{1,2})(?::([0-5]\d))?(?=\s|$)/i;
+// chrono reads "18h" as "in 18 hours"; people mean 18:00.
+const HOUR_SUFFIX_RE = /^(\d{1,2})h$/i;
 
 export function parseTask(input: string, now: Date = new Date()): ParsedTask {
 	let text = input.replace(CHECKBOX_RE, "");
@@ -72,6 +83,7 @@ export function parseTask(input: string, now: Date = new Date()): ParsedTask {
 	if (date) {
 		let before = text.slice(0, date.index);
 		const after = text.slice(date.index + date.text.length);
+		if (date.startTime) before = before.replace(TIME_LEAD_RE, "");
 		if (DUE_LEAD_RE.test(before)) {
 			due = date.value;
 			before = before.replace(DUE_LEAD_RE, "");
@@ -85,7 +97,7 @@ export function parseTask(input: string, now: Date = new Date()): ParsedTask {
 	const description = text.replace(/\s+/g, " ").trim();
 	const tags = Array.from(description.matchAll(TAG_RE), (m) => m[2]);
 
-	return { description, priority, scheduled, due, tags };
+	return { description, priority, scheduled, due, startTime: date?.startTime, endTime: date?.endTime, tags };
 }
 
 export function formatTask(task: ParsedTask, options: FormatOptions = {}): string {
@@ -95,7 +107,8 @@ export function formatTask(task: ParsedTask, options: FormatOptions = {}): strin
 		description = `${taskTag} ${description}`;
 	}
 
-	const parts = [`- [ ] ${description}`];
+	const time = task.startTime ? `${task.startTime}${task.endTime ? ` - ${task.endTime}` : ""} ` : "";
+	const parts = [`- [ ] ${time}${description}`];
 	if (task.priority) parts.push(PRIORITY_EMOJI[task.priority]);
 	if (options.created) parts.push(`➕ ${options.created}`);
 	if (task.scheduled) parts.push(`⏳ ${task.scheduled}`);
@@ -107,6 +120,8 @@ interface FoundDate {
 	index: number;
 	text: string;
 	value: string;
+	startTime?: string;
+	endTime?: string;
 }
 
 function findDate(text: string, now: Date): FoundDate | undefined {
@@ -120,8 +135,18 @@ function findDate(text: string, now: Date): FoundDate | undefined {
 		const end = start + result.text.length;
 		if (protectedSpans.some(([s, e]) => start < e && end > s)) continue;
 
+		const hourWord = HOUR_SUFFIX_RE.exec(result.text.trim());
+		if (hourWord) {
+			const hour = Number(hourWord[1]);
+			if (hour > 23) continue;
+			return { index: start, text: result.text, value: toISODate(now), startTime: `${pad(hour)}:00` };
+		}
+
+		const dayKnown = result.start.isCertain("day") || result.start.isCertain("weekday");
+		const hourKnown = result.start.isCertain("hour");
 		// "March" or "next month" alone gives no real day to put on a task.
-		if (!result.start.isCertain("day") && !result.start.isCertain("weekday")) continue;
+		// A time alone ("at 10") means the next such time, today or tomorrow.
+		if (!dayKnown && !hourKnown) continue;
 
 		if (
 			SHORT_WEEKDAY_RE.test(result.text.trim()) &&
@@ -130,9 +155,39 @@ function findDate(text: string, now: Date): FoundDate | undefined {
 			continue;
 		}
 
-		return { index: start, text: result.text, value: toISODate(result.start.date()) };
+		let matched = result.text;
+		let startTime = hourKnown ? clock(result.start.date()) : undefined;
+		let endTime = startTime && result.end?.isCertain("hour") ? clock(result.end.date()) : undefined;
+		if (!startTime) {
+			const range = HOUR_RANGE_RE.exec(text.slice(end));
+			const from = range && toClock(range[1], range[2]);
+			const to = range && toClock(range[3], range[4]);
+			if (range && from && to) {
+				startTime = from;
+				endTime = to;
+				matched = text.slice(start, end + range[0].length);
+			}
+		}
+		if (startTime && endTime && endTime <= startTime) endTime = undefined;
+
+		return { index: start, text: matched, value: toISODate(result.start.date()), startTime, endTime };
 	}
 	return undefined;
+}
+
+function pad(n: number): string {
+	return String(n).padStart(2, "0");
+}
+
+function clock(date: Date): string {
+	return `${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+function toClock(hour: string, minute: string | undefined): string | undefined {
+	const h = Number(hour);
+	const m = Number(minute ?? 0);
+	if (h > 23 || m > 59) return undefined;
+	return `${pad(h)}:${pad(m)}`;
 }
 
 function hasTag(description: string, tag: string): boolean {

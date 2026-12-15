@@ -71,6 +71,36 @@ describe("parseTask", () => {
 		});
 	});
 
+	describe("times", () => {
+		it.each([
+			["study PPO tomorrow 10:00-12:00", "study PPO", "2026-12-16", "10:00", "12:00"],
+			["monthly meeting today 10-12", "monthly meeting", "2026-12-15", "10:00", "12:00"],
+			["lecture friday from 14 to 16", "lecture", "2026-12-18", "14:00", "16:00"],
+			["read paper friday at 9", "read paper", "2026-12-18", "09:00", undefined],
+			["standup 10am-10:30am", "standup", "2026-12-15", "10:00", "10:30"],
+			["exam prep 9:30", "exam prep", "2026-12-15", "09:30", undefined],
+			["review at 18h", "review", "2026-12-15", "18:00", undefined],
+		])("%s", (input, description, scheduled, startTime, endTime) => {
+			expect(parse(input)).toMatchObject({ description, scheduled, startTime, endTime });
+		});
+
+		it("does not read hour ranges without a date", () => {
+			expect(parse("chapters 1-3")).toMatchObject({ description: "chapters 1-3", startTime: undefined });
+			expect(parse("pages 10-20")).toMatchObject({ description: "pages 10-20", scheduled: undefined });
+		});
+
+		it("keeps a date when the time word is vague", () => {
+			expect(parse("review notes tonight")).toMatchObject({ scheduled: "2026-12-15", startTime: undefined });
+		});
+
+		it("writes times first, like Day Planner", () => {
+			expect(formatTask(parse("study PPO tomorrow 10-12 #learn"), { taskTag: "#task" })).toBe(
+				"- [ ] 10:00 - 12:00 #task study PPO #learn ⏳ 2026-12-16",
+			);
+			expect(formatTask(parse("call at 9"))).toBe("- [ ] 09:00 call ⏳ 2026-12-15");
+		});
+	});
+
 	describe("priority", () => {
 		it.each([
 			["!highest", "highest"],

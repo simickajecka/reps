@@ -1,7 +1,9 @@
 /* Reps follows the accent color set in Settings → Appearance. */
 
 .reps-modal,
-.reps-planner {
+.reps-planner,
+.reps-focus,
+.reps-habits {
 	--reps-accent: var(--interactive-accent);
 	--reps-accent-soft: color-mix(in srgb, var(--reps-accent) 14%, transparent);
 	--reps-accent-faint: color-mix(in srgb, var(--reps-accent) 6%, transparent);
@@ -11,7 +13,8 @@
 
 /* Task colors: soft fills with darker text of the same hue. */
 .reps-planner,
-.reps-modal {
+.reps-modal,
+.reps-habits {
 	--reps-tone: var(--text-faint);
 }
 .reps-prio-highest { --reps-tone: var(--color-red); }
@@ -990,4 +993,390 @@
 	.reps-more {
 		display: none;
 	}
+}
+
+/* ---------------------------------------------------------------- focus */
+
+.workspace-leaf-content[data-type="reps-focus"] .view-content {
+	padding: 0;
+}
+
+.reps-focus {
+	height: 100%;
+	overflow-y: auto;
+	container: reps-focus / inline-size;
+	background-color: var(--background-secondary);
+}
+
+.reps-focus button {
+	box-shadow: none;
+}
+
+.reps-focus-wrap {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+	align-items: start;
+	gap: var(--size-4-3);
+	max-width: 960px;
+	margin: 0 auto;
+	padding: var(--size-4-3);
+}
+
+@container reps-focus (max-width: 620px) {
+	.reps-focus-wrap {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
+.reps-focus-timer,
+.reps-focus-stats {
+	border-radius: 16px;
+	background-color: var(--reps-card);
+}
+
+.reps-focus-timer {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: var(--size-4-4);
+	padding: var(--size-4-5) var(--size-4-4) var(--size-4-6);
+}
+
+.reps-focus .reps-seg {
+	display: inline-flex;
+	gap: 2px;
+	padding: 3px;
+	border-radius: 999px;
+	background-color: var(--background-modifier-hover);
+}
+
+.reps-focus .reps-seg button {
+	height: auto;
+	padding: 4px var(--size-4-4);
+	border: none;
+	border-radius: 999px;
+	background: transparent;
+	color: var(--text-muted);
+	font-size: var(--font-ui-small);
+}
+
+.reps-focus .reps-seg button.is-active {
+	background-color: var(--reps-card);
+	color: var(--reps-accent);
+	font-weight: 600;
+}
+
+.reps-focus .reps-seg button:disabled {
+	opacity: 0.45;
+	cursor: not-allowed;
+}
+
+.reps-focus-task {
+	display: flex;
+	align-items: center;
+	gap: 2px;
+	max-width: 100%;
+}
+
+.reps-focus .reps-focus-task-pick {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	max-width: 300px;
+	height: auto;
+	padding: 6px var(--size-4-3);
+	border: none;
+	border-radius: 999px;
+	background-color: var(--background-modifier-hover);
+	color: var(--text-muted);
+	font-size: var(--font-ui-small);
+}
+
+.reps-focus .reps-focus-task-pick span:last-child {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.reps-focus .reps-focus-task-pick.has-task {
+	background-color: var(--reps-accent-faint);
+	color: var(--reps-accent);
+	font-weight: 600;
+}
+
+.reps-focus-task-icon {
+	display: inline-flex;
+	flex: none;
+}
+
+.reps-focus-task-icon svg {
+	width: 14px;
+	height: 14px;
+}
+
+.reps-ring {
+	position: relative;
+	width: min(250px, 72cqi);
+	aspect-ratio: 1;
+}
+
+.reps-ring svg {
+	width: 100%;
+	height: 100%;
+	transform: rotate(-90deg);
+}
+
+.reps-ring-track,
+.reps-ring-progress {
+	fill: none;
+	stroke-width: 7;
+}
+
+.reps-ring-track {
+	stroke: var(--background-modifier-hover);
+}
+
+.reps-ring-progress {
+	stroke: var(--reps-accent);
+	stroke-linecap: round;
+	transition: stroke-dashoffset 0.9s linear;
+}
+
+.reps-ring.is-break .reps-ring-progress {
+	stroke: var(--color-green);
+}
+
+.reps-ring-face {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 2px;
+}
+
+.reps-ring-clock {
+	font-size: 3em;
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+	letter-spacing: -0.03em;
+}
+
+.reps-ring-phase {
+	font-size: var(--font-ui-small);
+	color: var(--text-muted);
+}
+
+.reps-focus-dots {
+	display: flex;
+	gap: 7px;
+}
+
+.reps-focus-dots span {
+	width: 8px;
+	height: 8px;
+	border: 1.5px solid var(--reps-accent);
+	border-radius: 999px;
+}
+
+.reps-focus-dots span.is-done {
+	background-color: var(--reps-accent);
+}
+
+.reps-focus-controls {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: var(--size-4-2);
+	width: 100%;
+}
+
+.reps-focus .reps-focus-primary,
+.reps-focus .reps-focus-secondary {
+	width: min(220px, 100%);
+	height: 40px;
+	border-radius: 999px;
+	font-size: var(--font-ui-medium);
+}
+
+.reps-focus .reps-focus-primary {
+	border: none;
+	background-color: var(--reps-accent);
+	color: var(--text-on-accent);
+	font-weight: 600;
+}
+
+.reps-focus .reps-focus-primary:hover {
+	background-color: var(--interactive-accent-hover);
+}
+
+.reps-focus .reps-focus-secondary {
+	height: 36px;
+	border: 1px solid var(--background-modifier-border);
+	background: transparent;
+	color: var(--text-muted);
+}
+
+.reps-focus-stats {
+	display: flex;
+	flex-direction: column;
+	gap: var(--size-4-2);
+	padding: var(--size-4-4);
+}
+
+.reps-focus-cards {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: var(--size-4-2);
+}
+
+.reps-focus-card {
+	padding: var(--size-4-2) var(--size-4-3);
+	border-radius: 12px;
+	background-color: var(--reps-accent-faint);
+}
+
+.reps-focus-card-value {
+	font-size: 1.3em;
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+	color: var(--reps-accent);
+}
+
+.reps-focus-card-label {
+	font-size: var(--font-ui-smaller);
+	color: var(--text-muted);
+}
+
+.reps-focus-section {
+	margin-top: var(--size-4-2);
+	font-size: 11px;
+	font-weight: 600;
+	letter-spacing: 0.05em;
+	text-transform: uppercase;
+	color: var(--text-faint);
+}
+
+.reps-focus-chart {
+	display: grid;
+	grid-template-columns: repeat(7, minmax(0, 1fr));
+	gap: 6px;
+	height: 110px;
+}
+
+.reps-focus-col {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 4px;
+	min-height: 0;
+}
+
+.reps-focus-col-bar {
+	display: flex;
+	flex: 1;
+	align-items: flex-end;
+	width: 100%;
+	max-width: 26px;
+	overflow: hidden;
+	border-radius: 6px;
+	background-color: var(--background-modifier-hover);
+}
+
+.reps-focus-col-fill {
+	width: 100%;
+	border-radius: 6px;
+	background-color: color-mix(in srgb, var(--reps-accent) 45%, var(--reps-card));
+}
+
+.reps-focus-col.is-today .reps-focus-col-fill {
+	background-color: var(--reps-accent);
+}
+
+.reps-focus-col-day {
+	font-size: 11px;
+	color: var(--text-faint);
+}
+
+.reps-focus-col.is-today .reps-focus-col-day {
+	color: var(--reps-accent);
+	font-weight: 600;
+}
+
+.reps-focus-tags {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+}
+
+.reps-focus-tag {
+	display: grid;
+	grid-template-columns: minmax(60px, 110px) minmax(0, 1fr) auto;
+	align-items: center;
+	gap: var(--size-4-2);
+	font-size: var(--font-ui-smaller);
+}
+
+.reps-focus-tag-name {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.reps-focus-tag-track {
+	height: 8px;
+	border-radius: 999px;
+	background-color: var(--background-modifier-hover);
+}
+
+.reps-focus-tag-fill {
+	height: 100%;
+	border-radius: 999px;
+	background-color: var(--reps-accent);
+}
+
+.reps-focus-tag-time,
+.reps-focus-row-time,
+.reps-focus-row-min {
+	color: var(--text-muted);
+	font-variant-numeric: tabular-nums;
+}
+
+.reps-focus-row {
+	display: flex;
+	align-items: center;
+	gap: var(--size-4-2);
+	padding: 6px 0;
+	border-bottom: 1px solid var(--reps-line);
+	font-size: var(--font-ui-smaller);
+}
+
+.reps-focus-row-text {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.reps-focus-empty {
+	padding: 4px 0;
+	font-size: var(--font-ui-smaller);
+	color: var(--text-faint);
+}
+
+.reps-focus .reps-focus-open {
+	align-self: flex-start;
+	height: auto;
+	margin-top: var(--size-4-1);
+	padding: 2px 0;
+	border: none;
+	background: transparent;
+	color: var(--reps-accent);
+	font-size: var(--font-ui-smaller);
+}
+
+.reps-focus-status {
+	font-variant-numeric: tabular-nums;
 }

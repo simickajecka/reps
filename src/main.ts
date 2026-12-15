@@ -1,5 +1,8 @@
 import { Notice, Plugin, TFile } from "obsidian";
-import { appendToInbox, inboxFilePath } from "./inbox";
+import { FocusController } from "./focus/controller";
+import { type FocusTask, formatClock, elapsedMs, isRunning, isWaiting, remainingMs } from "./focus/session";
+import { FOCUS_VIEW, FocusView } from "./focus/view";
+import { appendLine, appendToInbox, inboxFilePath, notePath } from "./inbox";
 import { QuickAddModal } from "./modal";
 import { type TaskDefaults, applyDefaults, formatTask, parseTask, toISODate } from "./parser";
 import { DEFAULT_SETTINGS, RepsSettingTab, type RepsSettings } from "./settings";
@@ -9,12 +12,20 @@ import { PLANNER_VIEW, PlannerView } from "./view/planner";
 export default class RepsPlugin extends Plugin {
 	settings: RepsSettings = { ...DEFAULT_SETTINGS };
 	store!: TaskStore;
+	focus!: FocusController;
+	private savedFocus: unknown;
 
 	async onload(): Promise<void> {
 		await this.loadSettings();
 
 		this.store = new TaskStore(this.app, () => this.settings.taskTag);
 		this.registerView(PLANNER_VIEW, (leaf) => new PlannerView(leaf, this));
+
+		this.focus = new FocusController(this);
+		this.registerView(FOCUS_VIEW, (leaf) => new FocusView(leaf, this));
+		this.focus.restore(this.savedFocus);
+		this.registerInterval(window.setInterval(() => void this.focus.tick(), 1000));
+		this.setupFocusStatus();
 
 		this.app.workspace.onLayoutReady(() => void this.store.rebuild());
 		this.registerEvent(this.app.metadataCache.on("changed", (file) => void this.store.indexFile(file)));
@@ -39,6 +50,28 @@ export default class RepsPlugin extends Plugin {
 		});
 
 		this.addCommand({
+			id: "open-focus",
+			name: "Open focus timer",
+			callback: () => void this.openFocus(),
+		});
+
+		this.addCommand({
+			id: "toggle-focus",
+			name: "Start, pause or resume focus",
+			callback: () => void this.focus.toggle(),
+		});
+
+		this.addCommand({
+			id: "stop-focus",
+			name: "End focus session",
+			checkCallback: (checking) => {
+				if (!this.focus.session) return false;
+				if (!checking) void this.focus.stop();
+				return true;
+			},
+		});
+
+		this.addCommand({
 			id: "open-inbox",
 			name: "Open inbox",
 			callback: () => void this.openInbox(),
@@ -46,6 +79,7 @@ export default class RepsPlugin extends Plugin {
 
 		this.addRibbonIcon("calendar-days", "Open planner", () => void this.openPlanner());
 		this.addRibbonIcon("list-plus", "Add task", () => this.openQuickAdd());
+		this.addRibbonIcon("timer", "Open focus timer", () => void this.openFocus());
 
 		// obsidian://reps-add?text=... adds straight away; without text it opens the box.
 		this.registerObsidianProtocolHandler("reps-add", async (params) => {
@@ -67,6 +101,52 @@ export default class RepsPlugin extends Plugin {
 			await leaf.setViewState({ type: PLANNER_VIEW, active: true });
 		}
 		await workspace.revealLeaf(leaf);
+	}
+
+	async openFocus(): Promise<FocusView | undefined> {
+		const { workspace } = this.app;
+		let leaf = workspace.getLeavesOfType(FOCUS_VIEW)[0];
+		if (!leaf) {
+			leaf = workspace.getRightLeaf(false) ?? workspace.getLeaf("tab");
+			await leaf.setViewState({ type: FOCUS_VIEW, active: true });
+		}
+		await workspace.revealLeaf(leaf);
+		return leaf.view instanceof FocusView ? leaf.view : undefined;
+	}
+
+	/** Starts a pomo on a task right away, as from the planner. */
+	async startFocusOn(task: FocusTask): Promise<void> {
+		await this.focus.start("pomo", task);
+		await this.openFocus();
+	}
+
+	focusLogFile(): string {
+		return notePath(this.settings.focusLogPath, "Focus log.md");
+	}
+
+	async appendFocusRecord(line: string): Promise<void> {
+		await appendLine(this.app, this.focusLogFile(), line);
+	}
+
+	/** Desktop status bar: time left, or time so far on the stopwatch. Phones have no status bar. */
+	private setupFocusStatus(): void {
+		const item = this.addStatusBarItem();
+		item.addClass("reps-focus-status", "mod-clickable");
+		item.addEventListener("click", () => void this.openFocus());
+		const update = () => {
+			const session = this.focus.session;
+			item.toggle(session !== undefined);
+			if (!session) return;
+			const now = Date.now();
+			const icon = !isRunning(session) && !isWaiting(session) ? "⏸" : session.phase === "focus" ? "🍅" : "☕";
+			const time = isWaiting(session)
+				? session.phase === "focus" ? "Focus next" : "Break next"
+				: formatClock(session.mode === "pomo" ? remainingMs(session, now) : elapsedMs(session, now));
+			item.setText(`${session.mode === "stopwatch" ? "⏱" : icon} ${time}`);
+		};
+		this.registerEvent(this.focus.on("tick", update));
+		this.registerEvent(this.focus.on("changed", update));
+		update();
 	}
 
 	refreshPlanners(): void {
@@ -110,10 +190,13 @@ export default class RepsPlugin extends Plugin {
 	}
 
 	async loadSettings(): Promise<void> {
-		this.settings = { ...DEFAULT_SETTINGS, ...(await this.loadData()) };
+		const { focusSession, ...settings } = ((await this.loadData()) ?? {}) as Record<string, unknown>;
+		this.settings = { ...DEFAULT_SETTINGS, ...(settings as Partial<RepsSettings>) };
+		this.savedFocus = focusSession;
 	}
 
+	/** Saves the settings and the running focus session, so a reload picks it up. */
 	async saveSettings(): Promise<void> {
-		await this.saveData(this.settings);
+		await this.saveData({ ...this.settings, focusSession: this.focus?.session });
 	}
 }

@@ -10,6 +10,16 @@ export interface RepsSettings {
 	weekStart: WeekStart;
 	/** Minutes, for tasks with a start time and no end time. */
 	defaultDuration: number;
+
+	focusLogPath: string;
+	/** Minutes. */
+	focusMinutes: number;
+	shortBreakMinutes: number;
+	longBreakMinutes: number;
+	longBreakEvery: number;
+	focusSound: boolean;
+	/** Name of an iOS Shortcut to run when a pomo starts on iPhone or iPad; empty for none. */
+	focusShortcut: string;
 }
 
 export const DEFAULT_SETTINGS: RepsSettings = {
@@ -19,7 +29,19 @@ export const DEFAULT_SETTINGS: RepsSettings = {
 	defaultView: "week",
 	weekStart: 1,
 	defaultDuration: 60,
+
+	focusLogPath: "Focus log.md",
+	focusMinutes: 25,
+	shortBreakMinutes: 5,
+	longBreakMinutes: 15,
+	longBreakEvery: 4,
+	focusSound: true,
+	focusShortcut: "",
 };
+
+function minuteOptions(values: number[]): Record<string, string> {
+	return Object.fromEntries(values.map((v) => [String(v), `${v} minutes`]));
+}
 
 export class RepsSettingTab extends PluginSettingTab {
 	constructor(
@@ -111,6 +133,75 @@ export class RepsSettingTab extends PluginSettingTab {
 						this.plugin.settings.weekStart = value === "0" ? 0 : 1;
 						await this.plugin.saveSettings();
 						this.plugin.refreshPlanners();
+					}),
+			);
+
+		new Setting(containerEl).setName("Focus").setHeading();
+
+		new Setting(containerEl)
+			.setName("Focus log note")
+			.setDesc("Each finished focus session is added to this note as one line.")
+			.addText((text) =>
+				text
+					.setPlaceholder(DEFAULT_SETTINGS.focusLogPath)
+					.setValue(this.plugin.settings.focusLogPath)
+					.onChange(async (value) => {
+						this.plugin.settings.focusLogPath = value.trim() || DEFAULT_SETTINGS.focusLogPath;
+						await this.plugin.saveSettings();
+					}),
+			);
+
+		const lengths: [keyof RepsSettings & ("focusMinutes" | "shortBreakMinutes" | "longBreakMinutes"), string, number[]][] = [
+			["focusMinutes", "Focus length", [15, 20, 25, 30, 40, 45, 50, 60, 90]],
+			["shortBreakMinutes", "Short break", [3, 5, 10, 15]],
+			["longBreakMinutes", "Long break", [10, 15, 20, 25, 30]],
+		];
+		for (const [key, name, values] of lengths) {
+			new Setting(containerEl).setName(name).addDropdown((dropdown) =>
+				dropdown
+					.addOptions(minuteOptions(values))
+					.setValue(String(this.plugin.settings[key]))
+					.onChange(async (value) => {
+						this.plugin.settings[key] = Number(value);
+						await this.plugin.saveSettings();
+					}),
+			);
+		}
+
+		new Setting(containerEl)
+			.setName("Long break after")
+			.addDropdown((dropdown) =>
+				dropdown
+					.addOptions({ "2": "2 focus sessions", "3": "3 focus sessions", "4": "4 focus sessions", "5": "5 focus sessions", "6": "6 focus sessions" })
+					.setValue(String(this.plugin.settings.longBreakEvery))
+					.onChange(async (value) => {
+						this.plugin.settings.longBreakEvery = Number(value);
+						await this.plugin.saveSettings();
+					}),
+			);
+
+		new Setting(containerEl)
+			.setName("Sound")
+			.setDesc("Chime when a focus session or break ends. On a phone, only while Obsidian is open.")
+			.addToggle((toggle) =>
+				toggle.setValue(this.plugin.settings.focusSound).onChange(async (value) => {
+					this.plugin.settings.focusSound = value;
+					await this.plugin.saveSettings();
+				}),
+			);
+
+		new Setting(containerEl)
+			.setName("iPhone and iPad: run a Shortcut")
+			.setDesc(
+				"iOS pauses Obsidian in the background, so it can't ring when a pomo ends. Enter the name of a Shortcut that starts a timer, and Reps runs it with the minutes left each time a pomo or break starts. Leave empty to turn off.",
+			)
+			.addText((text) =>
+				text
+					.setPlaceholder("Focus timer")
+					.setValue(this.plugin.settings.focusShortcut)
+					.onChange(async (value) => {
+						this.plugin.settings.focusShortcut = value.trim();
+						await this.plugin.saveSettings();
 					}),
 			);
 	}

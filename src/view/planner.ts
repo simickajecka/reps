@@ -4,6 +4,7 @@ import type RepsPlugin from "../main";
 import type { Priority } from "../parser";
 import { setDateField, setPriority, setTime, toggleDone } from "../tasks/line";
 import type { TaskRef } from "../tasks/store";
+import { displayText } from "../text";
 import { type PlacedItem, fromMinutes, layoutDay, snap, toMinutes } from "./layout";
 
 export const PLANNER_VIEW = "reps-planner";
@@ -695,6 +696,14 @@ export class PlannerView extends ItemView {
 			);
 		}
 		menu.addSeparator();
+		if (!isDone(ref)) {
+			menu.addItem((item) =>
+				item
+					.setTitle("Start focus")
+					.setIcon("timer")
+					.onClick(() => this.plugin.startFocusOn({ text: ref.task.text, id: ref.id })),
+			);
+		}
 		menu.addItem((item) => item.setTitle("Open note").setIcon("file-text").onClick(() => this.openTask(ref)));
 		menu.showAtMouseEvent(event);
 	}
@@ -792,17 +801,6 @@ function sortTasks(refs: TaskRef[]): TaskRef[] {
 			PRIORITY_RANK[a.task.priority ?? "none"] - PRIORITY_RANK[b.task.priority ?? "none"] ||
 			a.task.text.localeCompare(b.task.text),
 	);
-}
-
-/** Task text for display: no tags, links shown by their label. */
-function displayText(text: string): string {
-	const cleaned = text
-		.replace(/\[\[([^\]|]*\|)?([^\]]*)\]\]/g, "$2")
-		.replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
-		.replace(/(^|\s)#[^\s#]+/g, "$1")
-		.replace(/\s+/g, " ")
-		.trim();
-	return cleaned || text;
 }
 
 function minutesToPx(minutes: number): number {

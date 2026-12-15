@@ -1,13 +1,22 @@
 import { App, TFile, normalizePath } from "obsidian";
 
-export function inboxFilePath(path: string): string {
-	const normalized = normalizePath(path.trim() || "Inbox.md");
+/** A vault path to a note: normalized, with `.md` added if missing. */
+export function notePath(path: string, fallback: string): string {
+	const normalized = normalizePath(path.trim() || fallback);
 	return normalized.toLowerCase().endsWith(".md") ? normalized : `${normalized}.md`;
+}
+
+export function inboxFilePath(path: string): string {
+	return notePath(path, "Inbox.md");
 }
 
 /** Appends one line to the inbox note, creating the note and its folder if needed. */
 export async function appendToInbox(app: App, path: string, line: string): Promise<TFile> {
-	const filePath = inboxFilePath(path);
+	return appendLine(app, inboxFilePath(path), line);
+}
+
+/** Appends one line to a note, creating the note and its folder if needed. */
+export async function appendLine(app: App, filePath: string, line: string): Promise<TFile> {
 	const existing = app.vault.getAbstractFileByPath(filePath);
 
 	if (existing instanceof TFile) {

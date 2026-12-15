@@ -6,6 +6,89 @@ Add tasks in plain words on any device or from a shortcut link, and plan them in
 
 No AI, no account, no network. Your tasks stay as plain Markdown in your vault.
 
+## Getting started
+
+New to Obsidian or to Reps? These steps take you through your first day.
+
+### 1. Turn it on
+
+Install Reps (see [Install](#install)), then turn on **Reps** in Settings → Community plugins.
+
+### 2. Open things
+
+Everything in Reps opens from the command palette. Press **Ctrl+P** (**Cmd+P** on a Mac, or pull down on an open note on a phone), type `reps` and pick one:
+
+| Command | What it does |
+|---|---|
+| **Reps: Add task** | Opens the box for a new task |
+| **Reps: Open planner** | Opens your calendar |
+| **Reps: Open habits** | Opens today's habits |
+| **Reps: New habit** | Opens the form for a new habit |
+| **Reps: Open focus timer** | Opens the Pomodoro timer |
+| **Reps: Start, pause or resume focus** | Controls the timer without opening it |
+| **Reps: End focus session** | Stops the timer |
+| **Reps: Open inbox** | Opens the note new tasks go to |
+
+The **ribbon** has buttons for the most used ones. That's the strip of icons on the left edge of the window: a calendar for the planner, a list with a + for a new task, a target for habits and a timer for focus. If you don't see it, turn on Settings → Appearance → **Show ribbon**.
+
+To open something with one key, give its command a hotkey in Settings → Hotkeys.
+
+### 3. Add a task
+
+Run **Add task** and write the task the way you'd say it:
+
+```
+read chapter 3 tomorrow at 18h #learn
+```
+
+Press Enter. Reps adds it to your `Inbox` note with the date and time filled in. The date chip in the box shows the day and time it read, so you can fix the words before you press Enter. There are more examples in [Writing tasks](#writing-tasks).
+
+### 4. Plan your day
+
+Run **Open planner**. Your task is on tomorrow at 18:00.
+
+- Switch between **Day**, **3 days**, **Week** and **Month** with the buttons on top.
+- Click an empty hour to add a task at that time.
+- On desktop, drag a task to move it, or drag its bottom edge to make it longer.
+- Tick the box on a task when it's done.
+- Right-click a task (long-press on a phone) to move it to today or tomorrow, change its priority or start a focus session on it.
+
+### 5. Start a habit
+
+Run **Open habits** and press **+**. Give the habit a name and an icon, and say how often: every day, on some weekdays, a few times a week or every few days. If you count something, like glasses of water or pages, set a goal too.
+
+Each day, tap the circle next to a habit to check it in. With a goal, each tap adds one. The 🔥 number is your streak: the due days you did in a row. Tap a habit to see its calendar, where you can fill in or fix past days.
+
+### 6. Focus with the timer
+
+Run **Open focus timer**.
+
+1. Press **Pick a task** if you want to tie the session to a task. You can skip this.
+2. Press **Start**. You get 25 minutes of focus.
+3. When it ends, press **Start break** for a 5 minute break, then **Start focus** for the next round. After 4 rounds the break is longer. The dots under the timer count the rounds.
+4. For other lengths, like 50 minutes of focus and 10 of rest, click the small round button at the top right of the timer.
+
+Choose **Stopwatch** instead of **Pomo** when you don't want a set length. Each session is saved in your `Focus log` note. The stats next to the timer show your focus time today, over the last 7 days and per tag.
+
+### Where your things are saved
+
+Reps keeps everything as plain notes in your vault, so you can read and edit them yourself, and they sync like any other note.
+
+- **Tasks:** the `Inbox` note, and any other note where you write tasks
+- **Habits:** one note per habit in the `Habits` folder
+- **Focus sessions:** the `Focus log` note
+
+You can rename these in Settings → Reps.
+
+### On iPhone and iPad
+
+Reps works the same on a phone or tablet.
+
+- Pull down on an open note to get the command palette.
+- Long-press a task or habit where desktop uses right-click.
+- iOS pauses Obsidian when you leave it, so the timer can't ring then. [Focus timer](#focus-timer) explains how a Shortcut can set an alarm instead.
+- To add tasks without opening Obsidian, see [Quick capture from anywhere](#quick-capture-from-anywhere).
+
 ## What it does
 
 Type this into the **Add task** box:

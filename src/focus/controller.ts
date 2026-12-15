@@ -17,6 +17,7 @@ import {
 	restoreSession,
 	resumeSession,
 	startSession,
+	withLengths,
 } from "./session";
 
 /**
@@ -87,6 +88,12 @@ export class FocusController extends Events {
 		if (!this.session || this.session.mode !== "pomo") return;
 		await this.logEarly(this.session);
 		this.session = nextPhase(this.session, this.lengths());
+		await this.changed();
+	}
+
+	/** Call after the lengths in settings change. */
+	async lengthsChanged(): Promise<void> {
+		if (this.session) this.session = withLengths(this.session, this.lengths());
 		await this.changed();
 	}
 

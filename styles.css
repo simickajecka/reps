@@ -1984,3 +1984,30 @@
 		display: inline-flex;
 	}
 }
+
+.reps-focus .reps-ring-lengths {
+	position: absolute;
+	top: 2%;
+	right: 2%;
+	z-index: 1;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 32px;
+	height: 32px;
+	padding: 0;
+	border: 1px solid var(--background-modifier-border);
+	border-radius: 999px;
+	background-color: var(--reps-card);
+	color: var(--text-muted);
+}
+
+.reps-focus .reps-ring-lengths:hover {
+	border-color: var(--reps-accent);
+	color: var(--reps-accent);
+}
+
+.reps-ring-lengths svg {
+	width: 15px;
+	height: 15px;
+}

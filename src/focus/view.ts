@@ -1,6 +1,7 @@
-import { ItemView, TFile, WorkspaceLeaf, setIcon } from "obsidian";
+import { ItemView, Menu, TFile, WorkspaceLeaf, setIcon } from "obsidian";
 import { fromISODate, todayISO } from "../dates";
 import type RepsPlugin from "../main";
+import type { RepsSettings } from "../settings";
 import { displayText } from "../text";
 import { type FocusRecord, formatMinutes, parseRecords, summarize } from "./log";
 import { TaskPickModal, focusCandidates } from "./pick";
@@ -21,6 +22,14 @@ const RING_RADIUS = 100;
 const RING_LENGTH = 2 * Math.PI * RING_RADIUS;
 const SVG_NS = "http://www.w3.org/2000/svg";
 const TAG_LIMIT = 6;
+/** Focus and short break minutes offered next to the timer. */
+const PRESETS: [number, number][] = [
+	[25, 5],
+	[45, 15],
+	[50, 10],
+];
+const LONG_BREAKS = [15, 20, 25, 30];
+const LONG_EVERY = [2, 3, 4, 5];
 
 export class FocusView extends ItemView {
 	private records: FocusRecord[] = [];
@@ -127,6 +136,14 @@ export class FocusView extends ItemView {
 		this.ringEl = circle(svg, "reps-ring-progress");
 		this.ringEl.setAttribute("stroke-dasharray", String(RING_LENGTH));
 		ring.appendChild(svg);
+		if (mode === "pomo") {
+			const lengths = ring.createEl("button", {
+				cls: "reps-ring-lengths",
+				attr: { "aria-label": "Focus and break lengths" },
+			});
+			setIcon(lengths, "sliders-horizontal");
+			lengths.addEventListener("click", (event) => this.showLengthsMenu(event));
+		}
 
 		const face = ring.createDiv("reps-ring-face");
 		this.clockEl = face.createDiv({ cls: "reps-ring-clock" });
@@ -187,6 +204,47 @@ export class FocusView extends ItemView {
 
 		this.clockEl.setText(text);
 		this.ringEl.setAttribute("stroke-dashoffset", String(RING_LENGTH * (1 - progress)));
+	}
+
+	private showLengthsMenu(event: MouseEvent): void {
+		const s = this.plugin.settings;
+		const menu = new Menu();
+		const set = async (patch: Partial<RepsSettings>) => {
+			Object.assign(s, patch);
+			await this.plugin.focus.lengthsChanged();
+		};
+
+		const presets = [...PRESETS];
+		if (!presets.some(([f, b]) => f === s.focusMinutes && b === s.shortBreakMinutes)) {
+			presets.unshift([s.focusMinutes, s.shortBreakMinutes]);
+		}
+		for (const [focus, rest] of presets) {
+			menu.addItem((item) =>
+				item
+					.setTitle(`${focus} min focus, ${rest} min break`)
+					.setChecked(s.focusMinutes === focus && s.shortBreakMinutes === rest)
+					.onClick(() => set({ focusMinutes: focus, shortBreakMinutes: rest })),
+			);
+		}
+		menu.addSeparator();
+		for (const minutes of LONG_BREAKS) {
+			menu.addItem((item) =>
+				item
+					.setTitle(`Long break: ${minutes} min`)
+					.setChecked(s.longBreakMinutes === minutes)
+					.onClick(() => set({ longBreakMinutes: minutes })),
+			);
+		}
+		menu.addSeparator();
+		for (const count of LONG_EVERY) {
+			menu.addItem((item) =>
+				item
+					.setTitle(`Long break after ${count} sessions`)
+					.setChecked(s.longBreakEvery === count)
+					.onClick(() => set({ longBreakEvery: count })),
+			);
+		}
+		menu.showAtMouseEvent(event);
 	}
 
 	private pickTask(): void {

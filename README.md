@@ -70,7 +70,7 @@ Use **New habit**, or make the note yourself. The format is in [FORMAT.md](FORMA
 
 **Open focus timer** shows a Pomodoro timer, with a stopwatch for open-ended work.
 
-- **Pomo:** 25 minutes of focus, then a 5 minute break, and a 15 minute long break after every fourth. The lengths are in settings.
+- **Pomo:** 25 minutes of focus, then a 5 minute break, and a 15 minute long break after every fourth. Change them with the small round button beside the timer, which has 25/5, 45/15 and 50/10, long breaks of 15 to 30 minutes, and how many sessions come before one. Settings has more lengths.
 - Pick a task to focus on, or right-click a task in the planner and choose **Start focus**. Habits have it too.
 - Each session is added as one line to a **Focus log** note:
 

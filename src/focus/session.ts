@@ -111,6 +111,15 @@ export function nextPhase(session: FocusSession, lengths: FocusLengths): FocusSe
 	};
 }
 
+/**
+ * Applies new lengths to a phase that hasn't started yet. A running or paused
+ * phase keeps the length it started with; the new lengths apply from the next one.
+ */
+export function withLengths(session: FocusSession, lengths: FocusLengths): FocusSession {
+	if (!isWaiting(session) || session.mode !== "pomo") return session;
+	return { ...session, length: phaseLength(session.phase, lengths) };
+}
+
 /** Accepts a session read back from saved plugin data, or drops it if it's damaged. */
 export function restoreSession(value: unknown): FocusSession | undefined {
 	if (!value || typeof value !== "object") return undefined;

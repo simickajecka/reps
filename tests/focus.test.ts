@@ -13,6 +13,7 @@ import {
 	restoreSession,
 	resumeSession,
 	startSession,
+	withLengths,
 } from "../src/focus/session";
 
 const MIN = 60_000;
@@ -69,6 +70,14 @@ describe("focus session", () => {
 		const started = resumeSession(next, t0 + 30 * MIN);
 		expect(isWaiting(started)).toBe(false);
 		expect(started.startedAt).toBe(t0 + 30 * MIN);
+	});
+
+	it("applies new lengths only to a phase that hasn't started", () => {
+		const longer: FocusLengths = { focus: 50, short: 10, long: 25, longEvery: 3 };
+		const running = startSession("pomo", lengths, t0);
+		expect(withLengths(running, longer).length).toBe(25 * MIN);
+		const waiting = nextPhase(running, lengths);
+		expect(withLengths(waiting, longer).length).toBe(10 * MIN);
 	});
 
 	it("restores saved sessions and drops damaged ones", () => {

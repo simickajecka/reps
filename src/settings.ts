@@ -1,0 +1,66 @@
+import { App, PluginSettingTab, Setting } from "obsidian";
+import type RepsPlugin from "./main";
+
+export interface RepsSettings {
+	inboxPath: string;
+	taskTag: string;
+	addCreatedDate: boolean;
+}
+
+export const DEFAULT_SETTINGS: RepsSettings = {
+	inboxPath: "Inbox.md",
+	taskTag: "",
+	addCreatedDate: false,
+};
+
+export class RepsSettingTab extends PluginSettingTab {
+	constructor(
+		app: App,
+		private readonly plugin: RepsPlugin,
+	) {
+		super(app, plugin);
+	}
+
+	display(): void {
+		const { containerEl } = this;
+		containerEl.empty();
+
+		new Setting(containerEl)
+			.setName("Inbox note")
+			.setDesc("New tasks are added to the end of this note. It's created if it doesn't exist.")
+			.addText((text) =>
+				text
+					.setPlaceholder(DEFAULT_SETTINGS.inboxPath)
+					.setValue(this.plugin.settings.inboxPath)
+					.onChange(async (value) => {
+						this.plugin.settings.inboxPath = value.trim() || DEFAULT_SETTINGS.inboxPath;
+						await this.plugin.saveSettings();
+					}),
+			);
+
+		new Setting(containerEl)
+			.setName("Task tag")
+			.setDesc(
+				"If the Tasks plugin uses a global filter such as #task, enter it here so every new task gets it.",
+			)
+			.addText((text) =>
+				text
+					.setPlaceholder("#task")
+					.setValue(this.plugin.settings.taskTag)
+					.onChange(async (value) => {
+						this.plugin.settings.taskTag = value.trim();
+						await this.plugin.saveSettings();
+					}),
+			);
+
+		new Setting(containerEl)
+			.setName("Add created date")
+			.setDesc("Mark each new task with the day it was added (➕).")
+			.addToggle((toggle) =>
+				toggle.setValue(this.plugin.settings.addCreatedDate).onChange(async (value) => {
+					this.plugin.settings.addCreatedDate = value;
+					await this.plugin.saveSettings();
+				}),
+			);
+	}
+}

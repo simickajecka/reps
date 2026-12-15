@@ -20,7 +20,7 @@ and Reps adds this line to the end of your inbox note:
 - [ ] read GRPO paper #learn ⏫ ⏳ 2026-12-16
 ```
 
-While you type, a preview shows the date, priority and tags it found, so you can check before adding.
+While you type, the date chip shows the day and time it found, so you can check before adding. The flag and tag buttons add a priority or a tag.
 
 - **Add task** command and ribbon button, on desktop and mobile
 - **A link that adds tasks** (`obsidian://reps-add?text=...`) for shortcuts and launchers on any platform
@@ -30,12 +30,17 @@ While you type, a preview shows the date, priority and tags it found, so you can
 
 **Open planner** shows every dated task in your vault on a calendar, with **Day**, **3 days**, **Week** and **Month** views.
 
+- **Day, 3 days and Week** are an hour grid. A task with a time is a block as long as the task. Tasks without a time sit in the **All day** row on top. A line marks the current time.
+- **Week** can also be a **grid**: a mini month and one box per day, like a paper week planner. Switch with the button left of the title.
+- **Month** shows each day's tasks as bars, or as colored dots on a phone.
 - A task sits on its scheduled date, or on its due date if it has no scheduled date.
-- Check tasks off right on the card. With the Tasks plugin installed, Reps uses it to do this, so repeating tasks get their next date and your Tasks settings apply.
-- Drag a card to another day to move it (desktop). Right-click or long-press a card for Today, Tomorrow, Next week, priority and Open note.
+- Click an empty slot to add a task at that time.
+- On desktop, drag a block to another time or day, or drag its bottom edge to change how long it lasts (15 minute steps). Drag a task into the All day row to remove its time.
+- Check tasks off on the bar. With the Tasks plugin installed, Reps uses it to do this, so repeating tasks get their next date and your Tasks settings apply.
+- Right-click or long-press a task for Today, Tomorrow, Next week, Make all-day, priority and Open note.
 - Open tasks from past days collect in an **Overdue** box above today, with **Move all to today**.
-- Filter by tag, show or hide completed tasks, and add a task to any day with its **+** button.
-- Colors follow your accent color in Settings → Appearance; priorities use red, orange, yellow and blue.
+- Filter by tag, and show or hide completed tasks.
+- Colors follow your accent color in Settings → Appearance. Tasks are tinted by priority: pink for high, orange for medium, blue for low and gray for none.
 
 ## Writing tasks
 
@@ -43,15 +48,23 @@ While you type, a preview shows the date, priority and tags it found, so you can
 |---|---|
 | `tomorrow`, `friday`, `in 3 days`, `next week`, `dec 20` | ⏳ scheduled date |
 | `due friday`, `by dec 20` | 📅 due date |
+| `at 9`, `18h`, `9:30`, `tomorrow 10-12`, `friday from 14 to 16` | start time, or start and end |
 | `!highest` `!high` `!medium` `!low` `!lowest` (or `!h` `!m` `!l`) | 🔺 ⏫ 🔼 🔽 ⏬ priority |
 | `#learn`, `#gym` | tags, kept where you wrote them |
 
 A date without `due` or `by` becomes a **scheduled** date: the day you plan to do it. Save due dates for real deadlines.
 
+Times go at the start of the task, the way the [Day Planner](https://github.com/ivan-lednev/obsidian-day-planner) plugin writes them, so both plugins read the same tasks:
+
+```markdown
+- [ ] 10:00 - 12:00 study PPO #learn ⏳ 2026-12-16
+```
+
 Reading dates is rule-based ([chrono-node](https://github.com/wanasit/chrono)) and runs on your device. A few rules keep normal words from turning into dates:
 
 - Short day names (`mon`, `sat`, ...) only count after `on`, `by`, `due`, `next` or `this`, so "SAT exam" and "read sun tzu" stay as written.
 - A month on its own ("review March notes") is not a date.
+- A bare range like `10-12` only counts as hours right after a date, so "chapters 1-3" stays as written.
 - Date words inside `#tags`, `[[links]]` and URLs are ignored.
 
 ## Quick capture from anywhere
@@ -74,6 +87,7 @@ The text must be URL-encoded. If you have more than one vault, add `&vault=Your%
 - **Task tag**: if the Tasks plugin uses a global filter such as `#task`, enter it and every new task gets it.
 - **Add created date**: mark each task with the day it was added (➕).
 - **Default view**: what the planner shows when it opens. Default Week.
+- **Default task length**: how long a task with only a start time lasts in the grid, and how long a task added from a clicked slot is. Default 1 hour.
 - **Week starts on**: Monday or Sunday.
 
 ## Install

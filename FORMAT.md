@@ -22,6 +22,21 @@ One task per line, in the [Tasks plugin](https://publish.obsidian.md/tasks/) emo
 
 Reps writes fields in this order: priority, created, scheduled, due. Readers should accept any order, as the Tasks plugin does.
 
+### Time
+
+A task can start with a time or a time range in 24-hour `HH:mm` form, before the description:
+
+```markdown
+- [ ] 09:30 standup #work ⏳ 2026-12-16
+- [ ] 10:00 - 12:00 study PPO #learn ⏳ 2026-12-16
+```
+
+This is the convention of the [Day Planner](https://github.com/ivan-lednev/obsidian-day-planner) plugin. The Tasks plugin has no time field and keeps the time as part of the description.
+
+- The time belongs to the task's scheduled date, or to its due date when there is no scheduled date.
+- A task with a start time and no end lasts a default length: one hour unless set otherwise.
+- A task without a time is all-day.
+
 ### Status
 
 | Checkbox | Meaning |

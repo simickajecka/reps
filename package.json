@@ -1,7 +1,7 @@
 {
 	"name": "reps",
 	"version": "0.1.0",
-	"description": "Add tasks in plain words on any device or from a shortcut link. Saves them in the standard Tasks plugin format.",
+	"description": "Add tasks in plain words on any device or from a shortcut link, and plan them in day, 3-day, week and month views. Uses the standard Tasks plugin format. Works offline, no account needed.",
 	"main": "main.js",
 	"private": true,
 	"scripts": {

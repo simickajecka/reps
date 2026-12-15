@@ -2,7 +2,7 @@
 
 Small, repeated steps for studying, working and training.
 
-Add tasks in plain words on any device or from a shortcut link. Reps saves them in the standard [Tasks](https://github.com/obsidian-tasks-group/obsidian-tasks) plugin format, so your queries, dashboards and other task plugins pick them up as usual.
+Add tasks in plain words on any device or from a shortcut link, and plan them in day, 3-day, week and month views. Reps saves them in the standard [Tasks](https://github.com/obsidian-tasks-group/obsidian-tasks) plugin format, so your queries, dashboards and other task plugins pick them up as usual.
 
 No AI, no account, no network. Your tasks stay as plain Markdown in your vault.
 
@@ -25,6 +25,17 @@ While you type, a preview shows the date, priority and tags it found, so you can
 - **Add task** command and ribbon button, on desktop and mobile
 - **A link that adds tasks** (`obsidian://reps-add?text=...`) for shortcuts and launchers on any platform
 - **Open inbox** command
+
+## Planner
+
+**Open planner** shows every dated task in your vault on a calendar, with **Day**, **3 days**, **Week** and **Month** views.
+
+- A task sits on its scheduled date, or on its due date if it has no scheduled date.
+- Check tasks off right on the card. With the Tasks plugin installed, Reps uses it to do this, so repeating tasks get their next date and your Tasks settings apply.
+- Drag a card to another day to move it (desktop). Right-click or long-press a card for Today, Tomorrow, Next week, priority and Open note.
+- Open tasks from past days collect in an **Overdue** box above today, with **Move all to today**.
+- Filter by tag, show or hide completed tasks, and add a task to any day with its **+** button.
+- Colors follow your accent color in Settings → Appearance; priorities use red, orange, yellow and blue.
 
 ## Writing tasks
 
@@ -62,6 +73,8 @@ The text must be URL-encoded. If you have more than one vault, add `&vault=Your%
 - **Inbox note**: where new tasks go. Default `Inbox.md`, created if it doesn't exist.
 - **Task tag**: if the Tasks plugin uses a global filter such as `#task`, enter it and every new task gets it.
 - **Add created date**: mark each task with the day it was added (➕).
+- **Default view**: what the planner shows when it opens. Default Week.
+- **Week starts on**: Monday or Sunday.
 
 ## Install
 
@@ -74,6 +87,7 @@ The vault format Reps writes is described in [FORMAT.md](FORMAT.md).
 
 ## Roadmap
 
+- [x] Planner with day, 3-day, week and month views
 - [ ] Inbox view: sort new tasks with one tap (today, tomorrow, later)
 - [ ] Send tasks to a note by tag, e.g. `#learn` to a learning note
 - [ ] Recurring tasks from plain words (`every monday`)

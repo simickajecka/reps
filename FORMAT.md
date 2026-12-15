@@ -67,3 +67,67 @@ Tags are kept in the description where they were typed. Reps doesn't require any
 - `#gym`
 
 If the Tasks plugin uses a global filter (for example `#task`), every task carries that tag too.
+
+## Habits
+
+Each habit is one note in the habits folder (`Habits/` by default). The note's name is the habit's name.
+
+```markdown
+---
+repeat: every day
+goal: 8
+unit: glasses
+section: morning
+icon: "💧"
+---
+Why: fewer headaches.
+
+- 2026-12-14 ✅
+- 2026-12-15 5
+- 2026-12-16 8 after the gym
+```
+
+| Property | Values | Default |
+|---|---|---|
+| `repeat` | `every day`, `mon, wed, fri` (or `weekdays`, `weekends`), `3 per week`, `every 2 days` | `every day` |
+| `goal` | an amount to reach each day; `8 glasses` also works | done or not done |
+| `unit` | what the goal counts | |
+| `section` | `morning`, `afternoon`, `evening`, `anytime` | `anytime` |
+| `icon` | an emoji | first letter |
+| `start` | `YYYY-MM-DD`, the first day of an "every N days" cycle | first check-in |
+| `archived` | `true` hides the habit | `false` |
+
+### Check-ins
+
+One list line per day, anywhere in the note's text. The line starts with the date; what follows says how the day went:
+
+| Line | Meaning |
+|---|---|
+| `- 2026-12-15 ✅` | done |
+| `- 2026-12-15 5` | an amount; done once it reaches the goal |
+| `- 2026-12-15 ❌` | marked as missed |
+| `- 2026-12-15 went for a run` | done, with a note |
+
+Anything after the mark is a note. Several lines for the same day add up. Reps keeps the lines in date order and edits only the day it changes; the rest of the note is left alone.
+
+### Streaks
+
+- A streak counts due days done in a row. Days a habit isn't due (a Tuesday for `mon, wed, fri`) don't break it.
+- For `N per week` habits, a streak counts weeks in which the habit was done N times.
+- Today, or the current week, can only add to a streak. It doesn't break it before it's over.
+
+## Focus log
+
+Finished focus sessions are added to one note (`Focus log.md` by default), one line each:
+
+```markdown
+- 2026-12-15 09:00 - 09:25 🍅 25m read GRPO paper #learn
+- 2026-12-15 20:00 - 21:10 ⏱ 60m PPO notes #learn
+```
+
+- Date, start and end time.
+- 🍅 for a Pomodoro, ⏱ for the stopwatch.
+- Minutes spent focused. This can be less than end minus start if the session was paused.
+- The task's text, tags included.
+
+Tags in the text are what the focus stats group time by. Lines can be added or fixed by hand; other text in the note is ignored.

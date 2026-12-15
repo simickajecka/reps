@@ -2,7 +2,7 @@
 
 Small, repeated steps for studying, working and training.
 
-Add tasks in plain words on any device or from a shortcut link, and plan them in day, 3-day, week and month views. Reps saves them in the standard [Tasks](https://github.com/obsidian-tasks-group/obsidian-tasks) plugin format, so your queries, dashboards and other task plugins pick them up as usual.
+Add tasks in plain words on any device or from a shortcut link, and plan them in day, 3-day, week and month views. Keep habits with streaks, and track focus time with a Pomodoro timer. Reps saves tasks in the standard [Tasks](https://github.com/obsidian-tasks-group/obsidian-tasks) plugin format, so your queries, dashboards and other task plugins pick them up as usual.
 
 No AI, no account, no network. Your tasks stay as plain Markdown in your vault.
 
@@ -41,6 +41,54 @@ While you type, the date chip shows the day and time it found, so you can check 
 - Open tasks from past days collect in an **Overdue** box above today, with **Move all to today**.
 - Filter by tag, and show or hide completed tasks.
 - Colors follow your accent color in Settings → Appearance. Tasks are tinted by priority: pink for high, orange for medium, blue for low and gray for none.
+
+## Habits
+
+**Open habits** lists what's due today, grouped by morning, afternoon, evening and anytime. Tap the circle to check in.
+
+- **Repeat:** every day, on set weekdays, a number of times a week (any days), or every few days.
+- **Goals:** a habit can have an amount, like 8 glasses or 30 pages. Each tap adds one, and a ring fills toward the goal. Right-click or long-press to set the amount directly or add a note.
+- **Streaks:** due days done in a row, or weeks for weekly habits. Today doesn't break a streak before the day is over.
+- **Details:** current and best streak, days done, this month's rate, a calendar to fill in or fix past days, and your notes.
+- The week strip on top shows how much of each day you did. Pick a past day to check in late.
+- Today's habits also show above the planner, so you can check them off there.
+
+Each habit is a note in the `Habits` folder, with its check-ins as plain lines:
+
+```markdown
+---
+repeat: 3 per week
+icon: "🏋️"
+---
+- 2026-12-14 ✅ legs
+- 2026-12-15 ✅
+```
+
+Use **New habit**, or make the note yourself. The format is in [FORMAT.md](FORMAT.md#habits).
+
+## Focus timer
+
+**Open focus timer** shows a Pomodoro timer, with a stopwatch for open-ended work.
+
+- **Pomo:** 25 minutes of focus, then a 5 minute break, and a 15 minute long break after every fourth. The lengths are in settings.
+- Pick a task to focus on, or right-click a task in the planner and choose **Start focus**. Habits have it too.
+- Each session is added as one line to a **Focus log** note:
+
+  ```markdown
+  - 2026-12-15 09:00 - 09:25 🍅 25m read GRPO paper #learn
+  ```
+
+  Sessions you end before 5 minutes aren't logged.
+- **Stats:** pomos and focus time today, the last 7 days as bars, and time per tag. Tag your tasks and you'll see where your study hours go.
+- On desktop the time left shows in the status bar, and a notification and chime mark the end of each phase.
+- The timer keeps wall-clock time. If you close Obsidian mid-session, it catches up when you come back, and a session that ended meanwhile is logged at its real end time.
+
+**On iPhone and iPad**, iOS pauses Obsidian when you switch apps or lock the phone, so Reps can't ring when a pomo ends. The timer is still right when you come back. To get an alarm while the phone is locked, let a Shortcut start the system timer:
+
+1. In the Shortcuts app, make a shortcut named **Focus timer** with one action: *Start Timer* for *Shortcut Input* minutes.
+2. In Reps settings, enter `Focus timer` under **iPhone and iPad: run a Shortcut**.
+
+Each time a pomo or break starts, Reps runs the shortcut with the minutes left. Pausing in Reps doesn't pause the system timer.
 
 ## Writing tasks
 
@@ -89,6 +137,12 @@ The text must be URL-encoded. If you have more than one vault, add `&vault=Your%
 - **Default view**: what the planner shows when it opens. Default Week.
 - **Default task length**: how long a task with only a start time lasts in the grid, and how long a task added from a clicked slot is. Default 1 hour.
 - **Week starts on**: Monday or Sunday.
+- **Show habits in planner**: today's habits above the planner. Default on.
+- **Habits folder**: where habit notes live. Default `Habits`.
+- **Focus log note**: where focus sessions are logged. Default `Focus log.md`.
+- **Focus length, Short break, Long break, Long break after**: default 25, 5 and 15 minutes, with a long break after 4 sessions.
+- **Sound**: a chime when a phase ends.
+- **iPhone and iPad: run a Shortcut**: see [Focus timer](#focus-timer).
 
 ## Install
 
@@ -102,6 +156,8 @@ The vault format Reps writes is described in [FORMAT.md](FORMAT.md).
 ## Roadmap
 
 - [x] Planner with day, 3-day, week and month views
+- [x] Habits with streaks
+- [x] Focus timer with a focus log
 - [ ] Inbox view: sort new tasks with one tap (today, tomorrow, later)
 - [ ] Send tasks to a note by tag, e.g. `#learn` to a learning note
 - [ ] Recurring tasks from plain words (`every monday`)

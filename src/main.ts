@@ -1,7 +1,7 @@
 import { Notice, Plugin, TFile } from "obsidian";
 import { appendToInbox, inboxFilePath } from "./inbox";
 import { QuickAddModal } from "./modal";
-import { formatTask, parseTask, toISODate } from "./parser";
+import { type TaskDefaults, applyDefaults, formatTask, parseTask, toISODate } from "./parser";
 import { DEFAULT_SETTINGS, RepsSettingTab, type RepsSettings } from "./settings";
 import { TaskStore } from "./tasks/store";
 import { PLANNER_VIEW, PlannerView } from "./view/planner";
@@ -75,19 +75,20 @@ export default class RepsPlugin extends Plugin {
 		}
 	}
 
-	/** Opens the quick add box. Tasks without a date in the text get `defaultDate`. */
-	openQuickAdd(initialText = "", defaultDate?: string): void {
-		new QuickAddModal(this.app, initialText, defaultDate, (text) => this.addTask(text, defaultDate)).open();
+	/** Opens the quick add box. Tasks whose text has no date get `defaults`. */
+	openQuickAdd(initialText = "", defaults: TaskDefaults = {}): void {
+		const inbox = inboxFilePath(this.settings.inboxPath);
+		const name = inbox.slice(inbox.lastIndexOf("/") + 1).replace(/\.md$/i, "");
+		new QuickAddModal(this.app, initialText, defaults, name, (text, chosen) => this.addTask(text, chosen)).open();
 	}
 
-	async addTask(text: string, defaultDate?: string): Promise<void> {
+	async addTask(text: string, defaults: TaskDefaults = {}): Promise<void> {
 		const now = new Date();
-		const task = parseTask(text, now);
+		const task = applyDefaults(parseTask(text, now), defaults);
 		if (!task.description) {
 			new Notice("Nothing to add: the task is empty.");
 			return;
 		}
-		if (defaultDate && !task.scheduled && !task.due) task.scheduled = defaultDate;
 
 		const line = formatTask(task, {
 			taskTag: this.settings.taskTag,

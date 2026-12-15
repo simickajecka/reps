@@ -8,6 +8,8 @@ export interface RepsSettings {
 	addCreatedDate: boolean;
 	defaultView: ViewMode;
 	weekStart: WeekStart;
+	/** Minutes, for tasks with a start time and no end time. */
+	defaultDuration: number;
 }
 
 export const DEFAULT_SETTINGS: RepsSettings = {
@@ -16,6 +18,7 @@ export const DEFAULT_SETTINGS: RepsSettings = {
 	addCreatedDate: false,
 	defaultView: "week",
 	weekStart: 1,
+	defaultDuration: 60,
 };
 
 export class RepsSettingTab extends PluginSettingTab {
@@ -81,6 +84,20 @@ export class RepsSettingTab extends PluginSettingTab {
 					.onChange(async (value) => {
 						this.plugin.settings.defaultView = value as ViewMode;
 						await this.plugin.saveSettings();
+					}),
+			);
+
+		new Setting(containerEl)
+			.setName("Default task length")
+			.setDesc("How long a task with only a start time lasts in the time grid, and how long new tasks from a clicked slot are.")
+			.addDropdown((dropdown) =>
+				dropdown
+					.addOptions({ "15": "15 minutes", "30": "30 minutes", "45": "45 minutes", "60": "1 hour", "90": "1½ hours", "120": "2 hours" })
+					.setValue(String(this.plugin.settings.defaultDuration))
+					.onChange(async (value) => {
+						this.plugin.settings.defaultDuration = Number(value);
+						await this.plugin.saveSettings();
+						this.plugin.refreshPlanners();
 					}),
 			);
 

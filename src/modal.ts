@@ -1,46 +1,68 @@
-import { App, Modal } from "obsidian";
-import { PRIORITY_EMOJI, type ParsedTask, parseTask } from "./parser";
+import { App, Menu, Modal, setIcon } from "obsidian";
+import { addDays, fromISODate, todayISO } from "./dates";
+import { type Priority, type TaskDefaults, applyDefaults, parseTask, setPriorityToken } from "./parser";
 
 export class QuickAddModal extends Modal {
 	private inputEl!: HTMLInputElement;
-	private previewEl!: HTMLElement;
+	private dateEl!: HTMLButtonElement;
+	private flagEl!: HTMLButtonElement;
+	private tagEl!: HTMLButtonElement;
 	private errorEl!: HTMLElement;
 
 	constructor(
 		app: App,
 		private readonly initialText: string,
-		private readonly defaultDate: string | undefined,
-		private readonly onSubmit: (text: string) => Promise<void>,
+		private defaults: TaskDefaults,
+		private readonly inboxName: string,
+		private readonly onSubmit: (text: string, defaults: TaskDefaults) => Promise<void>,
 	) {
 		super(app);
 	}
 
 	onOpen(): void {
 		this.modalEl.addClass("reps-modal");
-		this.titleEl.setText("Add task");
+		this.containerEl.addClass("reps-modal-container");
 
 		this.inputEl = this.contentEl.createEl("input", {
 			type: "text",
-			cls: "reps-input",
+			cls: "reps-qa-input",
 			attr: {
-				placeholder: "read paper tomorrow !high #learn",
-				enterkeyhint: "done",
+				placeholder: "What would you like to do?",
+				"aria-label": "Task",
+				enterkeyhint: "send",
 				autocapitalize: "off",
 			},
 		});
 		this.inputEl.value = this.initialText;
-
 		this.errorEl = this.contentEl.createDiv({ cls: "reps-error" });
-		this.previewEl = this.contentEl.createDiv({ cls: "reps-preview" });
 
-		const actions = this.contentEl.createDiv({ cls: "reps-actions" });
-		actions
-			.createEl("button", { text: "Add", cls: "mod-cta" })
-			.addEventListener("click", () => void this.submit());
+		const bar = this.contentEl.createDiv({ cls: "reps-qa-bar" });
+
+		this.dateEl = bar.createEl("button", { cls: "reps-qa-date" });
+		this.dateEl.addEventListener("click", (event) => this.showDateMenu(event));
+
+		this.flagEl = bar.createEl("button", { cls: "clickable-icon reps-qa-icon", attr: { "aria-label": "Priority" } });
+		setIcon(this.flagEl, "flag");
+		this.flagEl.addEventListener("click", (event) => this.showPriorityMenu(event));
+
+		this.tagEl = bar.createEl("button", { cls: "clickable-icon reps-qa-icon", attr: { "aria-label": "Add tag" } });
+		setIcon(this.tagEl, "tag");
+		this.tagEl.addEventListener("click", () => {
+			this.inputEl.value = `${this.inputEl.value.trimEnd()} #`.trimStart();
+			this.focusEnd();
+		});
+
+		const list = bar.createDiv({ cls: "reps-qa-list" });
+		setIcon(list.createSpan({ cls: "reps-qa-list-icon" }), "inbox");
+		list.createSpan({ text: this.inboxName });
+
+		const send = bar.createEl("button", { cls: "reps-qa-send", attr: { "aria-label": "Add task" } });
+		setIcon(send, "send");
+		send.addEventListener("click", () => void this.submit());
 
 		this.inputEl.addEventListener("input", () => {
 			this.errorEl.setText("");
-			this.renderPreview();
+			this.update();
 		});
 		this.inputEl.addEventListener("keydown", (event) => {
 			if (event.key === "Enter" && !event.isComposing) {
@@ -49,12 +71,76 @@ export class QuickAddModal extends Modal {
 			}
 		});
 
-		this.renderPreview();
-		this.inputEl.focus();
+		this.update();
+		this.focusEnd();
 	}
 
 	onClose(): void {
 		this.contentEl.empty();
+	}
+
+	private update(): void {
+		const task = applyDefaults(parseTask(this.inputEl.value), this.defaults);
+
+		this.dateEl.empty();
+		setIcon(this.dateEl.createSpan({ cls: "reps-qa-date-icon" }), "calendar");
+		const day = task.scheduled ?? task.due;
+		let label = "Date";
+		if (day) {
+			label = `${task.due && !task.scheduled ? "Due " : ""}${dayLabel(day)}`;
+			if (task.startTime) label += `, ${task.startTime}${task.endTime ? `–${task.endTime}` : ""}`;
+		}
+		this.dateEl.createSpan({ text: label });
+		this.dateEl.toggleClass("has-date", Boolean(day));
+
+		for (const p of ["highest", "high", "medium", "low", "lowest"]) this.flagEl.removeClass(`reps-prio-${p}`);
+		this.flagEl.toggleClass("is-set", Boolean(task.priority));
+		if (task.priority) this.flagEl.addClass(`reps-prio-${task.priority}`);
+		this.tagEl.toggleClass("is-set", task.tags.length > 0);
+	}
+
+	private showDateMenu(event: MouseEvent): void {
+		const today = todayISO();
+		const menu = new Menu();
+		const pick = (date: string | undefined) => {
+			this.defaults = date ? { date } : {};
+			this.update();
+			this.focusEnd();
+		};
+		menu.addItem((item) => item.setTitle("Today").setIcon("sun").onClick(() => pick(today)));
+		menu.addItem((item) => item.setTitle("Tomorrow").setIcon("sunrise").onClick(() => pick(addDays(today, 1))));
+		menu.addItem((item) => item.setTitle("Next week").setIcon("calendar-plus").onClick(() => pick(addDays(today, 7))));
+		menu.addItem((item) => item.setTitle("No date").setIcon("calendar-x").onClick(() => pick(undefined)));
+		menu.showAtMouseEvent(event);
+	}
+
+	private showPriorityMenu(event: MouseEvent): void {
+		const menu = new Menu();
+		const options: [Priority | null, string][] = [
+			["high", "High"],
+			["medium", "Medium"],
+			["low", "Low"],
+			[null, "None"],
+		];
+		for (const [priority, title] of options) {
+			menu.addItem((item) =>
+				item
+					.setTitle(title)
+					.setIcon("flag")
+					.onClick(() => {
+						this.inputEl.value = setPriorityToken(this.inputEl.value, priority);
+						this.update();
+						this.focusEnd();
+					}),
+			);
+		}
+		menu.showAtMouseEvent(event);
+	}
+
+	private focusEnd(): void {
+		this.inputEl.focus();
+		const end = this.inputEl.value.length;
+		this.inputEl.setSelectionRange(end, end);
 	}
 
 	private async submit(): Promise<void> {
@@ -64,34 +150,14 @@ export class QuickAddModal extends Modal {
 			this.inputEl.focus();
 			return;
 		}
-		await this.onSubmit(text);
+		await this.onSubmit(text, this.defaults);
 		this.close();
 	}
-
-	private renderPreview(): void {
-		this.previewEl.empty();
-		const task = parseTask(this.inputEl.value);
-		if (this.defaultDate && !task.scheduled && !task.due) task.scheduled = this.defaultDate;
-		for (const chip of describe(task)) {
-			this.previewEl.createSpan({ cls: "reps-chip", text: chip });
-		}
-	}
 }
 
-function describe(task: ParsedTask): string[] {
-	const chips: string[] = [];
-	if (task.scheduled) chips.push(`⏳ ${formatDay(task.scheduled)}`);
-	if (task.due) chips.push(`📅 due ${formatDay(task.due)}`);
-	if (task.priority) chips.push(`${PRIORITY_EMOJI[task.priority]} ${task.priority}`);
-	chips.push(...task.tags);
-	return chips;
-}
-
-function formatDay(isoDate: string): string {
-	const [year, month, day] = isoDate.split("-").map(Number);
-	return new Date(year, month - 1, day).toLocaleDateString(undefined, {
-		weekday: "short",
-		day: "numeric",
-		month: "short",
-	});
+function dayLabel(iso: string): string {
+	const today = todayISO();
+	if (iso === today) return "Today";
+	if (iso === addDays(today, 1)) return "Tomorrow";
+	return fromISODate(iso).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
 }

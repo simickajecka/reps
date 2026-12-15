@@ -1,11 +1,22 @@
 import { ItemView, Menu, Notice, Platform, TFile, WorkspaceLeaf, setIcon, type ViewStateResult } from "obsidian";
-import { addDays, daysInView, fromISODate, sameMonth, stepAnchor, todayISO, type ViewMode } from "../dates";
+import { addDays, daysInView, fromISODate, monthGrid, sameMonth, stepAnchor, todayISO, type ViewMode } from "../dates";
 import type RepsPlugin from "../main";
 import type { Priority } from "../parser";
-import { setDateField, setPriority, toggleDone } from "../tasks/line";
+import { setDateField, setPriority, setTime, toggleDone } from "../tasks/line";
 import type { TaskRef } from "../tasks/store";
+import { type PlacedItem, fromMinutes, layoutDay, snap, toMinutes } from "./layout";
 
 export const PLANNER_VIEW = "reps-planner";
+
+type WeekLayout = "timeline" | "grid";
+
+/** Pixels per hour in the time grid. Keep in step with --reps-hour in styles.css. */
+const HOUR_HEIGHT = 48;
+const DAY_MINUTES = 24 * 60;
+const DRAG_SNAP = 15;
+const SLOT_SNAP = 30;
+const MONTH_CELL_LIMIT = 3;
+const MORNING = 8 * 60;
 
 const MODES: { mode: ViewMode; label: string }[] = [
 	{ mode: "day", label: "Day" },
@@ -24,12 +35,11 @@ const PRIORITY_RANK: Record<Priority | "none", number> = {
 	lowest: 5,
 };
 
-const MONTH_CELL_LIMIT = 3;
-
 interface PlannerState {
 	mode?: ViewMode;
 	tag?: string;
 	showDone?: boolean;
+	weekLayout?: WeekLayout;
 }
 
 export class PlannerView extends ItemView {
@@ -37,8 +47,11 @@ export class PlannerView extends ItemView {
 	private anchor = todayISO();
 	private tag = "";
 	private showDone = false;
+	private weekLayout: WeekLayout = "timeline";
 	private draggedId: string | null = null;
+	private suppressClick = false;
 	private renderTimer: number | undefined;
+	private lastLayout = "";
 
 	constructor(
 		leaf: WorkspaceLeaf,
@@ -61,7 +74,13 @@ export class PlannerView extends ItemView {
 	}
 
 	getState(): Record<string, unknown> {
-		return { ...super.getState(), mode: this.mode, tag: this.tag, showDone: this.showDone };
+		return {
+			...super.getState(),
+			mode: this.mode,
+			tag: this.tag,
+			showDone: this.showDone,
+			weekLayout: this.weekLayout,
+		};
 	}
 
 	async setState(state: unknown, result: ViewStateResult): Promise<void> {
@@ -69,6 +88,7 @@ export class PlannerView extends ItemView {
 		if (saved.mode && MODES.some((m) => m.mode === saved.mode)) this.mode = saved.mode;
 		if (typeof saved.tag === "string") this.tag = saved.tag;
 		if (typeof saved.showDone === "boolean") this.showDone = saved.showDone;
+		if (saved.weekLayout === "grid" || saved.weekLayout === "timeline") this.weekLayout = saved.weekLayout;
 		await super.setState(state, result);
 		this.refresh();
 	}
@@ -76,6 +96,8 @@ export class PlannerView extends ItemView {
 	async onOpen(): Promise<void> {
 		this.contentEl.addClass("reps-planner");
 		this.registerEvent(this.plugin.store.on("changed", () => this.scheduleRefresh()));
+		// Keep "today" and the now line current.
+		this.registerInterval(window.setInterval(() => this.scheduleRefresh(), 5 * 60 * 1000));
 		this.refresh();
 	}
 
@@ -85,8 +107,8 @@ export class PlannerView extends ItemView {
 
 	refresh(): void {
 		const root = this.contentEl;
-		const body = root.querySelector(".reps-body");
-		const scroll = body ? { top: body.scrollTop, left: body.scrollLeft } : null;
+		const oldBody = root.querySelector(".reps-body");
+		const scroll = oldBody ? { top: oldBody.scrollTop, left: oldBody.scrollLeft } : null;
 
 		root.empty();
 		root.setAttr("data-mode", this.mode);
@@ -94,17 +116,23 @@ export class PlannerView extends ItemView {
 		const today = todayISO();
 		const days = daysInView(this.mode, this.anchor, this.plugin.settings.weekStart);
 		const tasks = this.filtered(this.plugin.store.all());
+		const layout = this.mode === "week" ? `week-${this.weekLayout}` : this.mode;
 
 		this.renderHeader(root, days);
 		if (this.mode !== "month" && days.includes(today)) this.renderOverdue(root, tasks, today);
-		if (this.mode === "month") this.renderMonth(root, days, tasks, today);
-		else this.renderColumns(root, days, tasks, today);
 
-		const newBody = root.querySelector(".reps-body");
-		if (newBody && scroll) {
-			newBody.scrollTop = scroll.top;
-			newBody.scrollLeft = scroll.left;
+		if (this.mode === "month") this.renderMonth(root, days, tasks, today);
+		else if (layout === "week-grid") this.renderGridWeek(root, days, tasks, today);
+		else this.renderTimeline(root, days, tasks, today);
+
+		const body = root.querySelector(".reps-body");
+		if (body && scroll && layout === this.lastLayout) {
+			body.scrollTop = scroll.top;
+			body.scrollLeft = scroll.left;
+		} else if (body && root.querySelector(".reps-tl")) {
+			body.scrollTop = this.firstScroll(days, tasks);
 		}
+		this.lastLayout = layout;
 	}
 
 	private scheduleRefresh(): void {
@@ -118,39 +146,59 @@ export class PlannerView extends ItemView {
 		this.app.workspace.requestSaveLayout();
 	}
 
+	/** Opens the time grid at 08:00, or earlier if a task starts earlier. */
+	private firstScroll(days: string[], tasks: TaskRef[]): number {
+		const shown = new Set(days);
+		let earliest = MORNING;
+		for (const ref of tasks) {
+			const day = placeDate(ref);
+			if (day && shown.has(day) && ref.task.startTime) earliest = Math.min(earliest, toMinutes(ref.task.startTime));
+		}
+		return Math.max(0, (earliest / 60) * HOUR_HEIGHT - 12);
+	}
+
 	// ---------------------------------------------------------------- header
 
 	private renderHeader(root: HTMLElement, days: string[]): void {
 		const head = root.createDiv("reps-head");
 
-		const titleRow = head.createDiv("reps-title-row");
-		titleRow.createDiv({ cls: "reps-title", text: this.title(days) });
+		const top = head.createDiv("reps-head-top");
+		const left = top.createDiv("reps-head-side");
+		if (this.mode === "week") {
+			const grid = this.weekLayout === "grid";
+			iconButton(left, grid ? "columns-3" : "layout-grid", grid ? "Timeline layout" : "Grid layout", () => {
+				this.weekLayout = grid ? "timeline" : "grid";
+				this.refresh();
+				this.app.workspace.requestSaveLayout();
+			});
+		}
 
-		const nav = titleRow.createDiv("reps-nav");
-		iconButton(nav, "chevron-left", "Previous", () => {
+		top.createDiv({ cls: "reps-title", text: this.title(days) });
+
+		const right = top.createDiv("reps-head-side reps-head-right");
+		iconButton(right, "chevron-left", "Previous", () => {
 			this.anchor = stepAnchor(this.mode, this.anchor, -1);
 			this.refresh();
 		});
-		nav.createEl("button", { cls: "reps-pill-btn", text: "Today" }).addEventListener("click", () => {
+		right.createEl("button", { cls: "reps-today-btn", text: "Today" }).addEventListener("click", () => {
 			this.anchor = todayISO();
 			this.refresh();
 		});
-		iconButton(nav, "chevron-right", "Next", () => {
+		iconButton(right, "chevron-right", "Next", () => {
 			this.anchor = stepAnchor(this.mode, this.anchor, 1);
 			this.refresh();
 		});
 
-		const controls = head.createDiv("reps-controls");
-		const seg = controls.createDiv("reps-seg");
+		const bar = head.createDiv("reps-head-bar");
+		const seg = bar.createDiv("reps-seg");
 		for (const { mode, label } of MODES) {
 			const button = seg.createEl("button", { text: label });
 			if (mode === this.mode) button.addClass("is-active");
 			button.addEventListener("click", () => this.setMode(mode));
 		}
 
-		const tools = controls.createDiv("reps-tools");
+		const tools = bar.createDiv("reps-tools");
 		this.renderTagFilter(tools);
-
 		const doneToggle = iconButton(tools, "check-check", this.showDone ? "Hide completed" : "Show completed", () => {
 			this.showDone = !this.showDone;
 			this.refresh();
@@ -162,7 +210,7 @@ export class PlannerView extends ItemView {
 		setIcon(add, "plus");
 		add.addEventListener("click", () => {
 			const today = todayISO();
-			this.plugin.openQuickAdd("", days.includes(today) || this.mode === "month" ? today : days[0]);
+			this.plugin.openQuickAdd("", { date: days.includes(today) || this.mode === "month" ? today : days[0] });
 		});
 	}
 
@@ -187,19 +235,15 @@ export class PlannerView extends ItemView {
 	}
 
 	private title(days: string[]): string {
-		const first = fromISODate(days[0]);
-		switch (this.mode) {
-			case "day":
-				return first.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
-			case "month":
-				return fromISODate(this.anchor).toLocaleDateString(undefined, { month: "long", year: "numeric" });
-			default: {
-				const last = fromISODate(days[days.length - 1]);
-				const start = first.toLocaleDateString(undefined, { day: "numeric", month: "short" });
-				const end = last.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
-				return `${start} – ${end}`;
-			}
+		if (this.mode === "day") {
+			return fromISODate(days[0]).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
 		}
+		const focus = this.mode === "month" ? [this.anchor] : [days[0], days[days.length - 1]];
+		const first = fromISODate(focus[0]);
+		const last = fromISODate(focus[focus.length - 1]);
+		const month = (d: Date) => d.toLocaleDateString(undefined, { month: "long" });
+		const label = first.getMonth() === last.getMonth() ? month(first) : `${month(first)} – ${month(last)}`;
+		return last.getFullYear() === new Date().getFullYear() ? label : `${label} ${last.getFullYear()}`;
 	}
 
 	// --------------------------------------------------------------- overdue
@@ -212,84 +256,247 @@ export class PlannerView extends ItemView {
 		const head = box.createDiv("reps-overdue-head");
 		head.createSpan({ text: "Overdue" });
 		head.createSpan({ cls: "reps-count", text: String(overdue.length) });
-		const moveAll = head.createEl("button", { cls: "reps-link-btn", text: "Move all to today" });
-		moveAll.addEventListener("click", async () => {
-			for (const ref of overdue) await this.reschedule(ref, today);
+		head.createEl("button", { cls: "reps-link-btn", text: "Move all to today" }).addEventListener("click", async () => {
+			for (const ref of overdue) await this.moveToDay(ref, today, false);
 		});
 
 		const list = box.createDiv("reps-overdue-list");
-		for (const ref of overdue) this.renderCard(list, ref);
+		for (const ref of overdue) this.renderBar(list, ref, { check: true, date: true });
 	}
 
-	// --------------------------------------------------- day / 3 days / week
+	// ------------------------------------------------------------ time grid
 
-	private renderColumns(root: HTMLElement, days: string[], tasks: TaskRef[], today: string): void {
+	private renderTimeline(root: HTMLElement, days: string[], tasks: TaskRef[], today: string): void {
 		const byDay = groupByDay(tasks);
-		const body = root.createDiv({ cls: `reps-body reps-cols reps-cols-${days.length}` });
+		const body = root.createDiv({ cls: "reps-body reps-timeline" });
+		const grid = body.createDiv({ cls: `reps-tl reps-days-${days.length}` });
+		const roomy = days.length <= 3;
+
+		grid.createDiv("reps-tl-corner");
+		for (const day of days) {
+			const cell = grid.createDiv("reps-tl-day");
+			cell.toggleClass("is-today", day === today);
+			cell.toggleClass("is-past", day < today);
+			cell.createDiv({ cls: "reps-tl-wd", text: roomy ? weekday(day) : weekdayLetter(day) });
+			cell.createDiv({ cls: "reps-tl-num", text: String(fromISODate(day).getDate()) });
+			if (days.length > 1) {
+				cell.addEventListener("click", () => {
+					this.anchor = day;
+					this.setMode("day");
+				});
+			}
+		}
+
+		grid.createDiv({ cls: "reps-tl-allday-label", text: "All day" });
+		for (const day of days) {
+			const cell = grid.createDiv("reps-tl-allday");
+			this.makeDayDropTarget(cell, day, true);
+			for (const ref of sortTasks((byDay.get(day) ?? []).filter((r) => !r.task.startTime))) {
+				this.renderBar(cell, ref, { check: roomy });
+			}
+		}
+
+		const hours = grid.createDiv("reps-tl-hours");
+		for (let hour = 0; hour < 24; hour++) {
+			const slot = hours.createDiv("reps-tl-hour");
+			if (hour > 0) slot.createSpan({ text: String(hour).padStart(2, "0") });
+		}
 
 		for (const day of days) {
-			const col = body.createDiv("reps-col");
+			const col = grid.createDiv("reps-tl-col");
+			col.setAttr("data-day", day);
 			col.toggleClass("is-today", day === today);
 			col.toggleClass("is-past", day < today);
-			this.makeDropTarget(col, day);
 
-			const items = sortTasks(byDay.get(day) ?? []);
-			const head = col.createDiv("reps-col-head");
-			head.createSpan({ cls: "reps-col-weekday", text: relativeDay(day, today) ?? weekday(day) });
-			head.createSpan({ cls: "reps-col-date", text: String(fromISODate(day).getDate()) });
-			const open = items.filter((ref) => !isDone(ref)).length;
-			if (open) head.createSpan({ cls: "reps-col-count", text: String(open) });
-			iconButton(head, "plus", "Add task", () => this.plugin.openQuickAdd("", day)).addClass("reps-col-add");
+			const timed = (byDay.get(day) ?? []).filter((ref) => ref.task.startTime);
+			const items = new Map(timed.map((ref) => [ref.id, ref]));
+			for (const placed of layoutDay(timed.map((ref) => this.span(ref)))) {
+				const ref = items.get(placed.id);
+				if (ref) this.renderBlock(col, ref, placed);
+			}
 
-			const list = col.createDiv("reps-col-list");
-			if (!items.length) list.createDiv({ cls: "reps-empty", text: day < today ? "" : "No tasks" });
-			for (const ref of items) this.renderCard(list, ref, day);
+			if (day === today) {
+				const now = new Date();
+				const line = col.createDiv("reps-now");
+				line.style.top = `${minutesToPx(now.getHours() * 60 + now.getMinutes())}px`;
+			}
+
+			col.addEventListener("click", (event) => {
+				if (event.target !== col || this.suppressClick) return;
+				const rect = col.getBoundingClientRect();
+				const start = Math.floor(pxToMinutes(event.clientY - rect.top) / SLOT_SNAP) * SLOT_SNAP;
+				const end = Math.min(start + this.plugin.settings.defaultDuration, DAY_MINUTES - 1);
+				this.plugin.openQuickAdd("", { date: day, startTime: fromMinutes(start), endTime: fromMinutes(end) });
+			});
+			this.makeTimeDropTarget(col, day);
 		}
 	}
 
-	private renderCard(parent: HTMLElement, ref: TaskRef, columnDay?: string): void {
-		const { task } = ref;
-		const done = isDone(ref);
-		const today = todayISO();
+	private span(ref: TaskRef): { id: string; start: number; end: number } {
+		const start = toMinutes(ref.task.startTime ?? "00:00");
+		let end = ref.task.endTime ? toMinutes(ref.task.endTime) : start + this.plugin.settings.defaultDuration;
+		if (end <= start) end = start + this.plugin.settings.defaultDuration;
+		return { id: ref.id, start, end: Math.min(end, DAY_MINUTES) };
+	}
 
-		const card = parent.createDiv({ cls: `reps-card reps-prio-${task.priority ?? "none"}` });
-		card.toggleClass("is-done", done);
+	private renderBlock(col: HTMLElement, ref: TaskRef, placed: PlacedItem): void {
+		const block = col.createDiv({ cls: `reps-block reps-prio-${ref.task.priority ?? "none"}` });
+		block.toggleClass("is-done", isDone(ref));
+		positionBlock(block, placed.start, placed.end);
+		block.style.left = `calc(${(placed.lane / placed.lanes) * 100}% + 2px)`;
+		block.style.width = `calc(${100 / placed.lanes}% - 4px)`;
+		if (placed.end - placed.start <= 30) block.addClass("is-short");
 
-		const check = card.createDiv({
-			cls: "reps-check",
-			attr: { role: "checkbox", "aria-checked": String(done), "aria-label": done ? "Reopen" : "Complete" },
-		});
-		if (done) setIcon(check, "check");
-		check.addEventListener("click", (event) => {
+		block.createDiv({ cls: "reps-block-title", text: displayText(ref.task.text) });
+		const time = block.createDiv({ cls: "reps-block-time", text: rangeLabel(placed.start, placed.end) });
+
+		block.addEventListener("click", (event) => {
 			event.stopPropagation();
-			card.toggleClass("is-done", !done);
-			void this.toggle(ref);
+			if (!this.suppressClick) void this.openTask(ref);
+		});
+		block.addEventListener("contextmenu", (event) => this.showTaskMenu(event, ref));
+
+		if (Platform.isMobile) return;
+		const handle = block.createDiv("reps-block-resize");
+		block.addEventListener("pointerdown", (event) => this.dragBlock(event, ref, block, time, placed, "move"));
+		handle.addEventListener("pointerdown", (event) => {
+			event.stopPropagation();
+			this.dragBlock(event, ref, block, time, placed, "resize");
+		});
+	}
+
+	/** Moves a block across days and times, or resizes it, then writes the result. */
+	private dragBlock(
+		event: PointerEvent,
+		ref: TaskRef,
+		block: HTMLElement,
+		timeEl: HTMLElement,
+		placed: PlacedItem,
+		kind: "move" | "resize",
+	): void {
+		if (event.button !== 0) return;
+		event.preventDefault();
+
+		const win = block.win;
+		const cols = Array.from(this.contentEl.querySelectorAll<HTMLElement>(".reps-tl-col"));
+		const originX = event.clientX;
+		const originY = event.clientY;
+		const grab = pxToMinutes(event.clientY - block.getBoundingClientRect().top);
+		const length = placed.end - placed.start;
+		let day = placeDate(ref) ?? "";
+		let start = placed.start;
+		let end = placed.end;
+		let active = false;
+
+		const onMove = (move: PointerEvent) => {
+			if (!active) {
+				if (Math.abs(move.clientX - originX) + Math.abs(move.clientY - originY) < 5) return;
+				active = true;
+				block.addClass("is-moving");
+				block.style.left = "2px";
+				block.style.width = "calc(100% - 4px)";
+			}
+			if (kind === "move") {
+				const col =
+					cols.find((c) => {
+						const r = c.getBoundingClientRect();
+						return move.clientX >= r.left && move.clientX < r.right;
+					}) ?? (block.parentElement as HTMLElement);
+				if (col !== block.parentElement) col.appendChild(block);
+				day = col.getAttr("data-day") ?? day;
+				const top = col.getBoundingClientRect().top;
+				start = clamp(snap(pxToMinutes(move.clientY - top) - grab, DRAG_SNAP), 0, DAY_MINUTES - length);
+				end = start + length;
+			} else {
+				const top = (block.parentElement as HTMLElement).getBoundingClientRect().top;
+				end = clamp(snap(pxToMinutes(move.clientY - top), DRAG_SNAP), start + DRAG_SNAP, DAY_MINUTES);
+			}
+			positionBlock(block, start, end);
+			timeEl.setText(rangeLabel(start, end));
+		};
+
+		const onUp = () => {
+			win.removeEventListener("pointermove", onMove);
+			win.removeEventListener("pointerup", onUp);
+			win.removeEventListener("pointercancel", onUp);
+			if (!active) return;
+
+			this.suppressClick = true;
+			win.setTimeout(() => (this.suppressClick = false), 0);
+			const oldDay = placeDate(ref);
+			if (day === oldDay && start === placed.start && end === placed.end) {
+				this.refresh();
+				return;
+			}
+			const keepEnd = kind === "resize" || ref.task.endTime !== undefined;
+			void this.write(ref, (line) => {
+				let next = setTime(line, fromMinutes(start), keepEnd ? fromMinutes(end) : null);
+				if (day && day !== oldDay) next = setDateField(next, dateField(ref), day);
+				return next;
+			});
+		};
+
+		win.addEventListener("pointermove", onMove);
+		win.addEventListener("pointerup", onUp);
+		win.addEventListener("pointercancel", onUp);
+	}
+
+	// ------------------------------------------------------------ grid week
+
+	private renderGridWeek(root: HTMLElement, days: string[], tasks: TaskRef[], today: string): void {
+		const byDay = groupByDay(tasks);
+		const body = root.createDiv("reps-body reps-gw");
+
+		this.renderMiniMonth(body.createDiv("reps-gw-cell reps-gw-mini"), days, tasks, today);
+
+		for (const day of days) {
+			const cell = body.createDiv("reps-gw-cell");
+			cell.toggleClass("is-today", day === today);
+			cell.toggleClass("is-past", day < today);
+			this.makeDayDropTarget(cell, day, false);
+
+			const head = cell.createDiv("reps-gw-head");
+			iconButton(head, "plus", "Add task", () => this.plugin.openQuickAdd("", { date: day })).addClass("reps-gw-add");
+			const label = head.createDiv("reps-gw-label");
+			label.createSpan({ cls: "reps-gw-wd", text: relativeDay(day, today) ?? weekday(day) });
+			label.createSpan({ cls: "reps-gw-num", text: String(fromISODate(day).getDate()) });
+			label.addEventListener("click", () => {
+				this.anchor = day;
+				this.setMode("day");
+			});
+
+			const list = cell.createDiv("reps-gw-list");
+			for (const ref of sortTasks(byDay.get(day) ?? [])) this.renderBar(list, ref, { check: true, time: true });
+		}
+	}
+
+	private renderMiniMonth(parent: HTMLElement, weekDays: string[], tasks: TaskRef[], today: string): void {
+		const busy = new Set(tasks.filter((ref) => !isDone(ref)).map(placeDate));
+		const head = parent.createDiv("reps-mini-head");
+		head.createSpan({
+			cls: "reps-mini-title",
+			text: fromISODate(this.anchor).toLocaleDateString(undefined, { month: "long", year: "numeric" }),
 		});
 
-		const body = card.createDiv("reps-card-body");
-		body.createDiv({ cls: "reps-card-text", text: displayText(task.text) });
+		const cells = monthGrid(this.anchor, this.plugin.settings.weekStart);
+		const names = parent.createDiv("reps-mini-row reps-mini-names");
+		for (const day of cells.slice(0, 7)) names.createSpan({ text: weekdayLetter(day) });
 
-		const meta = body.createDiv("reps-card-meta");
-		if (!columnDay) {
-			const date = placeDate(ref);
-			if (date) meta.createSpan({ cls: "reps-date is-late", text: shortDate(date, today) });
+		for (let i = 0; i < cells.length; i += 7) {
+			const week = cells.slice(i, i + 7);
+			const row = parent.createDiv("reps-mini-row");
+			row.toggleClass("is-current", week.includes(weekDays[0]));
+			for (const day of week) {
+				const button = row.createSpan({ cls: "reps-mini-day", text: String(fromISODate(day).getDate()) });
+				button.toggleClass("is-other", !sameMonth(day, this.anchor));
+				button.toggleClass("is-today", day === today);
+				button.toggleClass("has-tasks", busy.has(day));
+				button.addEventListener("click", () => {
+					this.anchor = day;
+					this.refresh();
+				});
+			}
 		}
-		if (task.due && task.scheduled && task.due !== columnDay) {
-			meta.createSpan({
-				cls: `reps-date${task.due < today && !done ? " is-late" : ""}`,
-				text: `Due ${shortDate(task.due, today)}`,
-			});
-		}
-		for (const tag of task.tags) meta.createSpan({ cls: "reps-tag", text: tag.slice(1) });
-		if (task.recurrence) {
-			const repeat = meta.createSpan({ cls: "reps-meta-icon", attr: { "aria-label": task.recurrence } });
-			setIcon(repeat, "repeat");
-		}
-		meta.createSpan({ cls: "reps-src", text: basename(ref.path) });
-
-		card.addEventListener("click", () => void this.openTask(ref));
-		card.addEventListener("contextmenu", (event) => this.showCardMenu(event, ref));
-		this.makeDraggable(card, ref);
 	}
 
 	// ----------------------------------------------------------------- month
@@ -307,19 +514,13 @@ export class PlannerView extends ItemView {
 			cell.toggleClass("is-other", !sameMonth(day, this.anchor));
 			cell.toggleClass("is-today", day === today);
 			cell.createDiv({ cls: "reps-cell-date", text: String(fromISODate(day).getDate()) });
-			this.makeDropTarget(cell, day);
+			this.makeDayDropTarget(cell, day, false);
 
 			const items = sortTasks(byDay.get(day) ?? []);
 			const list = cell.createDiv("reps-cell-list");
-			for (const ref of items.slice(0, MONTH_CELL_LIMIT)) {
-				const pill = list.createDiv({ cls: `reps-chip reps-prio-${ref.task.priority ?? "none"}` });
-				pill.toggleClass("is-done", isDone(ref));
-				pill.createSpan({ cls: "reps-chip-dot" });
-				pill.createSpan({ cls: "reps-chip-text", text: displayText(ref.task.text) });
-				this.makeDraggable(pill, ref);
-			}
+			for (const ref of items.slice(0, MONTH_CELL_LIMIT)) this.renderBar(list, ref, {});
 			if (items.length > MONTH_CELL_LIMIT) {
-				list.createDiv({ cls: "reps-more", text: `+${items.length - MONTH_CELL_LIMIT} more` });
+				list.createDiv({ cls: "reps-more", text: `+${items.length - MONTH_CELL_LIMIT}` });
 			}
 
 			cell.addEventListener("click", () => {
@@ -329,22 +530,151 @@ export class PlannerView extends ItemView {
 		}
 	}
 
-	// ------------------------------------------------------------- actions
+	// ------------------------------------------------------------------ bars
 
-	private showCardMenu(event: MouseEvent, ref: TaskRef): void {
+	private renderBar(
+		parent: HTMLElement,
+		ref: TaskRef,
+		options: { check?: boolean; time?: boolean; date?: boolean },
+	): void {
+		const { task } = ref;
+		const done = isDone(ref);
+		const bar = parent.createDiv({ cls: `reps-bar reps-prio-${task.priority ?? "none"}` });
+		bar.toggleClass("is-done", done);
+
+		if (options.check) {
+			const check = bar.createDiv({
+				cls: "reps-check",
+				attr: { role: "checkbox", "aria-checked": String(done), "aria-label": done ? "Reopen" : "Complete" },
+			});
+			if (done) setIcon(check, "check");
+			check.addEventListener("click", (event) => {
+				event.stopPropagation();
+				bar.toggleClass("is-done", !done);
+				void this.toggle(ref);
+			});
+		}
+		if (options.time && task.startTime) bar.createSpan({ cls: "reps-bar-time", text: task.startTime });
+		bar.createSpan({ cls: "reps-bar-text", text: displayText(task.text) });
+		if (options.date) {
+			const date = placeDate(ref);
+			if (date) bar.createSpan({ cls: "reps-bar-date", text: shortDate(date, todayISO()) });
+		}
+
+		bar.addEventListener("click", (event) => {
+			event.stopPropagation();
+			void this.openTask(ref);
+		});
+		bar.addEventListener("contextmenu", (event) => this.showTaskMenu(event, ref));
+		this.makeDraggable(bar, ref);
+	}
+
+	// ----------------------------------------------------------- drag & drop
+
+	private makeDraggable(el: HTMLElement, ref: TaskRef): void {
+		if (Platform.isMobile) return;
+		el.draggable = true;
+		el.addEventListener("dragstart", (event) => {
+			event.stopPropagation();
+			this.draggedId = ref.id;
+			event.dataTransfer?.setData("text/plain", ref.id);
+			if (event.dataTransfer) event.dataTransfer.effectAllowed = "move";
+			el.addClass("is-dragging");
+		});
+		el.addEventListener("dragend", () => {
+			this.draggedId = null;
+			el.removeClass("is-dragging");
+		});
+	}
+
+	private draggedTask(event: DragEvent): TaskRef | undefined {
+		const id = this.draggedId ?? event.dataTransfer?.getData("text/plain");
+		return this.plugin.store.all().find((r) => r.id === id);
+	}
+
+	/** Drop target for whole days; `clearTime` makes dropped tasks all-day. */
+	private makeDayDropTarget(el: HTMLElement, day: string, clearTime: boolean): void {
+		if (Platform.isMobile) return;
+		el.addEventListener("dragover", (event) => {
+			if (!this.draggedId) return;
+			event.preventDefault();
+			el.addClass("is-drop-target");
+		});
+		el.addEventListener("dragleave", (event) => {
+			if (!el.contains(event.relatedTarget as Node | null)) el.removeClass("is-drop-target");
+		});
+		el.addEventListener("drop", (event) => {
+			event.preventDefault();
+			el.removeClass("is-drop-target");
+			const ref = this.draggedTask(event);
+			if (ref) void this.moveToDay(ref, day, clearTime);
+		});
+	}
+
+	/** Drop target for a time-grid column: the drop position sets the start time. */
+	private makeTimeDropTarget(col: HTMLElement, day: string): void {
+		if (Platform.isMobile) return;
+		col.addEventListener("dragover", (event) => {
+			if (!this.draggedId) return;
+			event.preventDefault();
+			col.addClass("is-drop-target");
+		});
+		col.addEventListener("dragleave", (event) => {
+			if (!col.contains(event.relatedTarget as Node | null)) col.removeClass("is-drop-target");
+		});
+		col.addEventListener("drop", (event) => {
+			event.preventDefault();
+			col.removeClass("is-drop-target");
+			const ref = this.draggedTask(event);
+			if (!ref) return;
+			const top = col.getBoundingClientRect().top;
+			const start = clamp(snap(pxToMinutes(event.clientY - top), SLOT_SNAP), 0, DAY_MINUTES - SLOT_SNAP);
+			const end = Math.min(start + this.plugin.settings.defaultDuration, DAY_MINUTES - 1);
+			void this.write(ref, (line) => {
+				const timed = setTime(line, fromMinutes(start), fromMinutes(end));
+				return placeDate(ref) === day ? timed : setDateField(timed, dateField(ref), day);
+			});
+		});
+	}
+
+	// --------------------------------------------------------------- actions
+
+	private showTaskMenu(event: MouseEvent, ref: TaskRef): void {
 		event.preventDefault();
+		event.stopPropagation();
 		const today = todayISO();
 		const menu = new Menu();
-		menu.addItem((item) => item.setTitle("Today").setIcon("sun").onClick(() => this.reschedule(ref, today)));
 		menu.addItem((item) =>
-			item.setTitle("Tomorrow").setIcon("sunrise").onClick(() => this.reschedule(ref, addDays(today, 1))),
+			item
+				.setTitle(isDone(ref) ? "Reopen" : "Complete")
+				.setIcon("check")
+				.onClick(() => this.toggle(ref)),
+		);
+		menu.addSeparator();
+		menu.addItem((item) => item.setTitle("Today").setIcon("sun").onClick(() => this.moveToDay(ref, today, false)));
+		menu.addItem((item) =>
+			item.setTitle("Tomorrow").setIcon("sunrise").onClick(() => this.moveToDay(ref, addDays(today, 1), false)),
 		);
 		menu.addItem((item) =>
-			item.setTitle("Next week").setIcon("calendar-plus").onClick(() => this.reschedule(ref, addDays(today, 7))),
+			item
+				.setTitle("Next week")
+				.setIcon("calendar-plus")
+				.onClick(() => this.moveToDay(ref, addDays(today, 7), false)),
 		);
+		if (ref.task.startTime) {
+			menu.addItem((item) =>
+				item
+					.setTitle("Make all-day")
+					.setIcon("calendar")
+					.onClick(() => this.write(ref, (line) => setTime(line, null))),
+			);
+		}
 		if (ref.task.scheduled) {
 			menu.addItem((item) =>
-				item.setTitle("Remove date").setIcon("calendar-x").onClick(() => this.reschedule(ref, null)),
+				item
+					.setTitle("Remove date")
+					.setIcon("calendar-x")
+					.onClick(() => this.write(ref, (line) => setTime(setDateField(line, "scheduled", null), null))),
 			);
 		}
 		menu.addSeparator();
@@ -368,45 +698,12 @@ export class PlannerView extends ItemView {
 		menu.showAtMouseEvent(event);
 	}
 
-	private makeDraggable(el: HTMLElement, ref: TaskRef): void {
-		if (Platform.isMobile) return;
-		el.draggable = true;
-		el.addEventListener("dragstart", (event) => {
-			event.stopPropagation();
-			this.draggedId = ref.id;
-			event.dataTransfer?.setData("text/plain", ref.id);
-			if (event.dataTransfer) event.dataTransfer.effectAllowed = "move";
-			el.addClass("is-dragging");
+	private async moveToDay(ref: TaskRef, day: string, clearTime: boolean): Promise<void> {
+		if (placeDate(ref) === day && !(clearTime && ref.task.startTime)) return;
+		await this.write(ref, (line) => {
+			const moved = setDateField(line, dateField(ref), day);
+			return clearTime ? setTime(moved, null) : moved;
 		});
-		el.addEventListener("dragend", () => {
-			this.draggedId = null;
-			el.removeClass("is-dragging");
-		});
-	}
-
-	private makeDropTarget(el: HTMLElement, day: string): void {
-		if (Platform.isMobile) return;
-		el.addEventListener("dragover", (event) => {
-			if (!this.draggedId) return;
-			event.preventDefault();
-			el.addClass("is-drop-target");
-		});
-		el.addEventListener("dragleave", (event) => {
-			if (!el.contains(event.relatedTarget as Node | null)) el.removeClass("is-drop-target");
-		});
-		el.addEventListener("drop", (event) => {
-			event.preventDefault();
-			el.removeClass("is-drop-target");
-			const id = this.draggedId ?? event.dataTransfer?.getData("text/plain");
-			const ref = this.plugin.store.all().find((r) => r.id === id);
-			if (ref && placeDate(ref) !== day) void this.reschedule(ref, day);
-		});
-	}
-
-	private async reschedule(ref: TaskRef, day: string | null): Promise<void> {
-		// Move whichever date put the task on the calendar; undated tasks get scheduled.
-		const field = ref.task.scheduled || !ref.task.due ? "scheduled" : "due";
-		await this.write(ref, (line) => setDateField(line, field, day));
 	}
 
 	private async toggle(ref: TaskRef): Promise<void> {
@@ -437,8 +734,6 @@ export class PlannerView extends ItemView {
 		await leaf.openFile(file, { active: true, eState: { line: ref.line } });
 	}
 
-	// --------------------------------------------------------------- helpers
-
 	private filtered(refs: TaskRef[]): TaskRef[] {
 		const tag = this.tag.toLowerCase();
 		return refs.filter((ref) => {
@@ -449,6 +744,8 @@ export class PlannerView extends ItemView {
 		});
 	}
 }
+
+// ------------------------------------------------------------------ helpers
 
 function iconButton(parent: HTMLElement, icon: string, label: string, onClick: () => void): HTMLElement {
 	const button = parent.createEl("button", { cls: "clickable-icon reps-icon-btn", attr: { "aria-label": label } });
@@ -468,6 +765,11 @@ function placeDate(ref: TaskRef): string | undefined {
 	return ref.task.scheduled ?? ref.task.due;
 }
 
+/** The date field that put the task on the calendar; undated tasks get scheduled. */
+function dateField(ref: TaskRef): "scheduled" | "due" {
+	return ref.task.scheduled || !ref.task.due ? "scheduled" : "due";
+}
+
 function groupByDay(refs: TaskRef[]): Map<string, TaskRef[]> {
 	const byDay = new Map<string, TaskRef[]>();
 	for (const ref of refs) {
@@ -480,16 +782,18 @@ function groupByDay(refs: TaskRef[]): Map<string, TaskRef[]> {
 	return byDay;
 }
 
+/** Done last, then timed tasks by time, then by priority and name. */
 function sortTasks(refs: TaskRef[]): TaskRef[] {
 	return [...refs].sort(
 		(a, b) =>
 			Number(isDone(a)) - Number(isDone(b)) ||
+			(a.task.startTime ?? "99").localeCompare(b.task.startTime ?? "99") ||
 			PRIORITY_RANK[a.task.priority ?? "none"] - PRIORITY_RANK[b.task.priority ?? "none"] ||
 			a.task.text.localeCompare(b.task.text),
 	);
 }
 
-/** Task text for display: no tags (shown as chips), links shown by their label. */
+/** Task text for display: no tags, links shown by their label. */
 function displayText(text: string): string {
 	const cleaned = text
 		.replace(/\[\[([^\]|]*\|)?([^\]]*)\]\]/g, "$2")
@@ -500,8 +804,33 @@ function displayText(text: string): string {
 	return cleaned || text;
 }
 
+function minutesToPx(minutes: number): number {
+	return (minutes / 60) * HOUR_HEIGHT;
+}
+
+function pxToMinutes(px: number): number {
+	return (px / HOUR_HEIGHT) * 60;
+}
+
+function positionBlock(block: HTMLElement, start: number, end: number): void {
+	block.style.top = `${minutesToPx(start)}px`;
+	block.style.height = `${Math.max(minutesToPx(end - start) - 2, 18)}px`;
+}
+
+function rangeLabel(start: number, end: number): string {
+	return `${fromMinutes(start)}–${fromMinutes(end)}`;
+}
+
+function clamp(value: number, min: number, max: number): number {
+	return Math.max(min, Math.min(max, value));
+}
+
 function weekday(iso: string): string {
 	return fromISODate(iso).toLocaleDateString(undefined, { weekday: "short" });
+}
+
+function weekdayLetter(iso: string): string {
+	return fromISODate(iso).toLocaleDateString(undefined, { weekday: "narrow" });
 }
 
 function relativeDay(iso: string, today: string): string | undefined {
@@ -513,9 +842,4 @@ function relativeDay(iso: string, today: string): string | undefined {
 function shortDate(iso: string, today: string): string {
 	if (iso === addDays(today, -1)) return "Yesterday";
 	return relativeDay(iso, today) ?? fromISODate(iso).toLocaleDateString(undefined, { day: "numeric", month: "short" });
-}
-
-function basename(path: string): string {
-	const name = path.slice(path.lastIndexOf("/") + 1);
-	return name.endsWith(".md") ? name.slice(0, -3) : name;
 }

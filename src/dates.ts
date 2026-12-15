@@ -1,0 +1,87 @@
+// Dates are passed around as local "YYYY-MM-DD" strings, the same form the
+// Tasks plugin writes. They sort and compare correctly as plain strings.
+
+export type ViewMode = "day" | "3day" | "week" | "month";
+/** 0 = Sunday, 1 = Monday, as in Date.getDay(). */
+export type WeekStart = 0 | 1;
+
+export function toISODate(date: Date): string {
+	const y = date.getFullYear();
+	const m = String(date.getMonth() + 1).padStart(2, "0");
+	const d = String(date.getDate()).padStart(2, "0");
+	return `${y}-${m}-${d}`;
+}
+
+export function fromISODate(iso: string): Date {
+	const [y, m, d] = iso.split("-").map(Number);
+	return new Date(y, m - 1, d);
+}
+
+export function todayISO(): string {
+	return toISODate(new Date());
+}
+
+export function addDays(iso: string, days: number): string {
+	const date = fromISODate(iso);
+	date.setDate(date.getDate() + days);
+	return toISODate(date);
+}
+
+export function startOfWeek(iso: string, weekStart: WeekStart): string {
+	const offset = (fromISODate(iso).getDay() - weekStart + 7) % 7;
+	return addDays(iso, -offset);
+}
+
+export function startOfMonth(iso: string): string {
+	return `${iso.slice(0, 7)}-01`;
+}
+
+export function sameMonth(a: string, b: string): boolean {
+	return a.slice(0, 7) === b.slice(0, 7);
+}
+
+function run(start: string, count: number): string[] {
+	return Array.from({ length: count }, (_, i) => addDays(start, i));
+}
+
+/** Whole weeks covering the anchor's month: 35 or 42 days, sometimes 28. */
+export function monthGrid(anchor: string, weekStart: WeekStart): string[] {
+	const first = startOfMonth(anchor);
+	const date = fromISODate(first);
+	const last = toISODate(new Date(date.getFullYear(), date.getMonth() + 1, 0));
+	const start = startOfWeek(first, weekStart);
+	const days: string[] = [];
+	for (let day = start; day <= last || days.length % 7 !== 0; day = addDays(day, 1)) {
+		days.push(day);
+	}
+	return days;
+}
+
+export function daysInView(mode: ViewMode, anchor: string, weekStart: WeekStart): string[] {
+	switch (mode) {
+		case "day":
+			return [anchor];
+		case "3day":
+			return run(anchor, 3);
+		case "week":
+			return run(startOfWeek(anchor, weekStart), 7);
+		case "month":
+			return monthGrid(anchor, weekStart);
+	}
+}
+
+/** The anchor one step back (-1) or forward (+1) in the given view. */
+export function stepAnchor(mode: ViewMode, anchor: string, direction: 1 | -1): string {
+	switch (mode) {
+		case "day":
+			return addDays(anchor, direction);
+		case "3day":
+			return addDays(anchor, 3 * direction);
+		case "week":
+			return addDays(anchor, 7 * direction);
+		case "month": {
+			const date = fromISODate(startOfMonth(anchor));
+			return toISODate(new Date(date.getFullYear(), date.getMonth() + direction, 1));
+		}
+	}
+}

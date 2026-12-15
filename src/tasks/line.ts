@@ -1,0 +1,141 @@
+import type { Priority } from "../parser";
+
+// Reads and edits single lines in the Tasks plugin emoji format, e.g.
+//   - [ ] read GRPO paper #learn ⏫ ⏳ 2026-12-16 📅 2026-12-20
+
+export type DateField = "scheduled" | "due" | "start" | "done" | "created" | "cancelled";
+
+export interface TaskLine {
+	/** Checkbox character: " " open, "x" done, "/" in progress, "-" cancelled, ... */
+	status: string;
+	/** Description with all task fields removed. Tags stay in. */
+	text: string;
+	tags: string[];
+	priority?: Priority;
+	scheduled?: string;
+	due?: string;
+	start?: string;
+	done?: string;
+	created?: string;
+	cancelled?: string;
+	recurrence?: string;
+}
+
+const TASK_RE = /^(\s*(?:[-*+]|\d+[.)])\s+\[)(.)(\]\s?)(.*)$/;
+
+const DATE = "(\\d{4}-\\d{2}-\\d{2})";
+const VS = "\\uFE0F?"; // emoji variation selector some editors add
+
+const DATE_MARKERS: Record<DateField, string> = {
+	scheduled: "(?:⏳|⌛)",
+	due: "(?:📅|📆|🗓)",
+	start: "🛫",
+	done: "✅",
+	created: "➕",
+	cancelled: "❌",
+};
+
+// What Reps writes for each field.
+const DATE_EMOJI: Record<DateField, string> = {
+	scheduled: "⏳",
+	due: "📅",
+	start: "🛫",
+	done: "✅",
+	created: "➕",
+	cancelled: "❌",
+};
+
+const PRIORITIES: [string, Priority][] = [
+	["🔺", "highest"],
+	["⏫", "high"],
+	["🔼", "medium"],
+	["🔽", "low"],
+	["⏬", "lowest"],
+];
+
+const FIELD_START = "🔺⏫🔼🔽⏬⏳⌛📅📆🗓🛫✅➕❌🔁🆔⛔🏁";
+const RECURRENCE_RE = new RegExp(`🔁${VS}\\s*([^${FIELD_START}^]+?)\\s*(?=[${FIELD_START}^]|$)`, "u");
+const OTHER_FIELDS_RE = new RegExp(`(?:🆔|⛔|🏁)${VS}\\s*[^\\s${FIELD_START}]*`, "gu");
+const BLOCK_ID_RE = /\s\^[\w-]+\s*$/;
+const TAG_RE = /(^|\s)(#[^\s#]+)/g;
+
+function fieldRegex(field: DateField, flags = "u"): RegExp {
+	return new RegExp(`\\s*${DATE_MARKERS[field]}${VS}\\s*${DATE}`, flags);
+}
+
+export function isTaskLine(line: string): boolean {
+	return TASK_RE.test(line);
+}
+
+export function parseTaskLine(line: string): TaskLine | null {
+	const match = TASK_RE.exec(line);
+	if (!match) return null;
+	const status = match[2];
+	let body = match[4];
+
+	const task: TaskLine = { status, text: "", tags: [] };
+
+	for (const field of Object.keys(DATE_MARKERS) as DateField[]) {
+		const re = fieldRegex(field);
+		const found = re.exec(body);
+		if (found) {
+			task[field] = found[1];
+			body = body.replace(fieldRegex(field, "gu"), "");
+		}
+	}
+
+	for (const [emoji, priority] of PRIORITIES) {
+		if (body.includes(emoji)) {
+			task.priority ??= priority;
+			body = body.split(new RegExp(`\\s*${emoji}${VS}`, "u")).join("");
+		}
+	}
+
+	const recurrence = RECURRENCE_RE.exec(body);
+	if (recurrence) {
+		task.recurrence = recurrence[1].trim();
+		body = body.replace(recurrence[0], "");
+	}
+
+	body = body.replace(OTHER_FIELDS_RE, "").replace(BLOCK_ID_RE, "");
+	task.text = body.replace(/\s+/g, " ").trim();
+	task.tags = Array.from(task.text.matchAll(TAG_RE), (m) => m[2]);
+	return task;
+}
+
+/** Sets, replaces or (with null) removes one date field on a task line. */
+export function setDateField(line: string, field: DateField, value: string | null): string {
+	const replacement = ` ${DATE_EMOJI[field]} ${value}`;
+	let replaced = false;
+	// Rewrite the first occurrence in place and drop any duplicates.
+	const updated = line.replace(fieldRegex(field, "gu"), () => {
+		if (value === null || replaced) return "";
+		replaced = true;
+		return replacement;
+	});
+	if (replaced || value === null) return updated;
+
+	const blockId = BLOCK_ID_RE.exec(line);
+	if (blockId) {
+		return line.slice(0, blockId.index).trimEnd() + replacement + blockId[0];
+	}
+	return line.trimEnd() + replacement;
+}
+
+export function setStatus(line: string, status: string): string {
+	return line.replace(TASK_RE, (_m, head: string, _s: string, close: string, rest: string) => `${head}${status}${close}${rest}`);
+}
+
+/**
+ * Checks a task off (adding a ✅ date) or reopens it (removing the ✅ date).
+ * Used when the Tasks plugin isn't installed; it can't create the next
+ * occurrence of a recurring task.
+ */
+export function toggleDone(line: string, today: string): string {
+	const task = parseTaskLine(line);
+	if (!task) return line;
+	if (task.status === "x" || task.status === "X") {
+		return setDateField(setStatus(line, " "), "done", null);
+	}
+	return setDateField(setStatus(line, "x"), "done", today);
+}

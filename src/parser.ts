@@ -1,4 +1,7 @@
 import * as chrono from "chrono-node";
+import { toISODate } from "./dates";
+
+export { toISODate };
 
 export type Priority = "highest" | "high" | "medium" | "low" | "lowest";
 
@@ -98,13 +101,6 @@ export function formatTask(task: ParsedTask, options: FormatOptions = {}): strin
 	if (task.scheduled) parts.push(`⏳ ${task.scheduled}`);
 	if (task.due) parts.push(`📅 ${task.due}`);
 	return parts.join(" ");
-}
-
-export function toISODate(date: Date): string {
-	const y = date.getFullYear();
-	const m = String(date.getMonth() + 1).padStart(2, "0");
-	const d = String(date.getDate()).padStart(2, "0");
-	return `${y}-${m}-${d}`;
 }
 
 interface FoundDate {

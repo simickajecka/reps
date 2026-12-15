@@ -421,6 +421,7 @@ export class PlannerView extends ItemView {
 			win.removeEventListener("pointercancel", onUp);
 			if (!active) return;
 
+			block.removeClass("is-moving");
 			this.suppressClick = true;
 			win.setTimeout(() => (this.suppressClick = false), 0);
 			const oldDay = placeDate(ref);

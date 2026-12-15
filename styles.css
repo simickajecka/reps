@@ -52,6 +52,7 @@
 .reps-modal .reps-qa-input:focus,
 .reps-modal .reps-qa-input:focus-visible {
 	border: none;
+	outline: none;
 	box-shadow: none;
 }
 
@@ -161,7 +162,7 @@
 	display: flex;
 	flex-direction: column;
 	height: 100%;
-	container-type: inline-size;
+	container: reps / inline-size;
 	background-color: var(--background-secondary);
 }
 
@@ -574,6 +575,10 @@
 	background-color: var(--reps-accent-faint);
 }
 
+.reps-days-1 .reps-tl-col.is-today {
+	background-color: transparent;
+}
+
 .reps-tl-col.is-drop-target {
 	background-color: var(--reps-accent-soft);
 }
@@ -602,6 +607,7 @@
 .reps-block {
 	position: absolute;
 	z-index: 1;
+	container: reps-block / inline-size;
 	box-sizing: border-box;
 	overflow: hidden;
 	padding: 4px 6px;
@@ -657,7 +663,15 @@
 }
 
 .reps-block.is-short .reps-block-time {
+	flex: none;
 	margin-top: 0;
+	white-space: nowrap;
+}
+
+@container reps-block (max-width: 130px) {
+	.reps-block.is-short .reps-block-time {
+		display: none;
+	}
 }
 
 .reps-block.is-done {
@@ -682,8 +696,7 @@
 .reps-gw {
 	display: grid;
 	grid-template-columns: repeat(4, minmax(0, 1fr));
-	grid-auto-rows: minmax(210px, auto);
-	align-content: start;
+	grid-auto-rows: minmax(200px, 1fr);
 }
 
 .reps-gw-cell {
@@ -907,7 +920,7 @@
 
 /* ------------------------------------------------- narrow panes, phones */
 
-@container (max-width: 640px) {
+@container reps (max-width: 640px) {
 	.reps-head {
 		padding: var(--size-4-2) var(--size-4-2) var(--size-4-2);
 	}
@@ -945,7 +958,7 @@
 
 	.reps-gw {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
-		grid-auto-rows: minmax(150px, auto);
+		grid-auto-rows: minmax(150px, 1fr);
 	}
 
 	.reps-gw-cell:nth-child(4n) {

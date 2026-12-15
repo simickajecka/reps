@@ -74,6 +74,8 @@ const TIME_LEAD_RE = /\b(?:at|from)\s*$/i;
 const HOUR_RANGE_RE = /^\s+(?:at\s+|from\s+)?(\d{1,2})(?::([0-5]\d))?\s*[-–]\s*(\d{1,2})(?::([0-5]\d))?(?=\s|$)/i;
 // chrono reads "18h" as "in 18 hours"; people mean 18:00.
 const HOUR_SUFFIX_RE = /^(\d{1,2})h$/i;
+// "tomorrow 18h": chrono reads the date and leaves the hour behind.
+const HOUR_AFTER_DATE_RE = /^\s+(?:at\s+)?(\d{1,2})h(?=\s|$)/i;
 
 export function parseTask(input: string, now: Date = new Date()): ParsedTask {
 	let text = input.replace(CHECKBOX_RE, "");
@@ -166,13 +168,19 @@ function findDate(text: string, now: Date): FoundDate | undefined {
 		let startTime = hourKnown ? clock(result.start.date()) : undefined;
 		let endTime = startTime && result.end?.isCertain("hour") ? clock(result.end.date()) : undefined;
 		if (!startTime) {
-			const range = HOUR_RANGE_RE.exec(text.slice(end));
+			const rest = text.slice(end);
+			const range = HOUR_RANGE_RE.exec(rest);
 			const from = range && toClock(range[1], range[2]);
 			const to = range && toClock(range[3], range[4]);
+			const hour = HOUR_AFTER_DATE_RE.exec(rest);
+			const hourTime = hour && toClock(hour[1], undefined);
 			if (range && from && to) {
 				startTime = from;
 				endTime = to;
 				matched = text.slice(start, end + range[0].length);
+			} else if (hour && hourTime) {
+				startTime = hourTime;
+				matched = text.slice(start, end + hour[0].length);
 			}
 		}
 		if (startTime && endTime && endTime <= startTime) endTime = undefined;

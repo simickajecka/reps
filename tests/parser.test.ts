@@ -80,6 +80,8 @@ describe("parseTask", () => {
 			["standup 10am-10:30am", "standup", "2026-12-15", "10:00", "10:30"],
 			["exam prep 9:30", "exam prep", "2026-12-15", "09:30", undefined],
 			["review at 18h", "review", "2026-12-15", "18:00", undefined],
+			["gym tomorrow 18h", "gym", "2026-12-16", "18:00", undefined],
+			["read tomorrow at 7h #learn !high", "read #learn", "2026-12-16", "07:00", undefined],
 		])("%s", (input, description, scheduled, startTime, endTime) => {
 			expect(parse(input)).toMatchObject({ description, scheduled, startTime, endTime });
 		});

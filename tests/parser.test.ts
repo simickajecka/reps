@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatTask, parseTask } from "../src/parser";
+import { applyDefaults, formatTask, parseTask, setPriorityToken } from "../src/parser";
 
 // Tuesday 15 December 2026, 09:00 local time.
 const NOW = new Date(2026, 11, 15, 9, 0);
@@ -154,5 +154,29 @@ describe("formatTask", () => {
 	it("prepends the global filter tag once", () => {
 		expect(formatTask(parse("gym legs"), { taskTag: "#task" })).toBe("- [ ] #task gym legs");
 		expect(formatTask(parse("gym #task legs"), { taskTag: "#task" })).toBe("- [ ] gym #task legs");
+	});
+});
+
+describe("applyDefaults", () => {
+	it("uses the clicked day and slot when the text has no date", () => {
+		expect(applyDefaults(parse("study"), { date: "2026-12-18", startTime: "10:00", endTime: "11:00" })).toMatchObject({
+			scheduled: "2026-12-18",
+			startTime: "10:00",
+			endTime: "11:00",
+		});
+	});
+
+	it("lets the text win", () => {
+		expect(applyDefaults(parse("study tomorrow"), { date: "2026-12-18", startTime: "10:00" })).toMatchObject({
+			scheduled: "2026-12-16",
+		});
+		expect(applyDefaults(parse("study tomorrow"), { date: "2026-12-18", startTime: "10:00" }).startTime).toBeUndefined();
+	});
+});
+
+describe("setPriorityToken", () => {
+	it("replaces the priority word", () => {
+		expect(setPriorityToken("read !low paper", "high")).toBe("read paper !high");
+		expect(setPriorityToken("read paper !h", null)).toBe("read paper");
 	});
 });

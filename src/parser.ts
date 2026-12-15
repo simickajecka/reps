@@ -20,6 +20,13 @@ export interface ParsedTask {
 	tags: string[];
 }
 
+/** What a task gets when its text doesn't say, e.g. the day and slot clicked in the planner. */
+export interface TaskDefaults {
+	date?: string;
+	startTime?: string;
+	endTime?: string;
+}
+
 export interface FormatOptions {
 	/** Tasks plugin global filter, e.g. "#task". Prepended when missing. */
 	taskTag?: string;
@@ -194,4 +201,21 @@ function hasTag(description: string, tag: string): boolean {
 	return Array.from(description.matchAll(TAG_RE), (m) => m[2].toLowerCase()).includes(
 		tag.toLowerCase(),
 	);
+}
+
+/** Fills in the date (and slot time) from `defaults` when the text gave no date. */
+export function applyDefaults(task: ParsedTask, defaults: TaskDefaults = {}): ParsedTask {
+	if (task.scheduled || task.due || !defaults.date) return task;
+	return {
+		...task,
+		scheduled: defaults.date,
+		startTime: task.startTime ?? defaults.startTime,
+		endTime: task.startTime ? task.endTime : defaults.endTime,
+	};
+}
+
+/** Replaces any !priority word in quick add text with the given one. */
+export function setPriorityToken(text: string, priority: Priority | null): string {
+	const stripped = text.replace(PRIORITY_RE, "$1").replace(/\s+/g, " ").trim();
+	return priority ? `${stripped} !${priority}`.trim() : stripped;
 }

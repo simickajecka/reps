@@ -1987,27 +1987,31 @@
 
 .reps-focus .reps-ring-lengths {
 	position: absolute;
-	top: 2%;
-	right: 2%;
+	top: -4%;
+	right: 3%;
 	z-index: 1;
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	width: 32px;
-	height: 32px;
+	width: 14px;
+	height: 14px;
 	padding: 0;
-	border: 1px solid var(--background-modifier-border);
+	border: 2px solid var(--reps-card);
 	border-radius: 999px;
-	background-color: var(--reps-card);
-	color: var(--text-muted);
+	background: linear-gradient(
+		135deg,
+		color-mix(in srgb, var(--reps-accent) 40%, #fff) 0%,
+		var(--reps-accent) 55%,
+		color-mix(in srgb, var(--reps-accent) 75%, #000) 100%
+	);
+	box-shadow: 0 0 0 1px color-mix(in srgb, var(--reps-accent) 35%, transparent);
+	cursor: pointer;
+}
+
+/* A bigger invisible target, so the small dot is easy to tap. */
+.reps-focus .reps-ring-lengths::after {
+	content: "";
+	position: absolute;
+	inset: -12px;
 }
 
 .reps-focus .reps-ring-lengths:hover {
-	border-color: var(--reps-accent);
-	color: var(--reps-accent);
-}
-
-.reps-ring-lengths svg {
-	width: 15px;
-	height: 15px;
+	transform: scale(1.2);
 }

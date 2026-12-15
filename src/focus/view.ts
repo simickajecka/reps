@@ -141,7 +141,6 @@ export class FocusView extends ItemView {
 				cls: "reps-ring-lengths",
 				attr: { "aria-label": "Focus and break lengths" },
 			});
-			setIcon(lengths, "sliders-horizontal");
 			lengths.addEventListener("click", (event) => this.showLengthsMenu(event));
 		}
 

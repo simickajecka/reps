@@ -1,0 +1,29 @@
+{
+	"name": "reps",
+	"version": "0.1.0",
+	"description": "Add tasks in plain words on any device or from a shortcut link. Saves them in the standard Tasks plugin format.",
+	"main": "main.js",
+	"private": true,
+	"scripts": {
+		"dev": "node esbuild.config.mjs",
+		"build": "tsc --noEmit && node esbuild.config.mjs production",
+		"typecheck": "tsc --noEmit",
+		"test": "vitest run",
+		"test:watch": "vitest",
+		"version": "node version-bump.mjs && git add manifest.json versions.json"
+	},
+	"keywords": [
+		"obsidian",
+		"obsidian-plugin",
+		"tasks",
+		"productivity"
+	],
+	"author": "simickajecka",
+	"license": "MIT",
+	"devDependencies": {
+		"@types/node": "^26.6.12",
+		"esbuild": "^0.28.2",
+		"obsidian": "^1.16.0",
+		"typescript": "^7.0.2"
+	}
+}

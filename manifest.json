@@ -1,0 +1,10 @@
+{
+	"id": "reps",
+	"name": "Reps",
+	"version": "0.1.0",
+	"minAppVersion": "1.5.0",
+	"description": "Add tasks in plain words on any device or from a shortcut link. Saves them in the standard Tasks plugin format. Works offline, no account needed.",
+	"author": "simickajecka",
+	"authorUrl": "https://github.com/simickajecka",
+	"isDesktopOnly": false
+}

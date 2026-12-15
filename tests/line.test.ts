@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseTaskLine, setDateField, setStatus, toggleDone } from "../src/tasks/line";
+import { parseTaskLine, setDateField, setPriority, setStatus, toggleDone } from "../src/tasks/line";
 
 describe("parseTaskLine", () => {
 	it("reads every field", () => {
@@ -61,6 +61,14 @@ describe("setDateField", () => {
 		expect(setDateField("- [ ] a ⏳ 2026-12-16 ⏳ 2026-12-17", "scheduled", "2026-12-18")).toBe(
 			"- [ ] a ⏳ 2026-12-18",
 		);
+	});
+});
+
+describe("setPriority", () => {
+	it("replaces, adds and removes the priority", () => {
+		expect(setPriority("- [ ] a ⏫ ⏳ 2026-12-16", "low")).toBe("- [ ] a ⏳ 2026-12-16 🔽");
+		expect(setPriority("- [ ] a", "highest")).toBe("- [ ] a 🔺");
+		expect(setPriority("- [ ] a 🔼 ⏳ 2026-12-16", null)).toBe("- [ ] a ⏳ 2026-12-16");
 	});
 });
 

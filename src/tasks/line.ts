@@ -122,6 +122,22 @@ export function setDateField(line: string, field: DateField, value: string | nul
 	return line.trimEnd() + replacement;
 }
 
+/** Sets or (with null) removes the priority. New priorities go at the end, like dates. */
+export function setPriority(line: string, priority: Priority | null): string {
+	let updated = line;
+	for (const [emoji] of PRIORITIES) {
+		updated = updated.split(new RegExp(`\\s*${emoji}${VS}`, "u")).join("");
+	}
+	const emoji = PRIORITIES.find(([, p]) => p === priority)?.[0];
+	if (!emoji) return updated;
+
+	const blockId = BLOCK_ID_RE.exec(updated);
+	if (blockId) {
+		return updated.slice(0, blockId.index).trimEnd() + ` ${emoji}` + blockId[0];
+	}
+	return `${updated.trimEnd()} ${emoji}`;
+}
+
 export function setStatus(line: string, status: string): string {
 	return line.replace(TASK_RE, (_m, head: string, _s: string, close: string, rest: string) => `${head}${status}${close}${rest}`);
 }

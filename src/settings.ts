@@ -1,16 +1,21 @@
 import { App, PluginSettingTab, Setting } from "obsidian";
+import type { ViewMode, WeekStart } from "./dates";
 import type RepsPlugin from "./main";
 
 export interface RepsSettings {
 	inboxPath: string;
 	taskTag: string;
 	addCreatedDate: boolean;
+	defaultView: ViewMode;
+	weekStart: WeekStart;
 }
 
 export const DEFAULT_SETTINGS: RepsSettings = {
 	inboxPath: "Inbox.md",
 	taskTag: "",
 	addCreatedDate: false,
+	defaultView: "week",
+	weekStart: 1,
 };
 
 export class RepsSettingTab extends PluginSettingTab {
@@ -50,6 +55,7 @@ export class RepsSettingTab extends PluginSettingTab {
 					.onChange(async (value) => {
 						this.plugin.settings.taskTag = value.trim();
 						await this.plugin.saveSettings();
+						await this.plugin.store.rebuild();
 					}),
 			);
 
@@ -61,6 +67,34 @@ export class RepsSettingTab extends PluginSettingTab {
 					this.plugin.settings.addCreatedDate = value;
 					await this.plugin.saveSettings();
 				}),
+			);
+
+		new Setting(containerEl).setName("Planner").setHeading();
+
+		new Setting(containerEl)
+			.setName("Default view")
+			.setDesc("What the planner shows when you open it.")
+			.addDropdown((dropdown) =>
+				dropdown
+					.addOptions({ day: "Day", "3day": "3 days", week: "Week", month: "Month" })
+					.setValue(this.plugin.settings.defaultView)
+					.onChange(async (value) => {
+						this.plugin.settings.defaultView = value as ViewMode;
+						await this.plugin.saveSettings();
+					}),
+			);
+
+		new Setting(containerEl)
+			.setName("Week starts on")
+			.addDropdown((dropdown) =>
+				dropdown
+					.addOptions({ "1": "Monday", "0": "Sunday" })
+					.setValue(String(this.plugin.settings.weekStart))
+					.onChange(async (value) => {
+						this.plugin.settings.weekStart = value === "0" ? 0 : 1;
+						await this.plugin.saveSettings();
+						this.plugin.refreshPlanners();
+					}),
 			);
 	}
 }

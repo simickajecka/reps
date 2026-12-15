@@ -1,14 +1,36 @@
-import { Notice, Plugin } from "obsidian";
+import { Notice, Plugin, TFile } from "obsidian";
 import { appendToInbox, inboxFilePath } from "./inbox";
 import { QuickAddModal } from "./modal";
 import { formatTask, parseTask, toISODate } from "./parser";
 import { DEFAULT_SETTINGS, RepsSettingTab, type RepsSettings } from "./settings";
+import { TaskStore } from "./tasks/store";
+import { PLANNER_VIEW, PlannerView } from "./view/planner";
 
 export default class RepsPlugin extends Plugin {
 	settings: RepsSettings = { ...DEFAULT_SETTINGS };
+	store!: TaskStore;
 
 	async onload(): Promise<void> {
 		await this.loadSettings();
+
+		this.store = new TaskStore(this.app, () => this.settings.taskTag);
+		this.registerView(PLANNER_VIEW, (leaf) => new PlannerView(leaf, this));
+
+		this.app.workspace.onLayoutReady(() => void this.store.rebuild());
+		this.registerEvent(this.app.metadataCache.on("changed", (file) => void this.store.indexFile(file)));
+		this.registerEvent(this.app.vault.on("delete", (file) => this.store.remove(file)));
+		this.registerEvent(
+			this.app.vault.on("rename", (file, oldPath) => {
+				this.store.remove(oldPath);
+				if (file instanceof TFile && file.extension === "md") void this.store.indexFile(file);
+			}),
+		);
+
+		this.addCommand({
+			id: "open-planner",
+			name: "Open planner",
+			callback: () => void this.openPlanner(),
+		});
 
 		this.addCommand({
 			id: "add-task",
@@ -22,6 +44,7 @@ export default class RepsPlugin extends Plugin {
 			callback: () => void this.openInbox(),
 		});
 
+		this.addRibbonIcon("calendar-days", "Open planner", () => void this.openPlanner());
 		this.addRibbonIcon("list-plus", "Add task", () => this.openQuickAdd());
 
 		// obsidian://reps-add?text=... adds straight away; without text it opens the box.
@@ -37,17 +60,34 @@ export default class RepsPlugin extends Plugin {
 		this.addSettingTab(new RepsSettingTab(this.app, this));
 	}
 
-	openQuickAdd(initialText = ""): void {
-		new QuickAddModal(this.app, initialText, (text) => this.addTask(text)).open();
+	async openPlanner(): Promise<void> {
+		const { workspace } = this.app;
+		const leaf = workspace.getLeavesOfType(PLANNER_VIEW)[0] ?? workspace.getLeaf("tab");
+		if (leaf.view.getViewType() !== PLANNER_VIEW) {
+			await leaf.setViewState({ type: PLANNER_VIEW, active: true });
+		}
+		await workspace.revealLeaf(leaf);
 	}
 
-	async addTask(text: string): Promise<void> {
+	refreshPlanners(): void {
+		for (const leaf of this.app.workspace.getLeavesOfType(PLANNER_VIEW)) {
+			if (leaf.view instanceof PlannerView) leaf.view.refresh();
+		}
+	}
+
+	/** Opens the quick add box. Tasks without a date in the text get `defaultDate`. */
+	openQuickAdd(initialText = "", defaultDate?: string): void {
+		new QuickAddModal(this.app, initialText, defaultDate, (text) => this.addTask(text, defaultDate)).open();
+	}
+
+	async addTask(text: string, defaultDate?: string): Promise<void> {
 		const now = new Date();
 		const task = parseTask(text, now);
 		if (!task.description) {
 			new Notice("Nothing to add: the task is empty.");
 			return;
 		}
+		if (defaultDate && !task.scheduled && !task.due) task.scheduled = defaultDate;
 
 		const line = formatTask(task, {
 			taskTag: this.settings.taskTag,

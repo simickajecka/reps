@@ -9,6 +9,7 @@ export class QuickAddModal extends Modal {
 	constructor(
 		app: App,
 		private readonly initialText: string,
+		private readonly defaultDate: string | undefined,
 		private readonly onSubmit: (text: string) => Promise<void>,
 	) {
 		super(app);
@@ -70,6 +71,7 @@ export class QuickAddModal extends Modal {
 	private renderPreview(): void {
 		this.previewEl.empty();
 		const task = parseTask(this.inputEl.value);
+		if (this.defaultDate && !task.scheduled && !task.due) task.scheduled = this.defaultDate;
 		for (const chip of describe(task)) {
 			this.previewEl.createSpan({ cls: "reps-chip", text: chip });
 		}

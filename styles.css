@@ -1990,27 +1990,28 @@
 	top: -4%;
 	right: 3%;
 	z-index: 1;
-	width: 12px;
-	height: 12px;
+	width: 14px;
+	height: 14px;
 	padding: 0;
 	border: none;
-	/* A square with one sharp corner, turned so the corner points up: a drop. */
-	border-radius: 50% 0 50% 50%;
-	transform: rotate(-45deg);
+	border-radius: 999px;
+	/* A bead of water: see-through middle, deeper edge, a bright shine
+	   up top and a soft glint where light leaves at the bottom. */
 	background:
-		radial-gradient(circle at 36% 34%, rgba(255, 255, 255, 0.9) 0 10%, rgba(255, 255, 255, 0) 28%),
+		radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.95) 0 12%, rgba(255, 255, 255, 0) 30%),
+		radial-gradient(circle at 66% 78%, rgba(255, 255, 255, 0.55) 0 9%, rgba(255, 255, 255, 0) 24%),
 		radial-gradient(
-			circle at 45% 45%,
-			color-mix(in srgb, var(--reps-accent) 45%, #fff) 0%,
-			var(--reps-accent) 55%,
-			color-mix(in srgb, var(--reps-accent) 70%, #000) 100%
+			circle at 50% 45%,
+			color-mix(in srgb, var(--reps-accent) 30%, transparent) 0%,
+			color-mix(in srgb, var(--reps-accent) 65%, transparent) 65%,
+			color-mix(in srgb, var(--reps-accent) 90%, #000) 100%
 		);
 	box-shadow: none;
 	cursor: pointer;
 	transition: transform 120ms ease;
 }
 
-/* A bigger invisible target, so the small drop is easy to tap. */
+/* A bigger invisible target, so the small bead is easy to tap. */
 .reps-focus .reps-ring-lengths::after {
 	content: "";
 	position: absolute;
@@ -2018,5 +2019,5 @@
 }
 
 .reps-focus .reps-ring-lengths:hover {
-	transform: rotate(-45deg) scale(1.25);
+	transform: scale(1.25);
 }

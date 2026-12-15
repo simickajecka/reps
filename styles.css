@@ -1990,22 +1990,27 @@
 	top: -4%;
 	right: 3%;
 	z-index: 1;
-	width: 14px;
-	height: 14px;
+	width: 12px;
+	height: 12px;
 	padding: 0;
-	border: 2px solid var(--reps-card);
-	border-radius: 999px;
-	background: linear-gradient(
-		135deg,
-		color-mix(in srgb, var(--reps-accent) 40%, #fff) 0%,
-		var(--reps-accent) 55%,
-		color-mix(in srgb, var(--reps-accent) 75%, #000) 100%
-	);
-	box-shadow: 0 0 0 1px color-mix(in srgb, var(--reps-accent) 35%, transparent);
+	border: none;
+	/* A square with one sharp corner, turned so the corner points up: a drop. */
+	border-radius: 50% 0 50% 50%;
+	transform: rotate(-45deg);
+	background:
+		radial-gradient(circle at 36% 34%, rgba(255, 255, 255, 0.9) 0 10%, rgba(255, 255, 255, 0) 28%),
+		radial-gradient(
+			circle at 45% 45%,
+			color-mix(in srgb, var(--reps-accent) 45%, #fff) 0%,
+			var(--reps-accent) 55%,
+			color-mix(in srgb, var(--reps-accent) 70%, #000) 100%
+		);
+	box-shadow: none;
 	cursor: pointer;
+	transition: transform 120ms ease;
 }
 
-/* A bigger invisible target, so the small dot is easy to tap. */
+/* A bigger invisible target, so the small drop is easy to tap. */
 .reps-focus .reps-ring-lengths::after {
 	content: "";
 	position: absolute;
@@ -2013,5 +2018,5 @@
 }
 
 .reps-focus .reps-ring-lengths:hover {
-	transform: scale(1.2);
+	transform: rotate(-45deg) scale(1.25);
 }

@@ -10,6 +10,7 @@ export interface RepsSettings {
 	weekStart: WeekStart;
 	/** Minutes, for tasks with a start time and no end time. */
 	defaultDuration: number;
+	showHabitsInPlanner: boolean;
 
 	focusLogPath: string;
 	/** Minutes. */
@@ -20,6 +21,8 @@ export interface RepsSettings {
 	focusSound: boolean;
 	/** Name of an iOS Shortcut to run when a pomo starts on iPhone or iPad; empty for none. */
 	focusShortcut: string;
+
+	habitsFolder: string;
 }
 
 export const DEFAULT_SETTINGS: RepsSettings = {
@@ -29,6 +32,7 @@ export const DEFAULT_SETTINGS: RepsSettings = {
 	defaultView: "week",
 	weekStart: 1,
 	defaultDuration: 60,
+	showHabitsInPlanner: true,
 
 	focusLogPath: "Focus log.md",
 	focusMinutes: 25,
@@ -37,6 +41,8 @@ export const DEFAULT_SETTINGS: RepsSettings = {
 	longBreakEvery: 4,
 	focusSound: true,
 	focusShortcut: "",
+
+	habitsFolder: "Habits",
 };
 
 function minuteOptions(values: number[]): Record<string, string> {
@@ -133,6 +139,33 @@ export class RepsSettingTab extends PluginSettingTab {
 						this.plugin.settings.weekStart = value === "0" ? 0 : 1;
 						await this.plugin.saveSettings();
 						this.plugin.refreshPlanners();
+					}),
+			);
+
+		new Setting(containerEl)
+			.setName("Show habits in planner")
+			.setDesc("Today's habits appear above the planner when today is in view.")
+			.addToggle((toggle) =>
+				toggle.setValue(this.plugin.settings.showHabitsInPlanner).onChange(async (value) => {
+					this.plugin.settings.showHabitsInPlanner = value;
+					await this.plugin.saveSettings();
+					this.plugin.refreshPlanners();
+				}),
+			);
+
+		new Setting(containerEl).setName("Habits").setHeading();
+
+		new Setting(containerEl)
+			.setName("Habits folder")
+			.setDesc("Each note in this folder is one habit. New habits are created here.")
+			.addText((text) =>
+				text
+					.setPlaceholder(DEFAULT_SETTINGS.habitsFolder)
+					.setValue(this.plugin.settings.habitsFolder)
+					.onChange(async (value) => {
+						this.plugin.settings.habitsFolder = value.trim().replace(/\/+$/, "") || DEFAULT_SETTINGS.habitsFolder;
+						await this.plugin.saveSettings();
+						await this.plugin.habits.rebuild();
 					}),
 			);
 

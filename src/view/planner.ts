@@ -5,6 +5,8 @@ import type { Priority } from "../parser";
 import { setDateField, setPriority, setTime, toggleDone } from "../tasks/line";
 import type { TaskRef } from "../tasks/store";
 import { displayText } from "../text";
+import { dayState } from "../habits/schedule";
+import { checkButton, habitIcon } from "../habits/view";
 import { type PlacedItem, fromMinutes, layoutDay, snap, toMinutes } from "./layout";
 
 export const PLANNER_VIEW = "reps-planner";
@@ -97,6 +99,7 @@ export class PlannerView extends ItemView {
 	async onOpen(): Promise<void> {
 		this.contentEl.addClass("reps-planner");
 		this.registerEvent(this.plugin.store.on("changed", () => this.scheduleRefresh()));
+		this.registerEvent(this.plugin.habits.on("changed", () => this.scheduleRefresh()));
 		// Keep "today" and the now line current.
 		this.registerInterval(window.setInterval(() => this.scheduleRefresh(), 5 * 60 * 1000));
 		this.refresh();
@@ -120,7 +123,10 @@ export class PlannerView extends ItemView {
 		const layout = this.mode === "week" ? `week-${this.weekLayout}` : this.mode;
 
 		this.renderHeader(root, days);
-		if (this.mode !== "month" && days.includes(today)) this.renderOverdue(root, tasks, today);
+		if (this.mode !== "month" && days.includes(today)) {
+			if (this.plugin.settings.showHabitsInPlanner) this.renderHabits(root, today);
+			this.renderOverdue(root, tasks, today);
+		}
 
 		if (this.mode === "month") this.renderMonth(root, days, tasks, today);
 		else if (layout === "week-grid") this.renderGridWeek(root, days, tasks, today);
@@ -245,6 +251,33 @@ export class PlannerView extends ItemView {
 		const month = (d: Date) => d.toLocaleDateString(undefined, { month: "long" });
 		const label = first.getMonth() === last.getMonth() ? month(first) : `${month(first)} – ${month(last)}`;
 		return last.getFullYear() === new Date().getFullYear() ? label : `${label} ${last.getFullYear()}`;
+	}
+
+	// ---------------------------------------------------------------- habits
+
+	private renderHabits(root: HTMLElement, today: string): void {
+		const weekStart = this.plugin.settings.weekStart;
+		const habits = this.plugin.habits.active().filter((h) => dayState(h.rules, h.checkins, today, weekStart).due);
+		if (!habits.length) return;
+
+		const done = habits.filter((h) => dayState(h.rules, h.checkins, today, weekStart).complete).length;
+		const strip = root.createDiv("reps-habit-strip");
+		const label = strip.createEl("button", { cls: "reps-habit-strip-label" });
+		label.createSpan({ text: "Habits" });
+		label.createSpan({ cls: "reps-count", text: `${done}/${habits.length}` });
+		label.addEventListener("click", () => void this.plugin.openHabits());
+
+		const list = strip.createDiv("reps-habit-chips");
+		for (const habit of habits) {
+			const chip = list.createDiv("reps-habit-chip");
+			chip.toggleClass("is-complete", dayState(habit.rules, habit.checkins, today, weekStart).complete);
+			checkButton(chip, habit, today, (checkin) => {
+				this.plugin.habits.setCheckin(habit, today, checkin).catch((error) => new Notice(String(error)));
+			});
+			habitIcon(chip, habit);
+			chip.createSpan({ cls: "reps-habit-chip-name", text: habit.name });
+			chip.addEventListener("click", () => void this.plugin.openHabits(habit.path));
+		}
 	}
 
 	// --------------------------------------------------------------- overdue

@@ -2,6 +2,8 @@ import { Notice, Plugin, TFile } from "obsidian";
 import { FocusController } from "./focus/controller";
 import { type FocusTask, formatClock, elapsedMs, isRunning, isWaiting, remainingMs } from "./focus/session";
 import { FOCUS_VIEW, FocusView } from "./focus/view";
+import { HabitStore } from "./habits/store";
+import { HABITS_VIEW, HabitsView } from "./habits/view";
 import { appendLine, appendToInbox, inboxFilePath, notePath } from "./inbox";
 import { QuickAddModal } from "./modal";
 import { type TaskDefaults, applyDefaults, formatTask, parseTask, toISODate } from "./parser";
@@ -13,6 +15,7 @@ export default class RepsPlugin extends Plugin {
 	settings: RepsSettings = { ...DEFAULT_SETTINGS };
 	store!: TaskStore;
 	focus!: FocusController;
+	habits!: HabitStore;
 	private savedFocus: unknown;
 
 	async onload(): Promise<void> {
@@ -27,13 +30,33 @@ export default class RepsPlugin extends Plugin {
 		this.registerInterval(window.setInterval(() => void this.focus.tick(), 1000));
 		this.setupFocusStatus();
 
-		this.app.workspace.onLayoutReady(() => void this.store.rebuild());
-		this.registerEvent(this.app.metadataCache.on("changed", (file) => void this.store.indexFile(file)));
-		this.registerEvent(this.app.vault.on("delete", (file) => this.store.remove(file)));
+		this.habits = new HabitStore(this.app, () => this.settings.habitsFolder);
+		this.registerView(HABITS_VIEW, (leaf) => new HabitsView(leaf, this));
+
+		this.app.workspace.onLayoutReady(() => {
+			void this.store.rebuild();
+			void this.habits.rebuild();
+		});
+		this.registerEvent(
+			this.app.metadataCache.on("changed", (file) => {
+				void this.store.indexFile(file);
+				void this.habits.index(file);
+			}),
+		);
+		this.registerEvent(
+			this.app.vault.on("delete", (file) => {
+				this.store.remove(file);
+				this.habits.remove(file.path);
+			}),
+		);
 		this.registerEvent(
 			this.app.vault.on("rename", (file, oldPath) => {
 				this.store.remove(oldPath);
-				if (file instanceof TFile && file.extension === "md") void this.store.indexFile(file);
+				this.habits.remove(oldPath);
+				if (file instanceof TFile && file.extension === "md") {
+					void this.store.indexFile(file);
+					void this.habits.index(file);
+				}
 			}),
 		);
 
@@ -47,6 +70,18 @@ export default class RepsPlugin extends Plugin {
 			id: "add-task",
 			name: "Add task",
 			callback: () => this.openQuickAdd(),
+		});
+
+		this.addCommand({
+			id: "open-habits",
+			name: "Open habits",
+			callback: () => void this.openHabits(),
+		});
+
+		this.addCommand({
+			id: "new-habit",
+			name: "New habit",
+			callback: async () => (await this.openHabits())?.newHabit(),
 		});
 
 		this.addCommand({
@@ -79,6 +114,7 @@ export default class RepsPlugin extends Plugin {
 
 		this.addRibbonIcon("calendar-days", "Open planner", () => void this.openPlanner());
 		this.addRibbonIcon("list-plus", "Add task", () => this.openQuickAdd());
+		this.addRibbonIcon("target", "Open habits", () => void this.openHabits());
 		this.addRibbonIcon("timer", "Open focus timer", () => void this.openFocus());
 
 		// obsidian://reps-add?text=... adds straight away; without text it opens the box.
@@ -101,6 +137,17 @@ export default class RepsPlugin extends Plugin {
 			await leaf.setViewState({ type: PLANNER_VIEW, active: true });
 		}
 		await workspace.revealLeaf(leaf);
+	}
+
+	/** Opens the habits view, showing one habit when `path` is given. */
+	async openHabits(path?: string): Promise<HabitsView | undefined> {
+		const { workspace } = this.app;
+		const leaf = workspace.getLeavesOfType(HABITS_VIEW)[0] ?? workspace.getLeaf("tab");
+		if (leaf.view.getViewType() !== HABITS_VIEW) await leaf.setViewState({ type: HABITS_VIEW, active: true });
+		await workspace.revealLeaf(leaf);
+		const view = leaf.view instanceof HabitsView ? leaf.view : undefined;
+		if (view && path) view.select(path);
+		return view;
 	}
 
 	async openFocus(): Promise<FocusView | undefined> {

@@ -82,7 +82,7 @@ You can rename these in Settings → Reps.
 
 ### On iPhone and iPad
 
-Reps works the same on a phone or tablet.
+Reps works the same on a phone or tablet. [Install](#iphone-and-ipad) has the steps for putting it there.
 
 - Pull down on an open note to get the command palette.
 - Long-press a task or habit where desktop uses right-click.
@@ -229,9 +229,36 @@ The text must be URL-encoded. If you have more than one vault, add `&vault=Your%
 
 ## Install
 
-Reps isn't in the community plugin list yet. Until it is:
+Reps isn't in the community plugin list yet. Until it is, install it with [BRAT](https://github.com/TfTHacker/obsidian42-brat), a plugin that installs other plugins from their latest release on GitHub and keeps them up to date. The steps are the same on a phone and a computer.
 
-- **With BRAT:** install the [BRAT](https://github.com/TfTHacker/obsidian42-brat) plugin and add `simickajecka/reps`.
+### iPhone and iPad
+
+1. In Obsidian, open the vault you want Reps in.
+2. Open **Settings**, the gear icon in the left sidebar.
+3. Go to **Community plugins** and tap **Turn on community plugins**.
+4. Tap **Browse**, search for **BRAT**, tap **Install**, then **Enable**.
+5. Back in Settings, open **BRAT**. It's listed under Community plugins at the bottom. Tap **Add beta plugin**.
+6. Enter `simickajecka/reps` and tap **Add plugin**. Leave **Enable after installing** on.
+7. Check that **Reps** is turned on under Community plugins → Installed plugins.
+
+Pull down on an open note, type `reps`, and pick a command. [Getting started](#getting-started) shows what to do first.
+
+To get new versions without asking, turn on **Auto-update plugins at startup** in BRAT's settings.
+
+**If your vault already syncs between devices**, Reps comes along with it, and you don't need BRAT on the phone:
+
+- **Obsidian Sync:** turn on **Installed community plugins** and **Active community plugin list** in Settings → Sync, on both devices.
+- **iCloud Drive:** the plugin is in the vault's `.obsidian` folder, which syncs with the rest of the vault.
+
+Then check that Reps is turned on under Community plugins on the phone.
+
+Copying the files over by hand doesn't work well on iOS, because the Files app hides the `.obsidian` folder.
+
+Reps keeps nothing outside your notes. To see the same tasks, habits and focus log on your phone and your computer, the vault itself has to sync, with Obsidian Sync, iCloud Drive or another sync app.
+
+### Windows, Mac and Linux
+
+- **With BRAT:** follow the same steps as on the iPhone.
 - **By hand:** download `main.js`, `manifest.json` and `styles.css` from the [latest release](https://github.com/simickajecka/reps/releases) into `<your vault>/.obsidian/plugins/reps/`, then turn on Reps under Settings → Community plugins.
 
 The vault format Reps writes is described in [FORMAT.md](FORMAT.md).

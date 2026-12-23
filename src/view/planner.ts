@@ -40,6 +40,7 @@ import { SwipeSteps } from "./swipe";
 export const PLANNER_VIEW = "reps-planner";
 
 type WeekLayout = "timeline" | "grid";
+type YearMode = "year" | "5year";
 
 /** Pixels per hour in the time grid. Keep in step with --reps-hour in styles.css. */
 const HOUR_HEIGHT = 48;
@@ -75,6 +76,7 @@ interface PlannerState {
 	tag?: string;
 	showDone?: boolean;
 	weekLayout?: WeekLayout;
+	yearMode?: YearMode;
 }
 
 export class PlannerView extends ItemView {
@@ -84,6 +86,8 @@ export class PlannerView extends ItemView {
 	private weekFrom: string | undefined;
 	private readonly daySwipe = new SwipeSteps();
 	private readonly pageSwipe = new SwipeSteps();
+	/** What the Year button opens. A double-click on it switches. */
+	private yearMode: YearMode = "year";
 	private yearClickedAt = -Infinity;
 	private tag = "";
 	private showDone = false;
@@ -126,6 +130,7 @@ export class PlannerView extends ItemView {
 			tag: this.tag,
 			showDone: this.showDone,
 			weekLayout: this.weekLayout,
+			yearMode: this.yearMode,
 		};
 	}
 
@@ -135,6 +140,7 @@ export class PlannerView extends ItemView {
 		if (typeof saved.tag === "string") this.tag = saved.tag;
 		if (typeof saved.showDone === "boolean") this.showDone = saved.showDone;
 		if (saved.weekLayout === "grid" || saved.weekLayout === "timeline") this.weekLayout = saved.weekLayout;
+		if (saved.yearMode === "year" || saved.yearMode === "5year") this.yearMode = saved.yearMode;
 		await super.setState(state, result);
 		this.refresh();
 	}
@@ -174,6 +180,7 @@ export class PlannerView extends ItemView {
 	}
 
 	refresh(): void {
+		if (this.mode === "year" || this.mode === "5year") this.yearMode = this.mode;
 		const root = this.contentEl;
 		const oldBody = root.querySelector(".reps-body");
 		const scroll = oldBody ? { top: oldBody.scrollTop, left: oldBody.scrollLeft } : null;
@@ -341,7 +348,9 @@ export class PlannerView extends ItemView {
 			const button = seg.createEl("button", { text: label });
 			button.toggleClass("is-active", mode === this.mode || (mode === "year" && this.mode === "5year"));
 			if (mode === "year") {
-				button.setAttr("aria-label", "Year (double-click for 5 years)");
+				const five = this.yearMode === "5year";
+				if (five) button.setText("5-year");
+				button.setAttr("aria-label", five ? "5-year (double-click for one year)" : "Year (double-click for 5 years)");
 				button.addEventListener("click", (event) => this.onYearClick(event));
 			} else {
 				button.addEventListener("click", () => this.setMode(mode));
@@ -373,7 +382,8 @@ export class PlannerView extends ItemView {
 	private onYearClick(event: MouseEvent): void {
 		const twice = event.timeStamp - this.yearClickedAt < DOUBLE_CLICK_MS;
 		this.yearClickedAt = twice ? -Infinity : event.timeStamp;
-		this.setMode(twice ? "5year" : "year");
+		const other = this.yearMode === "year" ? "5year" : "year";
+		this.setMode(twice ? other : this.yearMode);
 	}
 
 	private renderTagFilter(parent: HTMLElement): void {

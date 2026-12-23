@@ -209,19 +209,34 @@ export class PlannerView extends ItemView {
 		}, 80);
 	}
 
-	/** Two fingers sideways on a trackpad move the days by one. */
+	/** Two fingers on a trackpad: sideways moves the days by one, up or down changes the month. */
 	private onWheel(event: WheelEvent): void {
-		if (this.mode === "month" || !(event.target as HTMLElement).closest(".reps-body")) return;
-		const step = this.swipe.feed(event.deltaX, event.deltaY, event.timeStamp);
-		if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) event.preventDefault();
+		const body = (event.target as HTMLElement).closest(".reps-body");
+		// Ctrl with the wheel zooms, and so does a pinch, unless Ctrl is held to pick days.
+		if (!body || (event.ctrlKey && !this.stopWaiting)) return;
+		const { deltaX, deltaY, timeStamp } = event;
+		const month = this.mode === "month";
+		const [along, across] = month ? [deltaY, deltaX] : [deltaX, deltaY];
+
+		// A month too tall for the pane scrolls to its edge first.
+		if (month && !this.swipe.hasStepped(timeStamp) && canScroll(body, deltaY)) {
+			this.swipe.skip(timeStamp);
+			return;
+		}
+		const step = this.swipe.feed(along, across, timeStamp);
+		if (Math.abs(along) > Math.abs(across)) event.preventDefault();
 		// Redrawing would drop whatever is being dragged.
 		if (!step || this.selecting || this.contentEl.querySelector(".is-moving, .is-dragging")) return;
 
-		const place = shiftDays(this.mode, this.place(), this.plugin.settings.weekStart, step);
-		this.anchor = place.anchor;
-		this.weekFrom = place.weekFrom;
-		this.refresh();
-		this.contentEl.querySelector(".reps-tl")?.addClass(step > 0 ? "is-next" : "is-previous");
+		if (month) {
+			this.stepView(step);
+		} else {
+			const place = shiftDays(this.mode, this.place(), this.plugin.settings.weekStart, step);
+			this.anchor = place.anchor;
+			this.weekFrom = place.weekFrom;
+			this.refresh();
+		}
+		this.contentEl.querySelector(".reps-tl, .reps-month-grid")?.addClass(step > 0 ? "is-next" : "is-previous");
 	}
 
 	private place(): Place {
@@ -1180,6 +1195,12 @@ function nearest(els: HTMLElement[], { clientX: x, clientY: y }: MouseEvent): HT
 		return Math.hypot(Math.max(left - x, 0, x - right), Math.max(top - y, 0, y - bottom));
 	};
 	return els.reduce((best, el) => (distance(el) < distance(best) ? el : best));
+}
+
+/** Whether there's more to see in the direction of a wheel movement. */
+function canScroll(el: Element, deltaY: number): boolean {
+	if (!deltaY) return false;
+	return deltaY < 0 ? el.scrollTop > 1 : el.scrollHeight - el.clientHeight - el.scrollTop > 1;
 }
 
 function positionBlock(block: HTMLElement, start: number, end: number): void {

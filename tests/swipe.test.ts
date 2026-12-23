@@ -49,6 +49,21 @@ describe("SwipeSteps", () => {
 		expect(run(Array.from({ length: 60 }, (_, i): [number, number] => [(i % 5) * 3, 30]))).toEqual([]);
 	});
 
+	it("leaves a swipe that began as scrolling alone until the next one", () => {
+		const swipe = new SwipeSteps();
+		swipe.skip(1000);
+		expect([1016, 1032, 1048].map((time) => swipe.feed(60, 0, time))).toEqual([0, 0, 0]);
+		expect(swipe.feed(60, 0, 1400)).toBe(1);
+	});
+
+	it("knows whether the swipe already made its step", () => {
+		const swipe = new SwipeSteps();
+		expect(swipe.hasStepped(1000)).toBe(false);
+		swipe.feed(60, 0, 1000);
+		expect(swipe.hasStepped(1016)).toBe(true);
+		expect(swipe.hasStepped(1400)).toBe(false);
+	});
+
 	it("ignores a small nudge", () => {
 		expect(run([3, 8, 12, 9, 4, null, -3, -9, -6])).toEqual([]);
 	});

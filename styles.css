@@ -525,6 +525,25 @@
 	:is(.reps-tl.is-next, .reps-tl.is-previous) > :is(.reps-tl-day, .reps-tl-allday, .reps-tl-col) {
 		animation: reps-slide 180ms ease-out;
 	}
+
+	.reps-month-grid.is-next {
+		--reps-slide-from: 48px;
+	}
+
+	.reps-month-grid.is-previous {
+		--reps-slide-from: -48px;
+	}
+
+	:is(.reps-month-grid.is-next, .reps-month-grid.is-previous) > .reps-cell {
+		animation: reps-slide-month 200ms ease-out;
+	}
+}
+
+@keyframes reps-slide-month {
+	from {
+		opacity: 0;
+		transform: translateY(var(--reps-slide-from));
+	}
 }
 
 @keyframes reps-slide {

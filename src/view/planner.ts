@@ -899,7 +899,6 @@ export class PlannerView extends ItemView {
 		const years = Array.from(grid.querySelectorAll<HTMLElement>(".reps-years-year"));
 		const titles = Array.from(this.contentEl.querySelectorAll<HTMLElement>(".reps-title span"));
 		const range = titles.map((title) => title.textContent ?? "");
-		let year = grid;
 		let months: string[] = [];
 		let dial: MonthDial | undefined;
 		let pressed = { x: 0, y: 0, index: 0, step: 1 };
@@ -912,7 +911,7 @@ export class PlannerView extends ItemView {
 			start: (press) => {
 				this.selecting = true;
 				this.ticker.unlock();
-				year = nearest(years, press);
+				const year = nearest(years, press);
 				const start = (year.getAttr("data-year") ?? "").slice(0, 5);
 				months = Array.from({ length: 12 }, (_, i) => `${start}${String(i + 1).padStart(2, "0")}-01`);
 
@@ -925,9 +924,7 @@ export class PlannerView extends ItemView {
 				shown = index;
 
 				dial = new MonthDial(this.contentEl, body, months.map(romanMonth));
-				grid.addClass("is-holding");
-				year.addClass("is-held");
-				for (const other of years) other.toggleClass("is-covered", dial.covers(other.firstElementChild as HTMLElement));
+				body.addClass("is-choosing");
 				this.ticker.tick();
 			},
 			move: (event) => {
@@ -945,8 +942,7 @@ export class PlannerView extends ItemView {
 			end: (cancelled) => {
 				this.selecting = false;
 				dial?.remove();
-				grid.removeClass("is-holding");
-				year.removeClass("is-held");
+				body.removeClass("is-choosing");
 				titles.forEach((title, i) => title.setText(range[i]));
 				if (cancelled || leaving) return;
 				this.anchor = months[shown];

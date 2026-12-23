@@ -1,5 +1,5 @@
 // The month chooser that opens while a year is held. It looks like a glass tire
-// seen from above: it turns in place with the finger, and the months on its tread roll
+// seen from above: it turns in place with the finger, and the months on it roll
 // by. The part right in front is the closest, so the biggest.
 
 const SVG_NS = "http://www.w3.org/2000/svg";
@@ -15,20 +15,11 @@ const VIEWED_FROM = 1.65;
 const ANGLE = (22 * Math.PI) / 180;
 /** Where the wheel turns out of sight. */
 export const HORIZON = Math.acos(1 / (1 + VIEWED_FROM));
-/** Half the width of the tread, in pixels. */
+/** Half the width of the tire, in pixels. */
 const HALF = 58;
 const CORNER = 12;
 /** How much bigger the chosen month is. */
 const GROWTH = 0.4;
-
-/** The tread: two grooves around the wheel, at this part of its width, and slanted notches outside them. */
-const GROOVE = 0.7;
-const NOTCHES_PER_MONTH = 4;
-const NOTCH = 0.0095;
-const SLANT = 0.045;
-
-/** How much bigger things look through the glass. A wheel bends light mostly sideways. */
-const LENS = "scale(1.32, 1.16)";
 
 /** It opens as a flat strip, then pops up round. */
 const POP_AFTER_MS = 90;
@@ -67,8 +58,8 @@ export function across(angle: number): number {
 	return Math.sin(angle) * shrink(angle);
 }
 
-/** Turns points on the tread into points on the screen. */
-class Tread {
+/** Turns points on the tire into points on the screen. */
+class Tire {
 	readonly radius: number;
 
 	constructor(
@@ -85,14 +76,14 @@ class Tread {
 		return this.round + ((1 - this.round) * shrink(HORIZON)) / shrink(angle);
 	}
 
-	/** `side` goes from -1 at the top edge of the tread to 1 at the bottom. */
+	/** `side` goes from -1 at the top edge of the tire to 1 at the bottom. */
 	point(angle: number, side: number): string {
 		const x = this.width / 2 + this.radius * across(angle);
 		const y = this.middle + side * HALF * shrink(angle) * this.scale(angle);
 		return `${x.toFixed(1)} ${y.toFixed(2)}`;
 	}
 
-	/** A line around the wheel. */
+	/** A line around the tire. */
 	around(side: number, from: number, to: number): string {
 		const pieces = 40;
 		const points = Array.from({ length: pieces + 1 }, (_, i) => this.point(from + ((to - from) * i) / pieces, side));
@@ -110,29 +101,6 @@ class Tread {
 			`M${this.around(-1, -edge, edge)}Q${width} ${high} ${width} ${below}V${above}` +
 			`Q${width} ${low} ${this.around(1, edge, -edge)}Q0 ${low} 0 ${above}V${below}Q0 ${high} ${this.point(-edge, -1)}Z`
 		);
-	}
-
-	/** The notches along both edges, turned by `turn`. They go all the way around, past the last month. */
-	notches(turn: number): string {
-		const gap = ANGLE / NOTCHES_PER_MONTH;
-		const quads: string[] = [];
-		for (let i = Math.ceil((turn - HORIZON - SLANT) / gap); i * gap < turn + HORIZON; i++) {
-			const angle = i * gap - turn;
-			for (const side of [-1, 1]) {
-				const corners = [
-					this.point(angle - NOTCH, side),
-					this.point(angle + NOTCH, side),
-					this.point(angle + SLANT + NOTCH, side * GROOVE),
-					this.point(angle + SLANT - NOTCH, side * GROOVE),
-				];
-				quads.push(`M${corners.join("L")}Z`);
-			}
-		}
-		return quads.join("");
-	}
-
-	grooves(): string {
-		return [-GROOVE, GROOVE].map((side) => `M${this.around(side, -HORIZON, HORIZON)}`).join("");
 	}
 }
 
@@ -157,8 +125,6 @@ export class MonthDial {
 	private readonly shadow: HTMLElement;
 	private readonly glass: HTMLElement;
 	private readonly outlines: SVGPathElement[];
-	private readonly notches: SVGPathElement;
-	private readonly grooves: SVGPathElement;
 	private readonly wheel: HTMLElement;
 	private readonly months: HTMLElement[];
 	private readonly width: number;
@@ -176,10 +142,6 @@ export class MonthDial {
 		// The shadow and the edge lie outside the glass, so that they don't show through it.
 		this.shadow = this.el.createDiv("reps-dial-shadow");
 		this.glass = this.el.createDiv("reps-dial-glass");
-		const behind = this.glass.createDiv("reps-dial-behind");
-		this.glass.createDiv("reps-dial-shine");
-		this.notches = outline(this.glass, "reps-dial-notches");
-		this.grooves = outline(this.glass, "reps-dial-grooves");
 		this.outlines = [
 			outline(this.shadow, "reps-dial-cast"),
 			outline(this.shadow, "reps-dial-edge"),
@@ -190,26 +152,10 @@ export class MonthDial {
 		this.wheel = this.el.createDiv("reps-dial-window").createDiv("reps-dial-wheel");
 		this.months = numerals.map((text) => this.wheel.createDiv({ cls: "reps-dial-month", text }));
 
-		const { left, top, width, height } = area.getBoundingClientRect();
-		const outer = parent.getBoundingClientRect();
-		this.el.style.top = `${top + height / 2 - outer.top}px`;
+		const { top, height } = area.getBoundingClientRect();
+		this.el.style.top = `${top + height / 2 - parent.getBoundingClientRect().top}px`;
 		this.width = this.el.clientWidth;
 		this.middle = this.el.clientHeight / 2;
-
-		// Glass bends what's behind it. No filter does that in every browser, but a bigger
-		// copy of `area`, seen only through the wheel, looks the same.
-		const copy = area.cloneNode(true) as HTMLElement;
-		const aside = (outer.width - this.width) / 2 - (left - outer.left);
-		Object.assign(copy.style, {
-			left: `${-aside}px`,
-			top: `${this.middle - height / 2}px`,
-			width: `${width}px`,
-			height: `${height}px`,
-			transformOrigin: `${aside + this.width / 2}px 50%`,
-			transform: LENS,
-		});
-		behind.appendChild(copy);
-		copy.scrollTop = area.scrollTop;
 		this.pop();
 	}
 
@@ -219,14 +165,6 @@ export class MonthDial {
 		this.position = position;
 		this.picked = picked;
 		this.draw();
-	}
-
-	/** Whether the digits in `el` are behind the glass. There's some air above and below them. */
-	covers(el: HTMLElement): boolean {
-		const glass = this.el.getBoundingClientRect();
-		const { top, height } = el.getBoundingClientRect();
-		const apart = Math.abs(top + height / 2 - (glass.top + glass.height / 2));
-		return apart < HALF + height * 0.36;
 	}
 
 	remove(): void {
@@ -251,8 +189,8 @@ export class MonthDial {
 	}
 
 	private draw(): void {
-		const tread = new Tread(this.width, this.middle, this.round);
-		const { radius } = tread;
+		const tire = new Tire(this.width, this.middle, this.round);
+		const { radius } = tire;
 		this.wheel.style.transform = `perspective(${VIEWED_FROM * radius}px) translateZ(${-radius}px)`;
 		this.months.forEach((month, i) => {
 			const away = i - this.position;
@@ -262,21 +200,18 @@ export class MonthDial {
 			month.toggleClass("is-picked", i === this.picked);
 			if (!inSight) return;
 			const depth = 1 - Math.cos(angle);
-			const scale = tread.scale(angle) * (1 + GROWTH * prominence(away) * this.round);
+			const scale = tire.scale(angle) * (1 + GROWTH * prominence(away) * this.round);
 			month.style.transform = `rotateY(${angle}rad) translateZ(${radius}px) scale(${scale})`;
-			// Only what touches the glass is sharp.
+			// Only what's close is sharp.
 			month.style.opacity = String(1 - 0.9 * (depth / (1 - Math.cos(HORIZON))));
 			month.style.filter = depth > 0.1 ? `blur(${(depth * 2).toFixed(2)}px)` : "";
 		});
 
-		this.notches.setAttribute("d", tread.notches(this.position * ANGLE));
-
-		// Only the tread moves once it's round.
-		const path = tread.outline();
+		// Only the months move once it's round.
+		const path = tire.outline();
 		if (path === this.shape) return;
 		this.shape = path;
 		for (const el of this.outlines) el.setAttribute("d", path);
-		this.grooves.setAttribute("d", tread.grooves());
 		clip(this.glass, `path("${path}")`);
 		clip(this.shadow, `path(evenodd, "M-90 -90H${this.width + 90}V${this.middle * 2 + 90}H-90Z${path}")`);
 	}

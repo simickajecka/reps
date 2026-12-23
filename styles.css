@@ -1311,23 +1311,19 @@
 	color: var(--reps-accent);
 }
 
-/* Gives way under the finger, and lifts once the hold is recognized. */
-.reps-years-year:active:not(.is-held) > span {
+/* Gives way under the finger. */
+.reps-years-year:active > span {
 	opacity: 0.55;
 	transform: scale(0.97);
 }
 
-.reps-years-year.is-held > span {
-	transform: scale(1.07);
+/* Only the chooser is left while a month is chosen; the title names the year. */
+.reps-years.is-choosing {
+	background-color: color-mix(in srgb, var(--text-normal) 9%, var(--reps-card));
 }
 
-.reps-years-grid.is-holding > .reps-years-year:not(.is-held) > span {
-	opacity: 0.18;
-}
-
-/* Behind the chooser even the held year would only get in the way; the title names it. */
-.reps-years-grid.is-holding > .reps-years-year.is-covered > span {
-	opacity: 0.06;
+.reps-years.is-choosing > .reps-years-grid {
+	opacity: 0;
 }
 
 /*
@@ -1356,48 +1352,24 @@
 	opacity: 0.3;
 }
 
-/* The years behind it, magnified. They're faint, to keep the months readable. */
-.reps-dial-behind {
-	position: absolute;
-	inset: 0;
-	overflow: hidden;
-	background-color: var(--reps-card);
-}
-
-.reps-dial-behind > .reps-body {
-	position: absolute;
-	margin: 0;
-	overflow: hidden;
-}
-
-.reps-dial-behind .reps-years-year > span {
-	opacity: 0.09;
-	transition: none;
-}
-
-/* A little tint, streaks of light along the wheel, and darker lines where it turns away. */
-.reps-dial-shine {
-	--reps-dial-tint: rgba(70, 100, 140, 0.05);
-	--reps-dial-dark: rgba(40, 60, 90, 0.2);
-	--reps-dial-glow: rgba(255, 255, 255, 0.95);
-	position: absolute;
-	inset: 0;
-	background:
-		linear-gradient(
-			90deg,
-			var(--reps-dial-dark),
-			var(--reps-dial-glow) 3.5%,
-			rgba(40, 60, 90, 0.08) 9%,
-			transparent 17%,
-			var(--reps-dial-glow) 21%,
-			transparent 27% 76%,
-			var(--reps-dial-glow) 80%,
-			transparent 83%,
-			rgba(40, 60, 90, 0.08) 91%,
-			var(--reps-dial-glow) 96.5%,
-			var(--reps-dial-dark)
-		),
-		var(--reps-dial-tint);
+/* Clear, with soft light along the wheel, and darker where it turns away. */
+.reps-dial-glass {
+	--reps-dial-dark: rgba(40, 60, 90, 0.16);
+	--reps-dial-shade: rgba(40, 60, 90, 0.035);
+	--reps-dial-glow: rgba(255, 255, 255, 0.5);
+	--reps-dial-clear: rgba(255, 255, 255, 0.22);
+	background: linear-gradient(
+		90deg,
+		var(--reps-dial-dark),
+		var(--reps-dial-glow) 4%,
+		var(--reps-dial-shade) 12%,
+		var(--reps-dial-glow) 27%,
+		var(--reps-dial-clear) 42% 58%,
+		var(--reps-dial-glow) 73%,
+		var(--reps-dial-shade) 88%,
+		var(--reps-dial-glow) 96%,
+		var(--reps-dial-dark)
+	);
 }
 
 .reps-dial svg {
@@ -1409,21 +1381,9 @@
 	fill: none;
 }
 
-/* Engraved: a dark side and a lit one. */
-.reps-dial .reps-dial-notches {
-	fill: rgba(40, 60, 90, 0.2);
-	filter: drop-shadow(1.5px 0.5px 0 rgba(255, 255, 255, 0.95));
-}
-
-.reps-dial-grooves {
-	stroke: rgba(40, 60, 90, 0.13);
-	stroke-width: 1.5px;
-	filter: drop-shadow(0 1.5px 0 rgba(255, 255, 255, 0.95));
-}
-
 /* The rim: the thickness of the glass, the light on it, and its edge. */
 .reps-dial-depth {
-	stroke: rgba(40, 60, 90, 0.22);
+	stroke: rgba(40, 60, 90, 0.17);
 	stroke-width: 12px;
 	filter: blur(4px);
 }
@@ -1445,15 +1405,11 @@
 	transform: translateY(12px);
 }
 
-.theme-dark .reps-dial-shine {
-	--reps-dial-tint: rgba(200, 220, 255, 0.05);
+.theme-dark .reps-dial-glass {
 	--reps-dial-dark: rgba(0, 0, 0, 0.5);
-	--reps-dial-glow: rgba(255, 255, 255, 0.12);
-}
-
-.theme-dark .reps-dial .reps-dial-notches,
-.theme-dark .reps-dial-grooves {
-	filter: drop-shadow(1px 1px 0 rgba(255, 255, 255, 0.14));
+	--reps-dial-shade: rgba(0, 0, 0, 0.15);
+	--reps-dial-glow: rgba(255, 255, 255, 0.14);
+	--reps-dial-clear: rgba(255, 255, 255, 0.06);
 }
 
 .theme-dark .reps-dial-light {
@@ -1501,6 +1457,14 @@
 		transition:
 			transform 320ms cubic-bezier(0.34, 1.5, 0.64, 1),
 			opacity 220ms ease;
+	}
+
+	.reps-years {
+		transition: background-color 220ms ease;
+	}
+
+	.reps-years-grid {
+		transition: opacity 180ms ease;
 	}
 
 	.reps-dial {

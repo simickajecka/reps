@@ -280,7 +280,10 @@ npm install
 npm run dev      # rebuild on every change
 npm test
 npm run build    # typecheck + production bundle
+npm run preview  # views in the browser with sample data, no Obsidian needed
 ```
+
+The preview runs on http://localhost:5178. Add `?view=habits` or `?view=focus` to see the other views.
 
 Set `REPS_PLUGIN_DIR` to `<test vault>/.obsidian/plugins/reps` and every build is copied there. Reload the plugin in Obsidian to pick it up.
 

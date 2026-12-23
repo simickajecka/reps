@@ -1,0 +1,101 @@
+// Minimal stand-in for the parts of the Obsidian API the planner and quick add use.
+const proto = HTMLElement.prototype as any;
+function make(this: HTMLElement, tag: string, o: any = {}) {
+	const el = document.createElement(tag);
+	if (typeof o === "string") o = { cls: o };
+	if (o.cls) el.className = Array.isArray(o.cls) ? o.cls.join(" ") : o.cls;
+	if (o.text !== undefined) el.textContent = String(o.text);
+	if (o.attr) for (const [k, v] of Object.entries(o.attr)) el.setAttribute(k, String(v));
+	if (o.type) (el as any).type = o.type;
+	if (o.value !== undefined) (el as any).value = o.value;
+	this.appendChild(el);
+	return el;
+}
+proto.createEl = function (tag: string, o?: any) { return make.call(this, tag, o); };
+proto.createDiv = function (o?: any) { return make.call(this, "div", o); };
+proto.createSpan = function (o?: any) { return make.call(this, "span", o); };
+proto.empty = function () { this.innerHTML = ""; };
+proto.setText = function (t: string) { this.textContent = t; };
+proto.addClass = function (...c: string[]) { this.classList.add(...c.join(" ").split(" ").filter(Boolean)); };
+proto.removeClass = function (...c: string[]) { this.classList.remove(...c); };
+proto.toggleClass = function (c: string, on: boolean) { this.classList.toggle(c, on); };
+proto.setAttr = function (k: string, v: string) { this.setAttribute(k, v); };
+proto.getAttr = function (k: string) { return this.getAttribute(k); };
+Object.defineProperty(Node.prototype, "win", { get() { return window; } });
+
+const GLYPHS: Record<string, string> = {
+	"chevron-left": "‹", "chevron-right": "›", plus: "+", check: "✓", "check-check": "✓✓",
+	"layout-grid": "▦", "columns-3": "▥", flag: "⚑", tag: "#", inbox: "▭", send: "➤", calendar: "▦",
+	target: "◎", timer: "⏲", x: "×", "circle-dot": "◉", "arrow-left": "←", "file-text": "▤", "more-horizontal": "⋯",
+};
+export function setIcon(el: HTMLElement, name: string) { el.textContent = GLYPHS[name] ?? "•"; }
+
+export const Platform = { isMobile: false, isDesktopApp: true, isIosApp: false };
+export function normalizePath(p: string) { return p.replace(/\\/g, "/").replace(/\/+/g, "/").replace(/^\/|\/$/g, ""); }
+export class Events {
+	private handlers = new Map<string, Function[]>();
+	on(name: string, fn: Function) { const list = this.handlers.get(name) ?? []; list.push(fn); this.handlers.set(name, list); return { name, fn }; }
+	trigger(name: string, ...args: unknown[]) { for (const fn of this.handlers.get(name) ?? []) fn(...args); }
+}
+export class FuzzySuggestModal<T> { constructor(public app: any) {} setPlaceholder() {} open() {} }
+export class Setting { constructor(_el: HTMLElement) {} }
+export class Notice { constructor(m: string) { console.log("Notice:", m); } }
+export class TFile {
+	basename: string; extension = "md";
+	constructor(public path = "") { this.basename = path.slice(path.lastIndexOf("/") + 1).replace(/\.md$/, ""); }
+}
+export class Menu {
+	private items: any[] = [];
+	addItem(cb: (i: any) => void) {
+		const i: any = { title: "", checked: false, click: () => {} };
+		i.setTitle = (t: string) => ((i.title = t), i);
+		i.setIcon = () => i;
+		i.setChecked = (c: boolean) => ((i.checked = c), i);
+		i.onClick = (f: () => void) => ((i.click = f), i);
+		cb(i);
+		this.items.push(i);
+		return this;
+	}
+	addSeparator() { this.items.push(null); return this; }
+	showAtMouseEvent(e: MouseEvent) {
+		document.querySelector(".mock-menu")?.remove();
+		const el = document.createElement("div");
+		el.className = "mock-menu";
+		el.style.cssText = `position:fixed;left:${e.clientX}px;top:${e.clientY}px;z-index:99;background:#fff;border:1px solid #ddd;border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.15);padding:4px;font-size:13px;min-width:220px`;
+		for (const item of this.items) {
+			if (!item) { el.appendChild(document.createElement("hr")).style.cssText = "border:none;border-top:1px solid #eee;margin:4px 0"; continue; }
+			const row = el.appendChild(document.createElement("div"));
+			row.textContent = (item.checked ? "✓  " : "    ") + item.title;
+			row.style.cssText = "padding:5px 10px;border-radius:5px;cursor:pointer;white-space:pre";
+			row.onclick = () => { el.remove(); item.click(); };
+		}
+		document.body.appendChild(el);
+	}
+}
+export class ItemView {
+	contentEl = document.createElement("div");
+	app: any;
+	constructor(public leaf: any) { this.app = leaf.app; this.contentEl.className = "view-content"; }
+	registerEvent() {}
+	registerInterval(id: number) { return id; }
+	getState() { return {}; }
+	async setState() {}
+}
+export class Modal {
+	containerEl = document.createElement("div");
+	modalEl = document.createElement("div");
+	contentEl = document.createElement("div");
+	titleEl = document.createElement("div");
+	constructor(public app: any) {
+		this.containerEl.className = "modal-container";
+		this.modalEl.className = "modal";
+		this.modalEl.append(this.titleEl, this.contentEl);
+		this.containerEl.append(this.modalEl);
+	}
+	open() { (this as any).onOpen(); }
+	close() {}
+}
+export class WorkspaceLeaf {}
+
+export class PluginSettingTab { constructor(public app: any, public plugin: any) {} }
+export class App {}

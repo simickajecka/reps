@@ -949,6 +949,7 @@
 	margin-bottom: 4px;
 	font-size: var(--font-ui-small);
 	font-weight: 600;
+	text-align: center;
 }
 
 .reps-mini-row {
@@ -1212,10 +1213,10 @@
 
 .reps-year-name {
 	grid-column: 1 / -1;
-	padding-left: 0.4em;
 	font-size: var(--font-ui-small);
 	font-weight: 600;
 	line-height: 18px;
+	text-align: center;
 	white-space: nowrap;
 }
 
@@ -1332,6 +1333,7 @@
 .reps-years-month-name {
 	font-size: clamp(9px, var(--reps-years-day), 11px);
 	line-height: 14px;
+	text-align: center;
 	white-space: nowrap;
 	color: var(--text-faint);
 }

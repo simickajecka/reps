@@ -1279,15 +1279,10 @@
 	container: reps-years / size;
 }
 
-/*
- * A month is 7 days wide with a day and a half of space beside it. The day is as
- * large as the pane allows, after the names and the space around them. A pane
- * too low for that scrolls.
- */
+/* Months are squares, as large as the pane allows after the year names. */
 .reps-years-grid {
 	--reps-years-edge: clamp(10px, 3cqmin, 32px);
-	--reps-years-day: min((100cqw - 2 * var(--reps-years-edge)) / 102, max((100cqh - 2 * var(--reps-years-edge) - 217px) / 30, 4.6px), 16px);
-	--reps-years-gap: clamp(1px, var(--reps-years-day) * 0.14, 2px);
+	--reps-years-month: min((100cqw - 2 * var(--reps-years-edge)) / 12, max((100cqh - 2 * var(--reps-years-edge) - 142px) / 5, 28px), 72px);
 	--reps-years-cols: 12;
 	display: grid;
 	align-content: space-evenly;
@@ -1301,9 +1296,17 @@
 	user-select: none;
 }
 
+/* Upright panes get two rows of months a year. */
+@container reps-years (max-aspect-ratio: 4 / 5) {
+	.reps-years-grid {
+		--reps-years-month: min((100cqw - 2 * var(--reps-years-edge)) / 6, max((100cqh - 2 * var(--reps-years-edge) - 142px) / 10, 28px), 72px);
+		--reps-years-cols: 6;
+	}
+}
+
 .reps-years-name {
 	width: fit-content;
-	padding: 0 calc(var(--reps-years-day) * 0.75);
+	padding: 0 6px 2px;
 	font-size: var(--font-ui-small);
 	font-weight: 600;
 	line-height: 20px;
@@ -1317,68 +1320,38 @@
 
 .reps-years-months {
 	display: grid;
-	grid-template-columns: repeat(var(--reps-years-cols), calc(var(--reps-years-day) * 8.5));
+	grid-template-columns: repeat(var(--reps-years-cols), var(--reps-years-month));
+	grid-auto-rows: var(--reps-years-month);
 }
 
 .reps-years-month {
-	padding: 0 calc(var(--reps-years-day) * 0.75) 3px;
-	border-radius: 6px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	border: 2px solid transparent;
+	border-radius: 24%;
+	background-clip: padding-box;
+	font-size: clamp(11px, var(--reps-years-month) * 0.3, 17px);
 	cursor: pointer;
 }
 
 .reps-years-month:hover {
-	background-color: var(--reps-accent-soft);
-}
-
-.reps-years-month-name {
-	font-size: clamp(9px, var(--reps-years-day), 11px);
-	line-height: 14px;
-	text-align: center;
-	white-space: nowrap;
-	color: var(--text-faint);
-}
-
-.reps-years-month.is-current .reps-years-month-name {
-	color: var(--reps-accent);
-	font-weight: 600;
-}
-
-.reps-years-days {
-	display: grid;
-	grid-template-columns: repeat(7, calc(var(--reps-years-day) - var(--reps-years-gap)));
-	grid-template-rows: repeat(6, calc(var(--reps-years-day) - var(--reps-years-gap)));
-	gap: var(--reps-years-gap);
-}
-
-.reps-years-day {
-	border-radius: 20%;
 	background-color: var(--background-modifier-hover);
 }
 
-.reps-years-day:first-child {
-	grid-column-start: var(--reps-first);
+.reps-years-month.has-tasks {
+	background-color: color-mix(in srgb, var(--reps-accent) calc(10% + 40% * var(--reps-load)), var(--reps-card));
+	font-weight: 600;
 }
 
-/* Stronger than in Year, to stand out at this size. */
-.reps-years-day.has-tasks {
-	background-color: color-mix(in srgb, var(--reps-accent) calc(30% + 45% * var(--reps-load)), var(--reps-card));
+.reps-years-month.has-tasks:hover {
+	border-color: var(--reps-accent);
 }
 
-.reps-years-day.is-today {
+.reps-years-month.is-current {
 	background-color: var(--reps-accent);
-}
-
-/* Upright panes get two rows of months a year. */
-@container reps-years (max-aspect-ratio: 4 / 5) {
-	.reps-years-grid {
-		--reps-years-day: min((100cqw - 2 * var(--reps-years-edge)) / 51, max((100cqh - 2 * var(--reps-years-edge) - 246px) / 60, 4.6px), 16px);
-		--reps-years-cols: 6;
-		row-gap: 4px;
-	}
-
-	.reps-years-month-name {
-		line-height: 10px;
-	}
+	color: var(--text-on-accent);
+	font-weight: 700;
 }
 
 /* -------------------------------------------------------------- sundays */

@@ -50,6 +50,8 @@ const DAY_CELLS = ".reps-cell, .reps-gw-cell[data-day], .reps-tl-day, .reps-tl-a
 const MONTH_CELL_LIMIT = 3;
 /** Days with this many tasks or more get the strongest tint in Year. */
 const YEAR_FULL_DAY = 4;
+/** The same for months in 5-year. */
+const YEAR_FULL_MONTH = 12;
 const DOUBLE_CLICK_MS = 500;
 const ROMAN_MONTHS = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII"];
 const MORNING = 8 * 60;
@@ -841,7 +843,7 @@ export class PlannerView extends ItemView {
 			const card = grid.createDiv("reps-year-month");
 			card.toggleClass("is-current", sameMonth(first, today));
 			const sheet = card.createDiv("reps-year-sheet");
-			romanMonth(sheet, "reps-year-name", first);
+			sheet.createDiv({ cls: "reps-year-name", text: romanMonth(first), attr: { "aria-label": monthName(first) } });
 
 			const cells = monthGrid(first, this.plugin.settings.weekStart);
 			for (const day of cells.slice(0, 7)) {
@@ -857,7 +859,7 @@ export class PlannerView extends ItemView {
 				markSunday(cell, day);
 				cell.toggleClass("is-today", day === today);
 				const count = byDay.get(day)?.length ?? 0;
-				tintDay(cell, count);
+				tint(cell, count, YEAR_FULL_DAY);
 				if (count) cell.setAttr("aria-label", `${dayLabel(day)}: ${taskCount(count)}`);
 			}
 
@@ -872,45 +874,35 @@ export class PlannerView extends ItemView {
 		this.makeDaySelect(grid, body);
 	}
 
-	/** Five years of tiny months, a square for each day. Click a month or a year to open it. */
+	/** Five years with a box for each month, tinted like the days in Year. */
 	private renderFiveYears(root: HTMLElement, days: string[], tasks: TaskRef[], today: string): void {
-		const byDay = groupByDay(tasks);
-		const grid = root.createDiv("reps-body reps-years").createDiv("reps-years-grid");
-		const weekStart = this.plugin.settings.weekStart;
+		const counts = new Map<string, number>();
+		for (const ref of tasks) {
+			const month = placeDate(ref)?.slice(0, 7);
+			if (month) counts.set(month, (counts.get(month) ?? 0) + 1);
+		}
 
+		const grid = root.createDiv("reps-body reps-years").createDiv("reps-years-grid");
 		let row = grid;
-		let month = grid;
-		let sheet = grid;
-		let count = 0;
-		for (const day of days) {
-			if (day.endsWith("-01-01")) {
+		for (const first of days.filter((day) => day.endsWith("-01"))) {
+			if (first.endsWith("-01-01")) {
 				const year = grid.createDiv("reps-years-year");
-				year.toggleClass("is-current", day.slice(0, 4) === today.slice(0, 4));
-				year.createDiv({ cls: "reps-years-name", text: yearName(day) }).addEventListener("click", () => {
-					this.anchor = day;
+				year.toggleClass("is-current", first.slice(0, 4) === today.slice(0, 4));
+				year.createDiv({ cls: "reps-years-name", text: yearName(first) }).addEventListener("click", () => {
+					this.anchor = first;
 					this.setMode("year");
 				});
 				row = year.createDiv("reps-years-months");
 			}
-			if (day.endsWith("-01")) {
-				count = 0;
-				month = row.createDiv("reps-years-month");
-				month.toggleClass("is-current", sameMonth(day, today));
-				romanMonth(month, "reps-years-month-name", day);
-				month.addEventListener("click", () => {
-					this.anchor = day;
-					this.setMode("month");
-				});
-				sheet = month.createDiv("reps-years-days");
-				sheet.style.setProperty("--reps-first", String(((fromISODate(day).getDay() - weekStart + 7) % 7) + 1));
-			}
-			const cell = sheet.createDiv("reps-years-day");
-			cell.toggleClass("is-today", day === today);
-			const load = byDay.get(day)?.length ?? 0;
-			if (!load) continue;
-			tintDay(cell, load);
-			count += load;
-			month.setAttr("aria-label", taskCount(count));
+			const month = row.createDiv({ cls: "reps-years-month", text: romanMonth(first) });
+			const count = counts.get(first.slice(0, 7)) ?? 0;
+			month.toggleClass("is-current", sameMonth(first, today));
+			tint(month, count, YEAR_FULL_MONTH);
+			month.setAttr("aria-label", count ? `${monthName(first)}: ${taskCount(count)}` : monthName(first));
+			month.addEventListener("click", () => {
+				this.anchor = first;
+				this.setMode("month");
+			});
 		}
 	}
 
@@ -1325,22 +1317,23 @@ function taskCount(count: number): string {
 	return `${count} ${count === 1 ? "task" : "tasks"}`;
 }
 
-/** Tints a day by how many tasks it has; the views decide how strong that is. */
-function tintDay(cell: HTMLElement, count: number): void {
+/** Tints a day or month by how many tasks it has, up to `full`. */
+function tint(el: HTMLElement, count: number, full: number): void {
 	if (!count) return;
-	cell.addClass("has-tasks");
-	cell.style.setProperty("--reps-load", String(Math.min(count, YEAR_FULL_DAY) / YEAR_FULL_DAY));
+	el.addClass("has-tasks");
+	el.style.setProperty("--reps-load", String(Math.min(count, full) / full));
 }
 
 function markSunday(el: HTMLElement, day: string): void {
 	el.toggleClass("reps-sunday", fromISODate(day).getDay() === 0);
 }
 
-/** The month as a Roman numeral, with its name for the tooltip and screen readers. */
-function romanMonth(parent: HTMLElement, cls: string, iso: string): void {
-	const date = fromISODate(iso);
-	const name = date.toLocaleDateString(undefined, { month: "long" });
-	parent.createDiv({ cls, text: ROMAN_MONTHS[date.getMonth()], attr: { "aria-label": name } });
+function romanMonth(iso: string): string {
+	return ROMAN_MONTHS[fromISODate(iso).getMonth()];
+}
+
+function monthName(iso: string): string {
+	return fromISODate(iso).toLocaleDateString(undefined, { month: "long" });
 }
 
 function yearName(iso: string): string {

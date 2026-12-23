@@ -46,7 +46,10 @@ export class TFile {
 	constructor(public path = "") { this.basename = path.slice(path.lastIndexOf("/") + 1).replace(/\.md$/, ""); }
 }
 export class Menu {
+	private static shown?: Menu;
 	private items: any[] = [];
+	private el?: HTMLElement;
+	private listening?: AbortController;
 	addItem(cb: (i: any) => void) {
 		const i: any = { title: "", checked: false, click: () => {} };
 		i.setTitle = (t: string) => ((i.title = t), i);
@@ -59,8 +62,9 @@ export class Menu {
 	}
 	addSeparator() { this.items.push(null); return this; }
 	showAtMouseEvent(e: MouseEvent) {
-		document.querySelector(".mock-menu")?.remove();
-		const el = document.createElement("div");
+		Menu.shown?.hide();
+		Menu.shown = this;
+		const el = (this.el = document.createElement("div"));
 		el.className = "mock-menu";
 		el.style.cssText = `position:fixed;left:${e.clientX}px;top:${e.clientY}px;z-index:99;background:#fff;border:1px solid #ddd;border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.15);padding:4px;font-size:13px;min-width:220px`;
 		for (const item of this.items) {
@@ -68,9 +72,34 @@ export class Menu {
 			const row = el.appendChild(document.createElement("div"));
 			row.textContent = (item.checked ? "✓  " : "    ") + item.title;
 			row.style.cssText = "padding:5px 10px;border-radius:5px;cursor:pointer;white-space:pre";
-			row.onclick = () => { el.remove(); item.click(); };
+			row.onpointerenter = () => (row.style.background = "#f0f0f0");
+			row.onpointerleave = () => (row.style.background = "");
+			row.onclick = () => { this.hide(); item.click(); };
 		}
 		document.body.appendChild(el);
+		el.style.left = `${Math.max(0, Math.min(e.clientX, window.innerWidth - el.offsetWidth - 4))}px`;
+		el.style.top = `${Math.max(0, Math.min(e.clientY, window.innerHeight - el.offsetHeight - 4))}px`;
+
+		// As in Obsidian, a press beside it, a right-click or Esc closes it. The click that opened it doesn't count.
+		const { signal } = (this.listening = new AbortController());
+		setTimeout(() => {
+			if (signal.aborted) return;
+			const outside = (event: Event) => el.contains(event.target as Node) || this.hide();
+			window.addEventListener("mousedown", outside, { capture: true, signal });
+			window.addEventListener("click", outside, { capture: true, signal });
+			window.addEventListener("contextmenu", () => this.hide(), { capture: true, signal });
+			window.addEventListener("keydown", (event) => {
+				if (event.key !== "Escape") return;
+				event.stopImmediatePropagation();
+				this.hide();
+			}, { capture: true, signal });
+		});
+	}
+	hide() {
+		this.listening?.abort();
+		this.el?.remove();
+		if (Menu.shown === this) Menu.shown = undefined;
+		return this;
 	}
 }
 export class Scope {
@@ -86,8 +115,8 @@ export class ItemView {
 	constructor(public leaf: any) {
 		this.app = leaf.app;
 		this.contentEl.className = "view-content";
-		// An open box takes the keys instead, as in Obsidian.
-		window.addEventListener("keydown", (e) => { if (!document.querySelector(".modal-container")) this.scope?.handle(e); }, true);
+		// An open box or menu takes the keys instead, as in Obsidian.
+		window.addEventListener("keydown", (e) => { if (!document.querySelector(".modal-container, .mock-menu")) this.scope?.handle(e); }, true);
 	}
 	onResize() {}
 	registerEvent() {}

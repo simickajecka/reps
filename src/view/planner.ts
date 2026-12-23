@@ -1423,7 +1423,8 @@ function nearest(els: HTMLElement[], { clientX: x, clientY: y }: MouseEvent): HT
 /** Whether there's more to see in the direction of a wheel movement. */
 function canScroll(el: Element, deltaY: number): boolean {
 	if (!deltaY) return false;
-	return deltaY < 0 ? el.scrollTop > 1 : el.scrollHeight - el.clientHeight - el.scrollTop > 1;
+	// The heights are rounded and scrollTop isn't, so at the very end up to 2 px can seem left.
+	return deltaY < 0 ? el.scrollTop > 1 : el.scrollHeight - el.clientHeight - el.scrollTop > 2;
 }
 
 function positionBlock(block: HTMLElement, start: number, end: number): void {

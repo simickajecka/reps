@@ -36,6 +36,15 @@ export function draggedRange(pressed: number, current: number, flatLength?: numb
 	return { start: Math.min(slot, edge), end: Math.max(slot + SLOT_SNAP, edge) };
 }
 
+/**
+ * How many of a day's tasks fit in its month cell. When they don't all fit,
+ * that leaves space for the "+2" line under them. All sizes are in pixels.
+ */
+export function barsThatFit(count: number, room: number, bar: number, more: number, gap: number): number {
+	if (count * (bar + gap) - gap <= room) return count;
+	return Math.max(0, Math.min(count - 1, Math.floor((room - more) / (bar + gap))));
+}
+
 export function layoutDay(items: TimedItem[]): PlacedItem[] {
 	const sorted = [...items].sort((a, b) => a.start - b.start || b.end - a.end);
 	const placed: PlacedItem[] = [];

@@ -120,6 +120,7 @@ function mount(view: any, type: string) {
 	leaf.dataset.type = type;
 	leaf.append(view.contentEl);
 	stage.append(leaf);
+	new ResizeObserver(() => view.onResize()).observe(leaf);
 }
 
 void plugin.habits.rebuild().then(() => {

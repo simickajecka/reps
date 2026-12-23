@@ -27,6 +27,7 @@ import {
 	DRAG_SNAP,
 	type PlacedItem,
 	SLOT_SNAP,
+	barsThatFit,
 	draggedRange,
 	fromMinutes,
 	layoutDay,
@@ -43,6 +44,7 @@ type WeekLayout = "timeline" | "grid";
 const HOUR_HEIGHT = 48;
 /** What stands for a whole day in each view, for picking days. */
 const DAY_CELLS = ".reps-cell, .reps-gw-cell[data-day], .reps-tl-day, .reps-tl-allday";
+/** Tasks shown per day in Month when there's no height to go by. */
 const MONTH_CELL_LIMIT = 3;
 const MORNING = 8 * 60;
 
@@ -151,6 +153,12 @@ export class PlannerView extends ItemView {
 		// Keep "today" and the now line current.
 		this.registerInterval(window.setInterval(() => this.scheduleRefresh(), 5 * 60 * 1000));
 		this.refresh();
+	}
+
+	onResize(): void {
+		super.onResize();
+		// The number of tasks shown per day depends on the height.
+		if (this.mode === "month") this.scheduleRefresh();
 	}
 
 	async onClose(): Promise<void> {
@@ -690,6 +698,7 @@ export class PlannerView extends ItemView {
 		for (const day of days.slice(0, 7)) names.createDiv({ text: weekday(day) });
 
 		const grid = body.createDiv("reps-month-grid");
+		const lists = new Map<HTMLElement, TaskRef[]>();
 		for (const day of days) {
 			const cell = grid.createDiv("reps-cell");
 			cell.setAttr("data-day", day);
@@ -698,19 +707,44 @@ export class PlannerView extends ItemView {
 			cell.createDiv({ cls: "reps-cell-date", text: String(fromISODate(day).getDate()) });
 			this.makeDayDropTarget(cell, day, false);
 
-			const items = sortTasks(byDay.get(day) ?? []);
-			const list = cell.createDiv("reps-cell-list");
-			for (const ref of items.slice(0, MONTH_CELL_LIMIT)) this.renderBar(list, ref, {});
-			if (items.length > MONTH_CELL_LIMIT) {
-				list.createDiv({ cls: "reps-more", text: `+${items.length - MONTH_CELL_LIMIT}` });
-			}
+			const items = byDay.get(day);
+			if (items) lists.set(cell.createDiv("reps-cell-list"), sortTasks(items));
 
 			cell.addEventListener("click", () => {
 				this.anchor = day;
 				this.setMode("day");
 			});
 		}
+		this.fillMonth(lists);
 		this.makeDaySelect(grid, body);
+	}
+
+	/** Shows as many tasks as fit, so that the whole month fits the pane. Expects empty lists. */
+	private fillMonth(lists: Map<HTMLElement, TaskRef[]>): void {
+		const [first] = lists;
+		if (!first) return;
+		const [list, [sample]] = first;
+		const cell = list.parentElement as HTMLElement;
+		const room =
+			cell.getBoundingClientRect().bottom - list.getBoundingClientRect().top - parseFloat(getComputedStyle(cell).paddingBottom) - 1;
+		// A narrow pane has a row of dots instead, and a hidden one has no size yet.
+		const dots = getComputedStyle(list).flexDirection === "row";
+		let fits = (count: number) => Math.min(count, MONTH_CELL_LIMIT);
+		if (!dots && room > 0) {
+			this.renderBar(list, sample, {});
+			const more = list.createDiv({ cls: "reps-more", text: "+1" });
+			const bar = (list.firstElementChild as HTMLElement).offsetHeight;
+			const moreHeight = more.offsetHeight;
+			const gap = parseFloat(getComputedStyle(list).rowGap) || 0;
+			list.empty();
+			fits = (count) => barsThatFit(count, room, bar, moreHeight, gap);
+		}
+
+		for (const [el, items] of lists) {
+			const shown = fits(items.length);
+			for (const ref of items.slice(0, shown)) this.renderBar(el, ref, {});
+			if (items.length > shown) el.createDiv({ cls: "reps-more", text: `+${items.length - shown}` });
+		}
 	}
 
 	/**

@@ -1007,7 +1007,8 @@
 	flex: 1;
 	display: grid;
 	grid-template-columns: repeat(7, minmax(0, 1fr));
-	grid-auto-rows: minmax(104px, 1fr);
+	grid-auto-rows: minmax(76px, 1fr);
+	overflow: clip;
 	border-top: 1px solid var(--reps-line);
 }
 

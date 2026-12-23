@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { draggedRange, fromMinutes, layoutDay, snap, toMinutes } from "../src/view/layout";
+import { barsThatFit, draggedRange, fromMinutes, layoutDay, snap, toMinutes } from "../src/view/layout";
 
 const lanes = (items: ReturnType<typeof layoutDay>) =>
 	Object.fromEntries(items.map((i) => [i.id, [i.lane, i.lanes]]));
@@ -42,6 +42,26 @@ describe("time helpers", () => {
 		expect(fromMinutes(24 * 60 + 5)).toBe("23:59");
 		expect(snap(577, 15)).toBe(570);
 		expect(snap(583, 15)).toBe(585);
+	});
+});
+
+describe("barsThatFit", () => {
+	// 20px bars, a 15px "+N" line and 2px between them.
+	const fit = (count: number, room: number) => barsThatFit(count, room, 20, 15, 2);
+
+	it("shows every task when there's room", () => {
+		expect(fit(3, 64)).toBe(3);
+		expect(fit(0, 64)).toBe(0);
+	});
+
+	it("leaves space for the count of the rest", () => {
+		expect(fit(4, 64)).toBe(2);
+		expect(fit(2, 38)).toBe(1);
+	});
+
+	it("shows only the count when not even one fits above it", () => {
+		expect(fit(2, 30)).toBe(0);
+		expect(fit(2, 5)).toBe(0);
 	});
 });
 

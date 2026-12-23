@@ -89,6 +89,7 @@ export class ItemView {
 		// An open box takes the keys instead, as in Obsidian.
 		window.addEventListener("keydown", (e) => { if (!document.querySelector(".modal-container")) this.scope?.handle(e); }, true);
 	}
+	onResize() {}
 	registerEvent() {}
 	registerInterval(id: number) { return id; }
 	getState() { return {}; }

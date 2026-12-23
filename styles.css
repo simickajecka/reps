@@ -858,14 +858,17 @@
 .reps-gw {
 	display: grid;
 	grid-template-columns: repeat(4, minmax(0, 1fr));
-	grid-auto-rows: minmax(200px, 1fr);
+	/* Rows share the pane, but a full day makes its row taller. */
+	grid-auto-rows: minmax(max-content, 1fr);
 }
 
 .reps-gw-cell {
 	display: flex;
 	flex-direction: column;
 	gap: 6px;
+	box-sizing: border-box;
 	min-width: 0;
+	min-height: 200px;
 	overflow: clip;
 	padding: var(--size-4-3);
 	border-right: 1px solid var(--reps-line);
@@ -1157,7 +1160,7 @@
 .reps-year-grid {
 	display: grid;
 	grid-template-columns: repeat(4, minmax(0, 1fr));
-	grid-auto-rows: minmax(140px, 1fr);
+	grid-auto-rows: minmax(130px, 1fr);
 	box-sizing: border-box;
 	min-height: 100%;
 	overflow: clip;
@@ -1443,7 +1446,10 @@
 
 	.reps-gw {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
-		grid-auto-rows: minmax(150px, 1fr);
+	}
+
+	.reps-gw-cell {
+		min-height: 150px;
 	}
 
 	.reps-gw-cell:nth-child(4n) {

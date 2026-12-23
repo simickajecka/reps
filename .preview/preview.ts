@@ -34,6 +34,10 @@ const lines = [
 	`- [ ] ML project #study ⏫ 📅 ${d(68)}`,
 	`- [ ] Dentist ⏳ ${d(110)}`,
 	`- [ ] Renew passport ⏳ ${d(171)}`,
+	`- [ ] Internship applications #work ⏫ 📅 ${d(290)}`,
+	...["Thesis draft", "Book the room"].map((text) => `- [ ] ${text} #study ⏳ ${d(520)}`),
+	`- [ ] Hand in thesis #study ⏫ 📅 ${d(560)}`,
+	`- [ ] Renew driving licence ⏳ ${d(1290)}`,
 ];
 const toRef = (raw: string, line: number) => ({ id: `Inbox.md:${line}`, path: "Inbox.md", line, raw, task: parseTaskLine(raw)! });
 const refs = lines.map(toRef);

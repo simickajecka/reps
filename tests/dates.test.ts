@@ -28,6 +28,9 @@ describe("dates", () => {
 		expect(year).toHaveLength(366);
 		expect(year[0]).toBe("2028-01-01");
 		expect(year[365]).toBe("2028-12-31");
+		const five = daysInView("5year", { anchor: "2026-12-23" }, 1);
+		expect(five[0]).toBe("2026-01-01");
+		expect(five[five.length - 1]).toBe("2030-12-31");
 	});
 
 	it("builds a month grid of whole weeks", () => {
@@ -46,6 +49,7 @@ describe("dates", () => {
 		expect(stepAnchor("month", "2026-01-31", -1)).toBe("2025-12-01");
 		expect(stepAnchor("year", "2026-12-15", 1)).toBe("2027-01-01");
 		expect(stepAnchor("year", "2028-02-29", -1)).toBe("2027-01-01");
+		expect(stepAnchor("5year", "2026-12-15", 1)).toBe("2031-01-01");
 	});
 });
 

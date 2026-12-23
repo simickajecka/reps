@@ -49,6 +49,7 @@ const DAY_CELLS = ".reps-cell, .reps-gw-cell[data-day], .reps-tl-day, .reps-tl-a
 const MONTH_CELL_LIMIT = 3;
 /** Days with this many tasks or more get the strongest tint in Year. */
 const YEAR_FULL_DAY = 4;
+const DOUBLE_CLICK_MS = 500;
 const MORNING = 8 * 60;
 
 const MODES: { mode: ViewMode; label: string }[] = [
@@ -83,6 +84,7 @@ export class PlannerView extends ItemView {
 	private weekFrom: string | undefined;
 	private readonly daySwipe = new SwipeSteps();
 	private readonly pageSwipe = new SwipeSteps();
+	private yearClickedAt = -Infinity;
 	private tag = "";
 	private showDone = false;
 	private weekLayout: WeekLayout = "timeline";
@@ -129,7 +131,7 @@ export class PlannerView extends ItemView {
 
 	async setState(state: unknown, result: ViewStateResult): Promise<void> {
 		const saved = (state ?? {}) as PlannerState;
-		if (saved.mode && MODES.some((m) => m.mode === saved.mode)) this.mode = saved.mode;
+		if (saved.mode === "5year" || MODES.some((m) => m.mode === saved.mode)) this.mode = saved.mode ?? this.mode;
 		if (typeof saved.tag === "string") this.tag = saved.tag;
 		if (typeof saved.showDone === "boolean") this.showDone = saved.showDone;
 		if (saved.weekLayout === "grid" || saved.weekLayout === "timeline") this.weekLayout = saved.weekLayout;
@@ -190,7 +192,8 @@ export class PlannerView extends ItemView {
 			this.renderOverdue(root, tasks, today);
 		}
 
-		if (this.mode === "year") this.renderYear(root, days, tasks, today);
+		if (this.mode === "5year") this.renderFiveYears(root, days, tasks, today);
+		else if (this.mode === "year") this.renderYear(root, days, tasks, today);
 		else if (this.mode === "month") this.renderMonth(root, days, tasks, today);
 		else if (layout === "week-grid") this.renderGridWeek(root, days, tasks, today);
 		else this.renderTimeline(root, days, tasks, today);
@@ -210,9 +213,9 @@ export class PlannerView extends ItemView {
 		this.lastLayout = layout;
 	}
 
-	/** Month and Year show the calendar alone, without today's habits and overdue tasks. */
+	/** From Month up it's the calendar alone, without today's habits and overdue tasks. */
 	private isOverview(): boolean {
-		return this.mode === "month" || this.mode === "year";
+		return this.mode === "month" || this.mode === "year" || this.mode === "5year";
 	}
 
 	private scheduleRefresh(): void {
@@ -226,7 +229,8 @@ export class PlannerView extends ItemView {
 
 	/**
 	 * Two fingers on a trackpad: sideways moves the days by one. Up or down turns
-	 * to the next month or year, or to the next 7 days in the week with the mini month.
+	 * to the next month or year, or to the next 7 days in the week with the mini
+	 * month. Five years move by one.
 	 */
 	private onWheel(event: WheelEvent): void {
 		const body = (event.target as HTMLElement).closest(".reps-body");
@@ -253,8 +257,11 @@ export class PlannerView extends ItemView {
 		if (this.selecting || this.contentEl.querySelector(".is-moving, .is-dragging")) return;
 
 		if (page) {
-			this.stepView(page);
-			this.contentEl.querySelector(".reps-month-grid, .reps-year-grid, .reps-gw")?.addClass(page > 0 ? "is-next" : "is-previous");
+			if (this.mode === "5year") this.goTo(stepAnchor("year", this.anchor, page));
+			else this.stepView(page);
+			this.contentEl
+				.querySelector(".reps-month-grid, .reps-year-grid, .reps-years-grid, .reps-gw")
+				?.addClass(page > 0 ? "is-next" : "is-previous");
 		} else if (day) {
 			const place = shiftDays(this.mode, this.place(), this.plugin.settings.weekStart, day);
 			this.anchor = place.anchor;
@@ -332,8 +339,13 @@ export class PlannerView extends ItemView {
 		const seg = bar.createDiv("reps-seg");
 		for (const { mode, label } of MODES) {
 			const button = seg.createEl("button", { text: label });
-			if (mode === this.mode) button.addClass("is-active");
-			button.addEventListener("click", () => this.setMode(mode));
+			button.toggleClass("is-active", mode === this.mode || (mode === "year" && this.mode === "5year"));
+			if (mode === "year") {
+				button.setAttr("aria-label", "Year (double-click for 5 years)");
+				button.addEventListener("click", (event) => this.onYearClick(event));
+			} else {
+				button.addEventListener("click", () => this.setMode(mode));
+			}
 		}
 
 		const tools = bar.createDiv("reps-tools");
@@ -355,6 +367,13 @@ export class PlannerView extends ItemView {
 			const today = todayISO();
 			this.plugin.openQuickAdd("", { date: days.includes(today) || this.isOverview() ? today : days[0] });
 		});
+	}
+
+	/** Each click redraws the button, so the browser's own double-click can't be relied on. */
+	private onYearClick(event: MouseEvent): void {
+		const twice = event.timeStamp - this.yearClickedAt < DOUBLE_CLICK_MS;
+		this.yearClickedAt = twice ? -Infinity : event.timeStamp;
+		this.setMode(twice ? "5year" : "year");
 	}
 
 	private renderTagFilter(parent: HTMLElement): void {
@@ -387,7 +406,8 @@ export class PlannerView extends ItemView {
 				year: "numeric",
 			});
 		}
-		if (this.mode === "year") return fromISODate(this.anchor).toLocaleDateString(undefined, { year: "numeric" });
+		if (this.mode === "year") return yearName(days[0]);
+		if (this.mode === "5year") return `${yearName(days[0])} – ${yearName(days[days.length - 1])}`;
 		const focus = this.mode === "month" ? [this.anchor] : [days[0], days[days.length - 1]];
 		const first = fromISODate(focus[0]);
 		const last = fromISODate(focus[focus.length - 1]);
@@ -825,10 +845,8 @@ export class PlannerView extends ItemView {
 				cell.setAttr("data-day", day);
 				cell.toggleClass("is-today", day === today);
 				const count = byDay.get(day)?.length ?? 0;
-				if (!count) continue;
-				cell.addClass("has-tasks");
-				cell.style.setProperty("--reps-load", String(Math.min(count, YEAR_FULL_DAY) / YEAR_FULL_DAY));
-				cell.setAttr("aria-label", `${dayLabel(day)}: ${count} ${count === 1 ? "task" : "tasks"}`);
+				tintDay(cell, count);
+				if (count) cell.setAttr("aria-label", `${dayLabel(day)}: ${taskCount(count)}`);
 			}
 
 			card.addEventListener("click", (event) => {
@@ -840,6 +858,49 @@ export class PlannerView extends ItemView {
 			});
 		}
 		this.makeDaySelect(grid, body);
+	}
+
+	/** Five years of tiny months, a square for each day. Click a month or a year to open it. */
+	private renderFiveYears(root: HTMLElement, days: string[], tasks: TaskRef[], today: string): void {
+		const byDay = groupByDay(tasks);
+		const grid = root.createDiv("reps-body reps-years").createDiv("reps-years-grid");
+		const weekStart = this.plugin.settings.weekStart;
+
+		let row = grid;
+		let month = grid;
+		let sheet = grid;
+		let count = 0;
+		for (const day of days) {
+			if (day.endsWith("-01-01")) {
+				const year = grid.createDiv("reps-years-year");
+				year.toggleClass("is-current", day.slice(0, 4) === today.slice(0, 4));
+				year.createDiv({ cls: "reps-years-name", text: yearName(day) }).addEventListener("click", () => {
+					this.anchor = day;
+					this.setMode("year");
+				});
+				row = year.createDiv("reps-years-months");
+			}
+			if (day.endsWith("-01")) {
+				const date = fromISODate(day);
+				count = 0;
+				month = row.createDiv("reps-years-month");
+				month.toggleClass("is-current", sameMonth(day, today));
+				month.createDiv({ cls: "reps-years-month-name", text: date.toLocaleDateString(undefined, { month: "short" }) });
+				month.addEventListener("click", () => {
+					this.anchor = day;
+					this.setMode("month");
+				});
+				sheet = month.createDiv("reps-years-days");
+				sheet.style.setProperty("--reps-first", String(((date.getDay() - weekStart + 7) % 7) + 1));
+			}
+			const cell = sheet.createDiv("reps-years-day");
+			cell.toggleClass("is-today", day === today);
+			const load = byDay.get(day)?.length ?? 0;
+			if (!load) continue;
+			tintDay(cell, load);
+			count += load;
+			month.setAttr("aria-label", taskCount(count));
+		}
 	}
 
 	// ---------------------------------------------------------- picking days
@@ -1247,6 +1308,21 @@ function sortTasks(refs: TaskRef[]): TaskRef[] {
 			PRIORITY_RANK[a.task.priority ?? "none"] - PRIORITY_RANK[b.task.priority ?? "none"] ||
 			a.task.text.localeCompare(b.task.text),
 	);
+}
+
+function taskCount(count: number): string {
+	return `${count} ${count === 1 ? "task" : "tasks"}`;
+}
+
+/** Tints a day by how many tasks it has; the views decide how strong that is. */
+function tintDay(cell: HTMLElement, count: number): void {
+	if (!count) return;
+	cell.addClass("has-tasks");
+	cell.style.setProperty("--reps-load", String(Math.min(count, YEAR_FULL_DAY) / YEAR_FULL_DAY));
+}
+
+function yearName(iso: string): string {
+	return fromISODate(iso).toLocaleDateString(undefined, { year: "numeric" });
 }
 
 function minutesToPx(minutes: number): number {

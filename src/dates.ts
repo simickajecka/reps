@@ -1,7 +1,7 @@
 // Dates are passed around as local "YYYY-MM-DD" strings, the same form the
 // Tasks plugin writes. They sort and compare correctly as plain strings.
 
-export type ViewMode = "day" | "3day" | "week" | "month" | "year";
+export type ViewMode = "day" | "3day" | "week" | "month" | "year" | "5year";
 /** 0 = Sunday, 1 = Monday, as in Date.getDay(). */
 export type WeekStart = 0 | 1;
 
@@ -34,6 +34,11 @@ export function startOfWeek(iso: string, weekStart: WeekStart): string {
 
 export function startOfMonth(iso: string): string {
 	return `${iso.slice(0, 7)}-01`;
+}
+
+/** January 1st of the date's year, or of a year some years away from it. */
+function startOfYear(iso: string, yearsAway = 0): string {
+	return toISODate(new Date(fromISODate(iso).getFullYear() + yearsAway, 0, 1));
 }
 
 export function sameMonth(a: string, b: string): boolean {
@@ -107,7 +112,9 @@ export function daysInView(mode: ViewMode, { anchor, weekFrom }: Place, weekStar
 		case "month":
 			return monthGrid(anchor, weekStart);
 		case "year":
-			return dateSpan(`${anchor.slice(0, 4)}-01-01`, `${anchor.slice(0, 4)}-12-31`);
+			return dateSpan(startOfYear(anchor), addDays(startOfYear(anchor, 1), -1));
+		case "5year":
+			return dateSpan(startOfYear(anchor), addDays(startOfYear(anchor, 5), -1));
 	}
 }
 
@@ -125,6 +132,8 @@ export function stepAnchor(mode: ViewMode, anchor: string, direction: 1 | -1): s
 			return toISODate(new Date(date.getFullYear(), date.getMonth() + direction, 1));
 		}
 		case "year":
-			return toISODate(new Date(fromISODate(anchor).getFullYear() + direction, 0, 1));
+			return startOfYear(anchor, direction);
+		case "5year":
+			return startOfYear(anchor, 5 * direction);
 	}
 }

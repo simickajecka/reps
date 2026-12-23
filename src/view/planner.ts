@@ -77,7 +77,8 @@ export class PlannerView extends ItemView {
 	private anchor = todayISO();
 	/** First day of the week view when it was swiped off the usual start of the week. */
 	private weekFrom: string | undefined;
-	private readonly swipe = new SwipeSteps();
+	private readonly daySwipe = new SwipeSteps();
+	private readonly pageSwipe = new SwipeSteps();
 	private tag = "";
 	private showDone = false;
 	private weekLayout: WeekLayout = "timeline";
@@ -209,34 +210,44 @@ export class PlannerView extends ItemView {
 		}, 80);
 	}
 
-	/** Two fingers on a trackpad: sideways moves the days by one, up or down changes the month. */
+	/**
+	 * Two fingers on a trackpad: sideways moves the days by one. Up or down turns
+	 * to the next month, or to the next 7 days in the week with the mini month.
+	 */
 	private onWheel(event: WheelEvent): void {
 		const body = (event.target as HTMLElement).closest(".reps-body");
 		// Ctrl with the wheel zooms, and so does a pinch, unless Ctrl is held to pick days.
 		if (!body || (event.ctrlKey && !this.stopWaiting)) return;
 		const { deltaX, deltaY, timeStamp } = event;
 		const month = this.mode === "month";
-		const [along, across] = month ? [deltaY, deltaX] : [deltaX, deltaY];
+		// The other views scroll through the hours.
+		const turns = month || (this.mode === "week" && this.weekLayout === "grid");
+		// A page too tall for the pane scrolls to its edge first.
+		const scrolls = turns && !this.pageSwipe.hasStepped(timeStamp) && canScroll(body, deltaY);
 
-		// A month too tall for the pane scrolls to its edge first.
-		if (month && !this.swipe.hasStepped(timeStamp) && canScroll(body, deltaY)) {
-			this.swipe.skip(timeStamp);
-			return;
-		}
-		const step = this.swipe.feed(along, across, timeStamp);
-		if (Math.abs(along) > Math.abs(across)) event.preventDefault();
+		// One swipe goes one way: once it moved the days it can't turn the page too.
+		let page: -1 | 0 | 1 = 0;
+		let day: -1 | 0 | 1 = 0;
+		if (scrolls || this.daySwipe.hasStepped(timeStamp)) this.pageSwipe.skip(timeStamp);
+		else if (turns) page = this.pageSwipe.feed(deltaY, deltaX, timeStamp);
+		if (this.pageSwipe.hasStepped(timeStamp)) this.daySwipe.skip(timeStamp);
+		else if (!month) day = this.daySwipe.feed(deltaX, deltaY, timeStamp);
+
+		const upright = Math.abs(deltaY) > Math.abs(deltaX);
+		if (upright ? turns && !scrolls : !month) event.preventDefault();
 		// Redrawing would drop whatever is being dragged.
-		if (!step || this.selecting || this.contentEl.querySelector(".is-moving, .is-dragging")) return;
+		if (this.selecting || this.contentEl.querySelector(".is-moving, .is-dragging")) return;
 
-		if (month) {
-			this.stepView(step);
-		} else {
-			const place = shiftDays(this.mode, this.place(), this.plugin.settings.weekStart, step);
+		if (page) {
+			this.stepView(page);
+			this.contentEl.querySelector(".reps-month-grid, .reps-gw")?.addClass(page > 0 ? "is-next" : "is-previous");
+		} else if (day) {
+			const place = shiftDays(this.mode, this.place(), this.plugin.settings.weekStart, day);
 			this.anchor = place.anchor;
 			this.weekFrom = place.weekFrom;
 			this.refresh();
+			this.contentEl.querySelector(".reps-tl")?.addClass(day > 0 ? "is-next" : "is-previous");
 		}
-		this.contentEl.querySelector(".reps-tl, .reps-month-grid")?.addClass(step > 0 ? "is-next" : "is-previous");
 	}
 
 	private place(): Place {

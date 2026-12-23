@@ -531,20 +531,21 @@
 		animation: reps-slide 180ms ease-out;
 	}
 
-	.reps-month-grid.is-next {
+	:is(.reps-month-grid, .reps-gw).is-next {
 		--reps-slide-from: 48px;
 	}
 
-	.reps-month-grid.is-previous {
+	:is(.reps-month-grid, .reps-gw).is-previous {
 		--reps-slide-from: -48px;
 	}
 
-	:is(.reps-month-grid.is-next, .reps-month-grid.is-previous) > .reps-cell {
-		animation: reps-slide-month 200ms ease-out;
+	:is(.reps-month-grid.is-next, .reps-month-grid.is-previous) > .reps-cell,
+	:is(.reps-gw.is-next, .reps-gw.is-previous) > .reps-gw-cell[data-day] > * {
+		animation: reps-slide-page 200ms ease-out;
 	}
 }
 
-@keyframes reps-slide-month {
+@keyframes reps-slide-page {
 	from {
 		opacity: 0;
 		transform: translateY(var(--reps-slide-from));
@@ -863,6 +864,7 @@
 	flex-direction: column;
 	gap: 6px;
 	min-width: 0;
+	overflow: clip;
 	padding: var(--size-4-3);
 	border-right: 1px solid var(--reps-line);
 	border-bottom: 1px solid var(--reps-line);

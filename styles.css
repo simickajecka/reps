@@ -956,6 +956,10 @@
 }
 
 .reps-mini-names {
+	margin-bottom: 3px;
+	padding-bottom: 2px;
+	border-bottom: 1px solid var(--background-modifier-border);
+	border-radius: 0;
 	font-size: 10.5px;
 	color: var(--text-faint);
 }
@@ -1224,6 +1228,7 @@
 }
 
 .reps-year-weekday {
+	border-bottom: 1px solid var(--background-modifier-border);
 	font-size: 0.9em;
 	color: var(--text-faint);
 }
@@ -1369,6 +1374,25 @@
 	.reps-years-month-name {
 		line-height: 10px;
 	}
+}
+
+/* -------------------------------------------------------------- sundays */
+
+/* Today keeps its own color, so this stays weaker than the .is-today rules. */
+.reps-sunday {
+	color: var(--color-red);
+}
+
+.reps-mini-day.reps-sunday.is-other:not(.is-today),
+.reps-cell.is-other:not(.is-today) .reps-sunday,
+.reps-tl-day.is-past .reps-sunday,
+.reps-gw-cell.is-past .reps-sunday {
+	color: color-mix(in srgb, var(--color-red) 50%, var(--reps-card));
+}
+
+/* Darker on a tint, to stay readable. */
+.reps-year-day.reps-sunday.has-tasks:not(.is-today) {
+	color: color-mix(in srgb, var(--color-red) 45%, var(--text-normal));
 }
 
 /* ------------------------------------------------- narrow panes, phones */

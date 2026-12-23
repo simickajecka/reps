@@ -476,8 +476,8 @@ export class PlannerView extends ItemView {
 			cell.setAttr("data-day", day);
 			cell.toggleClass("is-today", day === today);
 			cell.toggleClass("is-past", day < today);
-			cell.createDiv({ cls: "reps-tl-wd", text: roomy ? weekday(day) : weekdayLetter(day) });
-			cell.createDiv({ cls: "reps-tl-num", text: String(fromISODate(day).getDate()) });
+			markSunday(cell.createDiv({ cls: "reps-tl-wd", text: roomy ? weekday(day) : weekdayLetter(day) }), day);
+			markSunday(cell.createDiv({ cls: "reps-tl-num", text: String(fromISODate(day).getDate()) }), day);
 			if (days.length > 1) {
 				cell.addEventListener("click", () => {
 					this.anchor = day;
@@ -719,8 +719,8 @@ export class PlannerView extends ItemView {
 			const head = cell.createDiv("reps-gw-head");
 			iconButton(head, "plus", "Add task", () => this.plugin.openQuickAdd("", { date: day })).addClass("reps-gw-add");
 			const label = head.createDiv("reps-gw-label");
-			label.createSpan({ cls: "reps-gw-wd", text: relativeDay(day, today) ?? weekday(day) });
-			label.createSpan({ cls: "reps-gw-num", text: String(fromISODate(day).getDate()) });
+			markSunday(label.createSpan({ cls: "reps-gw-wd", text: relativeDay(day, today) ?? weekday(day) }), day);
+			markSunday(label.createSpan({ cls: "reps-gw-num", text: String(fromISODate(day).getDate()) }), day);
 			label.addEventListener("click", () => {
 				this.anchor = day;
 				this.setMode("day");
@@ -742,13 +742,14 @@ export class PlannerView extends ItemView {
 
 		const cells = monthGrid(this.anchor, this.plugin.settings.weekStart);
 		const names = parent.createDiv("reps-mini-row reps-mini-names");
-		for (const day of cells.slice(0, 7)) names.createSpan({ text: weekdayLetter(day) });
+		for (const day of cells.slice(0, 7)) markSunday(names.createSpan({ text: weekdayLetter(day) }), day);
 
 		for (let i = 0; i < cells.length; i += 7) {
 			const week = cells.slice(i, i + 7);
 			const row = parent.createDiv("reps-mini-row");
 			for (const day of week) {
 				const button = row.createSpan({ cls: "reps-mini-day", text: String(fromISODate(day).getDate()) });
+				markSunday(button, day);
 				button.toggleClass("is-shown", weekDays.includes(day));
 				button.toggleClass("is-other", !sameMonth(day, this.anchor));
 				button.toggleClass("is-today", day === today);
@@ -765,7 +766,7 @@ export class PlannerView extends ItemView {
 		const body = root.createDiv("reps-body reps-month");
 
 		const names = body.createDiv("reps-month-names");
-		for (const day of days.slice(0, 7)) names.createDiv({ text: weekday(day) });
+		for (const day of days.slice(0, 7)) markSunday(names.createDiv({ text: weekday(day) }), day);
 
 		const grid = body.createDiv("reps-month-grid");
 		const lists = new Map<HTMLElement, TaskRef[]>();
@@ -774,7 +775,7 @@ export class PlannerView extends ItemView {
 			cell.setAttr("data-day", day);
 			cell.toggleClass("is-other", !sameMonth(day, this.anchor));
 			cell.toggleClass("is-today", day === today);
-			cell.createDiv({ cls: "reps-cell-date", text: String(fromISODate(day).getDate()) });
+			markSunday(cell.createDiv({ cls: "reps-cell-date", text: String(fromISODate(day).getDate()) }), day);
 			this.makeDayDropTarget(cell, day, false);
 
 			const items = byDay.get(day);
@@ -835,7 +836,9 @@ export class PlannerView extends ItemView {
 			});
 
 			const cells = monthGrid(first, this.plugin.settings.weekStart);
-			for (const day of cells.slice(0, 7)) sheet.createDiv({ cls: "reps-year-weekday", text: weekdayLetter(day) });
+			for (const day of cells.slice(0, 7)) {
+				markSunday(sheet.createDiv({ cls: "reps-year-weekday", text: weekdayLetter(day) }), day);
+			}
 			for (const day of cells) {
 				if (!sameMonth(day, first)) {
 					sheet.createDiv();
@@ -843,6 +846,7 @@ export class PlannerView extends ItemView {
 				}
 				const cell = sheet.createDiv({ cls: "reps-year-day", text: String(fromISODate(day).getDate()) });
 				cell.setAttr("data-day", day);
+				markSunday(cell, day);
 				cell.toggleClass("is-today", day === today);
 				const count = byDay.get(day)?.length ?? 0;
 				tintDay(cell, count);
@@ -1319,6 +1323,10 @@ function tintDay(cell: HTMLElement, count: number): void {
 	if (!count) return;
 	cell.addClass("has-tasks");
 	cell.style.setProperty("--reps-load", String(Math.min(count, YEAR_FULL_DAY) / YEAR_FULL_DAY));
+}
+
+function markSunday(el: HTMLElement, day: string): void {
+	el.toggleClass("reps-sunday", fromISODate(day).getDay() === 0);
 }
 
 function yearName(iso: string): string {

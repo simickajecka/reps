@@ -423,12 +423,20 @@
 /* shared card for the calendar body */
 
 .reps-body {
+	--reps-room: clamp(8px, 3cqi, 32px);
 	flex: 1 1 auto;
 	min-height: 0;
 	margin: 0 var(--size-4-3) var(--size-4-3);
 	overflow: auto;
 	border-radius: 14px;
 	background-color: var(--reps-card);
+}
+
+/* Room around the days. As a border it stays in place while the hours scroll inside it. */
+.reps-timeline,
+.reps-gw {
+	box-sizing: border-box;
+	border: var(--reps-room) solid var(--reps-card);
 }
 
 /* bars: all-day row, grid week, month, overdue */
@@ -879,6 +887,10 @@
 	border-right: none;
 }
 
+.reps-gw-cell:nth-last-child(-n + 4) {
+	border-bottom: none;
+}
+
 .reps-gw-cell.is-selected {
 	background-color: var(--reps-accent-soft);
 	box-shadow: inset 0 0 0 1.5px var(--reps-accent);
@@ -1025,8 +1037,7 @@
 .reps-month {
 	display: flex;
 	flex-direction: column;
-	padding: clamp(8px, 3%, 32px);
-	padding-top: clamp(4px, 1.5%, 16px);
+	padding: calc(var(--reps-room) / 2) var(--reps-room) var(--reps-room);
 }
 
 .reps-month-names {
@@ -1571,6 +1582,10 @@
 
 	.reps-gw-cell:nth-child(2n) {
 		border-right: none;
+	}
+
+	.reps-gw-cell:nth-last-child(n + 3) {
+		border-bottom: 1px solid var(--reps-line);
 	}
 
 	.reps-month-grid {

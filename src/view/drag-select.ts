@@ -46,7 +46,9 @@ export function onDragSelect(el: HTMLElement, select: DragSelect): void {
 			if (scroller) scrolling = win.setInterval(() => scrollAtEdge(scroller), 30);
 		};
 		const scrollAtEdge = (scroller: HTMLElement) => {
-			const { top, bottom } = scroller.getBoundingClientRect();
+			// Inside its border, which is the room around the hours.
+			const top = scroller.getBoundingClientRect().top + scroller.clientTop;
+			const bottom = top + scroller.clientHeight;
 			const step = last.clientY > bottom - EDGE_PX ? SCROLL_STEP : last.clientY < top + EDGE_PX ? -SCROLL_STEP : 0;
 			const before = scroller.scrollTop;
 			scroller.scrollTop += step;

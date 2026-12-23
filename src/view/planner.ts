@@ -51,6 +51,7 @@ const MONTH_CELL_LIMIT = 3;
 /** Days with this many tasks or more get the strongest tint in Year. */
 const YEAR_FULL_DAY = 4;
 const DOUBLE_CLICK_MS = 500;
+const ROMAN_MONTHS = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII"];
 const MORNING = 8 * 60;
 
 const MODES: { mode: ViewMode; label: string }[] = [
@@ -840,10 +841,7 @@ export class PlannerView extends ItemView {
 			const card = grid.createDiv("reps-year-month");
 			card.toggleClass("is-current", sameMonth(first, today));
 			const sheet = card.createDiv("reps-year-sheet");
-			sheet.createDiv({
-				cls: "reps-year-name",
-				text: fromISODate(first).toLocaleDateString(undefined, { month: "long" }),
-			});
+			romanMonth(sheet, "reps-year-name", first);
 
 			const cells = monthGrid(first, this.plugin.settings.weekStart);
 			for (const day of cells.slice(0, 7)) {
@@ -895,17 +893,16 @@ export class PlannerView extends ItemView {
 				row = year.createDiv("reps-years-months");
 			}
 			if (day.endsWith("-01")) {
-				const date = fromISODate(day);
 				count = 0;
 				month = row.createDiv("reps-years-month");
 				month.toggleClass("is-current", sameMonth(day, today));
-				month.createDiv({ cls: "reps-years-month-name", text: date.toLocaleDateString(undefined, { month: "short" }) });
+				romanMonth(month, "reps-years-month-name", day);
 				month.addEventListener("click", () => {
 					this.anchor = day;
 					this.setMode("month");
 				});
 				sheet = month.createDiv("reps-years-days");
-				sheet.style.setProperty("--reps-first", String(((date.getDay() - weekStart + 7) % 7) + 1));
+				sheet.style.setProperty("--reps-first", String(((fromISODate(day).getDay() - weekStart + 7) % 7) + 1));
 			}
 			const cell = sheet.createDiv("reps-years-day");
 			cell.toggleClass("is-today", day === today);
@@ -1337,6 +1334,13 @@ function tintDay(cell: HTMLElement, count: number): void {
 
 function markSunday(el: HTMLElement, day: string): void {
 	el.toggleClass("reps-sunday", fromISODate(day).getDay() === 0);
+}
+
+/** The month as a Roman numeral, with its name for the tooltip and screen readers. */
+function romanMonth(parent: HTMLElement, cls: string, iso: string): void {
+	const date = fromISODate(iso);
+	const name = date.toLocaleDateString(undefined, { month: "long" });
+	parent.createDiv({ cls, text: ROMAN_MONTHS[date.getMonth()], attr: { "aria-label": name } });
 }
 
 function yearName(iso: string): string {

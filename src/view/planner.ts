@@ -7,8 +7,10 @@ import {
 	fromISODate,
 	monthGrid,
 	sameMonth,
+	shiftDays,
 	stepAnchor,
 	todayISO,
+	type Place,
 	type ViewMode,
 } from "../dates";
 import type RepsPlugin from "../main";
@@ -31,6 +33,7 @@ import {
 	snap,
 	toMinutes,
 } from "./layout";
+import { SwipeSteps } from "./swipe";
 
 export const PLANNER_VIEW = "reps-planner";
 
@@ -70,6 +73,9 @@ interface PlannerState {
 export class PlannerView extends ItemView {
 	private mode: ViewMode;
 	private anchor = todayISO();
+	/** First day of the week view when it was swiped off the usual start of the week. */
+	private weekFrom: string | undefined;
+	private readonly swipe = new SwipeSteps();
 	private tag = "";
 	private showDone = false;
 	private weekLayout: WeekLayout = "timeline";
@@ -139,6 +145,7 @@ export class PlannerView extends ItemView {
 			if (!this.selectedDays.size || target.closest(`${DAY_CELLS}, .reps-select-bar, button, select`)) return;
 			this.selectDays([]);
 		});
+		this.contentEl.addEventListener("wheel", (event) => this.onWheel(event), { passive: false });
 		this.registerEvent(this.plugin.store.on("changed", () => this.scheduleRefresh()));
 		this.registerEvent(this.plugin.habits.on("changed", () => this.scheduleRefresh()));
 		// Keep "today" and the now line current.
@@ -160,7 +167,7 @@ export class PlannerView extends ItemView {
 		root.setAttr("data-mode", this.mode);
 
 		const today = todayISO();
-		const days = daysInView(this.mode, this.anchor, this.plugin.settings.weekStart);
+		const days = daysInView(this.mode, this.place(), this.plugin.settings.weekStart);
 		const tasks = this.filtered(this.plugin.store.all());
 		const layout = this.mode === "week" ? `week-${this.weekLayout}` : this.mode;
 
@@ -194,8 +201,42 @@ export class PlannerView extends ItemView {
 		}, 80);
 	}
 
+	/** Two fingers sideways on a trackpad move the days by one. */
+	private onWheel(event: WheelEvent): void {
+		if (this.mode === "month" || !(event.target as HTMLElement).closest(".reps-body")) return;
+		const step = this.swipe.feed(event.deltaX, event.deltaY, event.timeStamp);
+		if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) event.preventDefault();
+		// Redrawing would drop whatever is being dragged.
+		if (!step || this.selecting || this.contentEl.querySelector(".is-moving, .is-dragging")) return;
+
+		const place = shiftDays(this.mode, this.place(), this.plugin.settings.weekStart, step);
+		this.anchor = place.anchor;
+		this.weekFrom = place.weekFrom;
+		this.refresh();
+		this.contentEl.querySelector(".reps-tl")?.addClass(step > 0 ? "is-next" : "is-previous");
+	}
+
+	private place(): Place {
+		return { anchor: this.anchor, weekFrom: this.weekFrom };
+	}
+
+	/** Moves a whole view back or forward. A swiped week keeps its first day of the week. */
+	private stepView(direction: 1 | -1): void {
+		this.anchor = stepAnchor(this.mode, this.anchor, direction);
+		if (this.weekFrom) this.weekFrom = addDays(this.weekFrom, 7 * direction);
+		this.refresh();
+	}
+
+	/** Shows the view around a day, with the week back on its usual start. */
+	private goTo(day: string): void {
+		this.anchor = day;
+		this.weekFrom = undefined;
+		this.refresh();
+	}
+
 	private setMode(mode: ViewMode): void {
 		this.mode = mode;
+		this.weekFrom = undefined;
 		this.selectedDays.clear();
 		this.refresh();
 		this.app.workspace.requestSaveLayout();
@@ -231,18 +272,11 @@ export class PlannerView extends ItemView {
 		top.createDiv({ cls: "reps-title", text: this.title(days) });
 
 		const right = top.createDiv("reps-head-side reps-head-right");
-		iconButton(right, "chevron-left", "Previous", () => {
-			this.anchor = stepAnchor(this.mode, this.anchor, -1);
-			this.refresh();
-		});
-		right.createEl("button", { cls: "reps-today-btn", text: "Today" }).addEventListener("click", () => {
-			this.anchor = todayISO();
-			this.refresh();
-		});
-		iconButton(right, "chevron-right", "Next", () => {
-			this.anchor = stepAnchor(this.mode, this.anchor, 1);
-			this.refresh();
-		});
+		iconButton(right, "chevron-left", "Previous", () => this.stepView(-1));
+		right
+			.createEl("button", { cls: "reps-today-btn", text: "Today" })
+			.addEventListener("click", () => this.goTo(todayISO()));
+		iconButton(right, "chevron-right", "Next", () => this.stepView(1));
 
 		const bar = head.createDiv("reps-head-bar");
 		const seg = bar.createDiv("reps-seg");
@@ -635,16 +669,13 @@ export class PlannerView extends ItemView {
 		for (let i = 0; i < cells.length; i += 7) {
 			const week = cells.slice(i, i + 7);
 			const row = parent.createDiv("reps-mini-row");
-			row.toggleClass("is-current", week.includes(weekDays[0]));
 			for (const day of week) {
 				const button = row.createSpan({ cls: "reps-mini-day", text: String(fromISODate(day).getDate()) });
+				button.toggleClass("is-shown", weekDays.includes(day));
 				button.toggleClass("is-other", !sameMonth(day, this.anchor));
 				button.toggleClass("is-today", day === today);
 				button.toggleClass("has-tasks", busy.has(day));
-				button.addEventListener("click", () => {
-					this.anchor = day;
-					this.refresh();
-				});
+				button.addEventListener("click", () => this.goTo(day));
 			}
 		}
 	}

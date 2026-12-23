@@ -81,14 +81,29 @@ export function monthGrid(anchor: string, weekStart: WeekStart): string[] {
 	return days;
 }
 
-export function daysInView(mode: ViewMode, anchor: string, weekStart: WeekStart): string[] {
+/** What a view shows: the day it's opened on and, for a week moved off its usual start, its first day. */
+export interface Place {
+	anchor: string;
+	weekFrom?: string;
+}
+
+/** Moves a view by single days. The anchor stays the same day while that day is still in view. */
+export function shiftDays(mode: ViewMode, place: Place, weekStart: WeekStart, by: number): Place {
+	if (mode !== "week") return { anchor: addDays(place.anchor, by) };
+	const from = addDays(daysInView(mode, place, weekStart)[0], by);
+	const to = addDays(from, 6);
+	const anchor = place.anchor < from ? from : place.anchor > to ? to : place.anchor;
+	return { anchor, weekFrom: from === startOfWeek(from, weekStart) ? undefined : from };
+}
+
+export function daysInView(mode: ViewMode, { anchor, weekFrom }: Place, weekStart: WeekStart): string[] {
 	switch (mode) {
 		case "day":
 			return [anchor];
 		case "3day":
 			return run(anchor, 3);
 		case "week":
-			return run(startOfWeek(anchor, weekStart), 7);
+			return run(weekFrom ?? startOfWeek(anchor, weekStart), 7);
 		case "month":
 			return monthGrid(anchor, weekStart);
 	}

@@ -501,6 +501,7 @@
 /* ------------------------------------------------------------ time grid */
 
 .reps-timeline {
+	overflow-x: hidden;
 	--reps-hour: 48px;
 	--reps-gutter: 44px;
 	--reps-head-h: 56px;
@@ -509,6 +510,27 @@
 .reps-tl {
 	display: grid;
 	position: relative;
+}
+
+/* After a swipe the days slide in from the side they come from. */
+@media (prefers-reduced-motion: no-preference) {
+	.reps-tl.is-next {
+		--reps-slide-from: 100%;
+	}
+
+	.reps-tl.is-previous {
+		--reps-slide-from: -100%;
+	}
+
+	:is(.reps-tl.is-next, .reps-tl.is-previous) > :is(.reps-tl-day, .reps-tl-allday, .reps-tl-col) {
+		animation: reps-slide 180ms ease-out;
+	}
+}
+
+@keyframes reps-slide {
+	from {
+		transform: translateX(var(--reps-slide-from));
+	}
 }
 
 .reps-days-1 { grid-template-columns: var(--reps-gutter) minmax(0, 1fr); }
@@ -905,10 +927,6 @@
 	text-align: center;
 }
 
-.reps-mini-row.is-current {
-	background-color: var(--background-modifier-hover);
-}
-
 .reps-mini-names {
 	font-size: 10.5px;
 	color: var(--text-faint);
@@ -925,6 +943,24 @@
 
 .reps-mini-day:hover {
 	color: var(--reps-accent);
+}
+
+/* The shown week can start on any day, so it may run over two rows. */
+.reps-mini-day.is-shown {
+	border-radius: 0;
+	background-color: var(--background-modifier-hover);
+}
+
+.reps-mini-day.is-shown:first-child,
+.reps-mini-day:not(.is-shown) + .is-shown {
+	border-top-left-radius: 999px;
+	border-bottom-left-radius: 999px;
+}
+
+.reps-mini-day.is-shown:last-child,
+.reps-mini-day.is-shown:has(+ :not(.is-shown)) {
+	border-top-right-radius: 999px;
+	border-bottom-right-radius: 999px;
 }
 
 .reps-mini-day.is-other {

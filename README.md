@@ -118,6 +118,7 @@ While you type, the date chip shows the day and time it found, so you can check 
 - **Day, 3 days and Week** are an hour grid. A task with a time is a block as long as the task. Tasks without a time sit in the **All day** row on top. A line marks the current time.
 - **Week** can also be a **grid**: a mini month and one box per day, like a paper week planner. Switch with the button left of the title.
 - **Month** shows each day's tasks as bars, or as colored dots on a phone.
+- On a trackpad, swipe sideways with two fingers over the calendar to move **Day, 3 days and Week** by one day per swipe. With a mouse, hold Shift and turn the wheel. The arrows still move a whole view, and **Today** puts the week back on its usual first day.
 - A task sits on its scheduled date, or on its due date if it has no scheduled date.
 - Drag over empty hours to pick a time from start to end, then write the task for it. A click picks one slot of the default length. In **Week** and **3 days**, drag sideways as well to put the task at the same time on every day you cross.
 - To pick whole days, drag through them in **Month** or in the week **grid**. In the hour view, drag along the day names or the All day row. For days that aren't next to each other, hold Ctrl (Cmd on a Mac) and click them; the task box opens when you let go. Keep holding it while you click the arrows to add days from other weeks or months. Then write a task and it's added once on each day. A time you type, like `gym at 18h`, goes on every day.

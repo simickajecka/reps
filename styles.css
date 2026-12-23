@@ -254,7 +254,8 @@
 
 .reps-head-top {
 	display: grid;
-	grid-template-columns: 1fr auto 1fr;
+	/* The title is centered, but gives way to the buttons when space is short. */
+	grid-template-columns: 1fr auto minmax(max-content, 1fr);
 	align-items: center;
 	gap: var(--size-4-2);
 }
@@ -276,6 +277,10 @@
 	letter-spacing: -0.02em;
 	text-align: center;
 	white-space: nowrap;
+}
+
+.reps-title-short {
+	display: none;
 }
 
 .reps-planner .reps-today-btn {
@@ -1144,6 +1149,14 @@
 
 	.reps-title {
 		font-size: 1.25em;
+	}
+
+	.reps-title-long {
+		display: none;
+	}
+
+	.reps-title-short {
+		display: inline;
 	}
 
 	.reps-planner .reps-seg button {

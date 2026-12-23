@@ -292,7 +292,9 @@ export class PlannerView extends ItemView {
 			});
 		}
 
-		top.createDiv({ cls: "reps-title", text: this.title(days) });
+		const title = top.createDiv("reps-title");
+		title.createSpan({ cls: "reps-title-long", text: this.title(days, "long") });
+		title.createSpan({ cls: "reps-title-short", text: this.title(days, "short") });
 
 		const right = top.createDiv("reps-head-side reps-head-right");
 		iconButton(right, "chevron-left", "Previous", () => this.stepView(-1));
@@ -350,16 +352,23 @@ export class PlannerView extends ItemView {
 		});
 	}
 
-	private title(days: string[]): string {
+	/** The short form is for narrow panes. One month on its own always fits in full. */
+	private title(days: string[], length: "long" | "short"): string {
 		if (this.mode === "day") {
-			return fromISODate(days[0]).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
+			return fromISODate(days[0]).toLocaleDateString(undefined, {
+				weekday: length,
+				day: "numeric",
+				month: length,
+				year: "numeric",
+			});
 		}
 		const focus = this.mode === "month" ? [this.anchor] : [days[0], days[days.length - 1]];
 		const first = fromISODate(focus[0]);
 		const last = fromISODate(focus[focus.length - 1]);
-		const month = (d: Date) => d.toLocaleDateString(undefined, { month: "long" });
-		const label = first.getMonth() === last.getMonth() ? month(first) : `${month(first)} – ${month(last)}`;
-		return last.getFullYear() === new Date().getFullYear() ? label : `${label} ${last.getFullYear()}`;
+		const monthYear = (d: Date, month = length) => d.toLocaleDateString(undefined, { month, year: "numeric" });
+		if (first.getMonth() === last.getMonth()) return monthYear(last, "long");
+		const sameYear = first.getFullYear() === last.getFullYear();
+		return `${sameYear ? first.toLocaleDateString(undefined, { month: length }) : monthYear(first)} – ${monthYear(last)}`;
 	}
 
 	// ---------------------------------------------------------------- habits

@@ -1331,59 +1331,89 @@
 }
 
 /*
- * The month chooser, open while a year is held: a picker wheel on its side, behind
- * clear glass with straight sides that's a little taller in the middle.
+ * The month chooser, open while a year is held: a picker wheel on its side, under
+ * a straight bar of clear glass that swells around the chosen month. month-dial.ts
+ * draws the shape.
  */
 .reps-dial {
 	position: absolute;
 	left: 50%;
 	z-index: 8;
-	box-sizing: border-box;
 	width: min(400px, 100% - 24px);
-	height: 116px;
-	border-radius: 50% / 16%;
-	background-color: color-mix(in srgb, var(--reps-card) 38%, transparent);
-	-webkit-backdrop-filter: blur(5px) saturate(1.8);
-	backdrop-filter: blur(5px) saturate(1.8);
-	/* Light caught along the rim, then a hairline and the shadow below. */
-	box-shadow:
-		inset 0 1.5px 1px rgba(255, 255, 255, 0.95),
-		inset 0 -1.5px 1px rgba(255, 255, 255, 0.6),
-		inset 0 0 18px rgba(255, 255, 255, 0.55),
-		0 0 0 0.75px rgba(0, 0, 0, 0.1),
-		0 14px 40px rgba(0, 0, 0, 0.18);
+	height: 126px;
 	transform: translate(-50%, -50%);
-	transition: opacity 160ms ease;
 	pointer-events: none;
 	-webkit-user-select: none;
 	user-select: none;
 }
 
-.theme-dark .reps-dial {
-	box-shadow:
-		inset 0 1px 1px rgba(255, 255, 255, 0.3),
-		inset 0 0 18px rgba(255, 255, 255, 0.07),
-		0 0 0 0.75px rgba(255, 255, 255, 0.12),
-		0 14px 40px rgba(0, 0, 0, 0.5);
+.reps-dial > * {
+	position: absolute;
+	inset: 0;
+	transition: opacity 160ms ease;
 }
 
-/* The gray field that marks the choice on iPhone pickers. */
-.reps-dial-pick {
+.reps-dial.is-leaving > * {
+	opacity: 0.3;
+}
+
+/* Shaded towards both ends, where the wheel turns away, with light falling from above. */
+.reps-dial-glass {
+	background:
+		linear-gradient(90deg, rgba(0, 0, 0, 0.055), transparent 32% 68%, rgba(0, 0, 0, 0.055)),
+		linear-gradient(rgba(255, 255, 255, 0.6), transparent 50%, rgba(255, 255, 255, 0.25)),
+		color-mix(in srgb, var(--reps-card) 26%, transparent);
+	-webkit-backdrop-filter: blur(5px) saturate(1.8);
+	backdrop-filter: blur(5px) saturate(1.8);
+}
+
+.reps-dial svg {
 	position: absolute;
-	top: 50%;
-	left: 50%;
-	width: 96px;
-	height: 72px;
-	border-radius: 18px;
-	background-color: color-mix(in srgb, var(--text-normal) 8%, transparent);
-	transform: translate(-50%, -50%);
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	overflow: visible;
+	fill: none;
+}
+
+.reps-dial-light {
+	stroke: rgba(255, 255, 255, 0.95);
+	stroke-width: 4px;
+	filter: blur(0.6px);
+}
+
+.reps-dial-edge {
+	stroke: rgba(0, 0, 0, 0.16);
+	stroke-width: 1.5px;
+}
+
+.reps-dial .reps-dial-cast {
+	fill: rgba(0, 0, 0, 0.2);
+	filter: blur(16px);
+	transform: translateY(12px);
+}
+
+.theme-dark .reps-dial-glass {
+	background:
+		linear-gradient(90deg, rgba(0, 0, 0, 0.35), transparent 40% 60%, rgba(0, 0, 0, 0.35)),
+		linear-gradient(rgba(255, 255, 255, 0.1), transparent 55%),
+		color-mix(in srgb, var(--reps-card) 40%, transparent);
+}
+
+.theme-dark .reps-dial-light {
+	stroke: rgba(255, 255, 255, 0.28);
+}
+
+.theme-dark .reps-dial-edge {
+	stroke: rgba(255, 255, 255, 0.16);
+}
+
+.theme-dark .reps-dial .reps-dial-cast {
+	fill: rgba(0, 0, 0, 0.6);
 }
 
 .reps-dial-window {
-	position: absolute;
-	inset: 0;
 	overflow: hidden;
-	perspective: 700px;
 	-webkit-mask-image: linear-gradient(90deg, transparent 2%, #000 30%, #000 70%, transparent 98%);
 	mask-image: linear-gradient(90deg, transparent 2%, #000 30%, #000 70%, transparent 98%);
 }
@@ -1412,10 +1442,6 @@
 	color: var(--reps-accent);
 }
 
-.reps-dial.is-leaving {
-	opacity: 0.3;
-}
-
 @media (prefers-reduced-motion: no-preference) {
 	.reps-years-year > span {
 		transition:
@@ -1424,14 +1450,23 @@
 	}
 
 	.reps-dial {
-		animation: reps-dial-open 340ms cubic-bezier(0.34, 1.45, 0.64, 1);
+		animation: reps-dial-open 220ms cubic-bezier(0.2, 0.9, 0.3, 1);
+	}
+
+	.reps-dial > * {
+		animation: reps-dial-appear 140ms ease;
 	}
 }
 
 @keyframes reps-dial-open {
 	from {
+		transform: translate(-50%, -50%) scaleX(0.7);
+	}
+}
+
+@keyframes reps-dial-appear {
+	from {
 		opacity: 0;
-		transform: translate(-50%, -50%) scale(0.8);
 	}
 }
 

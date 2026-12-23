@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dialSteps, leavesDial, rubberBand } from "../src/view/month-dial";
+import { dialSteps, glassHalf, leavesDial, prominence, rubberBand, wheelX } from "../src/view/month-dial";
 
 /** Drags through the given distances and lists the steps along the way. */
 function drag(distances: number[]): number[] {
@@ -24,6 +24,21 @@ describe("month dial", () => {
 	it("is left by sliding far up or down", () => {
 		expect(leavesDial(60)).toBe(false);
 		expect(leavesDial(-140)).toBe(true);
+	});
+
+	it("is straight at the ends and swells around the chosen month", () => {
+		const settled = [{ at: 0, by: 1 }];
+		expect(glassHalf(-120, settled)).toBe(glassHalf(180, settled));
+		expect(glassHalf(0, settled)).toBeGreaterThan(glassHalf(120, settled) + 20);
+		expect(glassHalf(0, [])).toBe(glassHalf(120, settled));
+	});
+
+	it("is flatter while the wheel is between two months, and the swelling moves with them", () => {
+		const at = (position: number) =>
+			[4, 5, 6].map((month) => ({ at: wheelX(month - position), by: prominence(month - position) }));
+		expect(glassHalf(0, at(5.5))).toBeLessThan(glassHalf(0, at(5)));
+		// Dragged a little to the left: the month and its swelling are left of the middle.
+		expect(glassHalf(-40, at(5.2))).toBeGreaterThan(glassHalf(40, at(5.2)));
 	});
 
 	it("gives a little past the ends, never a whole month", () => {

@@ -269,7 +269,7 @@ export class PlannerView extends ItemView {
 	/**
 	 * Two fingers on a trackpad: sideways moves the days by one. Up or down turns
 	 * to the next month or year, or to the next 7 days in the week with the mini
-	 * month. Five years move by one.
+	 * month.
 	 */
 	private onWheel(event: WheelEvent): void {
 		const body = (event.target as HTMLElement).closest(".reps-body");
@@ -277,8 +277,9 @@ export class PlannerView extends ItemView {
 		if (!body || (event.ctrlKey && !this.stopWaiting)) return;
 		const { deltaX, deltaY, timeStamp } = event;
 		const overview = this.isOverview();
-		// The other views scroll through the hours.
-		const turns = overview || (this.mode === "week" && this.weekLayout === "grid");
+		// The other views scroll through the hours, and five years stay where they are.
+		const turns =
+			this.mode === "month" || this.mode === "year" || (this.mode === "week" && this.weekLayout === "grid");
 		// A page too tall for the pane scrolls to its edge first.
 		const scrolls = turns && !this.pageSwipe.hasStepped(timeStamp) && canScroll(body, deltaY);
 
@@ -296,10 +297,9 @@ export class PlannerView extends ItemView {
 		if (this.selecting || this.contentEl.querySelector(".is-moving, .is-dragging")) return;
 
 		if (page) {
-			if (this.mode === "5year") this.goTo(stepAnchor("year", this.anchor, page));
-			else this.stepView(page);
+			this.stepView(page);
 			this.contentEl
-				.querySelector(".reps-month-grid, .reps-year-grid, .reps-years-grid, .reps-gw")
+				.querySelector(".reps-month-grid, .reps-year-grid, .reps-gw")
 				?.addClass(page > 0 ? "is-next" : "is-previous");
 		} else if (day) {
 			const place = shiftDays(this.mode, this.place(), this.plugin.settings.weekStart, day);
@@ -310,13 +310,14 @@ export class PlannerView extends ItemView {
 		}
 	}
 
+	/** Five years are always this one and the next four. */
 	private place(): Place {
-		return { anchor: this.anchor, weekFrom: this.weekFrom };
+		return { anchor: this.mode === "5year" ? todayISO() : this.anchor, weekFrom: this.weekFrom };
 	}
 
 	/** Moves a whole view back or forward. A swiped week keeps its first day of the week. */
 	private stepView(direction: 1 | -1): void {
-		this.forgetYearTap();
+		if (this.mode === "5year") return;
 		this.anchor = stepAnchor(this.mode, this.anchor, direction);
 		if (this.weekFrom) this.weekFrom = addDays(this.weekFrom, 7 * direction);
 		this.refresh();
@@ -324,7 +325,6 @@ export class PlannerView extends ItemView {
 
 	/** Shows the view around a day, with the week back on its usual start. */
 	private goTo(day: string): void {
-		this.forgetYearTap();
 		this.anchor = day;
 		this.weekFrom = undefined;
 		this.refresh();
@@ -964,7 +964,7 @@ export class PlannerView extends ItemView {
 		this.makeDaySelect(grid, body);
 	}
 
-	/** Five years with their goals. Click one to open it, twice to write goals, or hold it to choose a month. */
+	/** This year and the next four with their goals. Click one to open it, twice to write goals, or hold it to choose a month. */
 	private renderFiveYears(root: HTMLElement, days: string[], today: string): void {
 		const body = root.createDiv("reps-body reps-years");
 		const grid = body.createDiv("reps-years-grid");

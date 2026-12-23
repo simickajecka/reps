@@ -361,6 +361,13 @@
 	justify-content: flex-end;
 }
 
+/* Five years don't move. The row keeps its height, so the Year button stays put for a double-click. */
+.reps-planner[data-mode="5year"] .reps-head-right {
+	visibility: hidden;
+	width: 0;
+	overflow: hidden;
+}
+
 .reps-title {
 	font-size: 1.5em;
 	font-weight: 700;
@@ -728,17 +735,16 @@
 		animation: reps-slide 180ms ease-out;
 	}
 
-	:is(.reps-month-grid, .reps-year-grid, .reps-years-grid, .reps-gw).is-next {
+	:is(.reps-month-grid, .reps-year-grid, .reps-gw).is-next {
 		--reps-slide-from: 48px;
 	}
 
-	:is(.reps-month-grid, .reps-year-grid, .reps-years-grid, .reps-gw).is-previous {
+	:is(.reps-month-grid, .reps-year-grid, .reps-gw).is-previous {
 		--reps-slide-from: -48px;
 	}
 
 	:is(.reps-month-grid.is-next, .reps-month-grid.is-previous) > .reps-cell,
 	:is(.reps-year-grid.is-next, .reps-year-grid.is-previous) > .reps-year-month,
-	:is(.reps-years-grid.is-next, .reps-years-grid.is-previous) > .reps-years-year,
 	:is(.reps-gw.is-next, .reps-gw.is-previous) > .reps-gw-cell[data-day] > * {
 		animation: reps-slide-page 200ms ease-out;
 	}

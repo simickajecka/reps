@@ -118,8 +118,8 @@ export function daysInView(mode: ViewMode, { anchor, weekFrom }: Place, weekStar
 	}
 }
 
-/** The anchor one step back (-1) or forward (+1) in the given view. */
-export function stepAnchor(mode: ViewMode, anchor: string, direction: 1 | -1): string {
+/** The anchor one step back (-1) or forward (+1) in the given view. Five years stay where they are. */
+export function stepAnchor(mode: Exclude<ViewMode, "5year">, anchor: string, direction: 1 | -1): string {
 	switch (mode) {
 		case "day":
 			return addDays(anchor, direction);
@@ -133,7 +133,5 @@ export function stepAnchor(mode: ViewMode, anchor: string, direction: 1 | -1): s
 		}
 		case "year":
 			return startOfYear(anchor, direction);
-		case "5year":
-			return startOfYear(anchor, 5 * direction);
 	}
 }

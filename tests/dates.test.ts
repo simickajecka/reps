@@ -49,7 +49,6 @@ describe("dates", () => {
 		expect(stepAnchor("month", "2026-01-31", -1)).toBe("2025-12-01");
 		expect(stepAnchor("year", "2026-12-15", 1)).toBe("2027-01-01");
 		expect(stepAnchor("year", "2028-02-29", -1)).toBe("2027-01-01");
-		expect(stepAnchor("5year", "2026-12-15", 1)).toBe("2031-01-01");
 	});
 });
 

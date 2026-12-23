@@ -40,6 +40,30 @@ export function sameMonth(a: string, b: string): boolean {
 	return a.slice(0, 7) === b.slice(0, 7);
 }
 
+/** Every day from one date to the other, both included, in calendar order. */
+export function dateSpan(a: string, b: string): string[] {
+	const [first, last] = a <= b ? [a, b] : [b, a];
+	const days: string[] = [];
+	for (let day = first; day <= last; day = addDays(day, 1)) days.push(day);
+	return days;
+}
+
+export function dayLabel(iso: string): string {
+	const today = todayISO();
+	if (iso === today) return "Today";
+	if (iso === addDays(today, 1)) return "Tomorrow";
+	return fromISODate(iso).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
+}
+
+/** "24 Dec – 27 Dec (4 days)" for days in a row, otherwise "3 days". Expects sorted days. */
+export function daysLabel(days: string[]): string {
+	if (days.length === 1) return dayLabel(days[0]);
+	const last = days[days.length - 1];
+	if (dateSpan(days[0], last).length !== days.length) return `${days.length} days`;
+	const short = (iso: string) => fromISODate(iso).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+	return `${short(days[0])} – ${short(last)} (${days.length} days)`;
+}
+
 function run(start: string, count: number): string[] {
 	return Array.from({ length: count }, (_, i) => addDays(start, i));
 }

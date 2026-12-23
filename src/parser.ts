@@ -17,12 +17,16 @@ export interface ParsedTask {
 	startTime?: string;
 	/** HH:mm, 24-hour; only with startTime */
 	endTime?: string;
+	/** The text gave a time but no day ("at 10"), so the day is the next such time. */
+	dayGuessed?: boolean;
 	tags: string[];
 }
 
 /** What a task gets when its text doesn't say, e.g. the day and slot clicked in the planner. */
 export interface TaskDefaults {
 	date?: string;
+	/** Several selected days: the task is added once on each. */
+	dates?: string[];
 	startTime?: string;
 	endTime?: string;
 }
@@ -106,7 +110,16 @@ export function parseTask(input: string, now: Date = new Date()): ParsedTask {
 	const description = text.replace(/\s+/g, " ").trim();
 	const tags = Array.from(description.matchAll(TAG_RE), (m) => m[2]);
 
-	return { description, priority, scheduled, due, startTime: date?.startTime, endTime: date?.endTime, tags };
+	return {
+		description,
+		priority,
+		scheduled,
+		due,
+		startTime: date?.startTime,
+		endTime: date?.endTime,
+		dayGuessed: date?.dayGuessed,
+		tags,
+	};
 }
 
 export function formatTask(task: ParsedTask, options: FormatOptions = {}): string {
@@ -131,6 +144,7 @@ interface FoundDate {
 	value: string;
 	startTime?: string;
 	endTime?: string;
+	dayGuessed?: boolean;
 }
 
 function findDate(text: string, now: Date): FoundDate | undefined {
@@ -148,7 +162,7 @@ function findDate(text: string, now: Date): FoundDate | undefined {
 		if (hourWord) {
 			const hour = Number(hourWord[1]);
 			if (hour > 23) continue;
-			return { index: start, text: result.text, value: toISODate(now), startTime: `${pad(hour)}:00` };
+			return { index: start, text: result.text, value: toISODate(now), startTime: `${pad(hour)}:00`, dayGuessed: true };
 		}
 
 		const dayKnown = result.start.isCertain("day") || result.start.isCertain("weekday");
@@ -185,7 +199,14 @@ function findDate(text: string, now: Date): FoundDate | undefined {
 		}
 		if (startTime && endTime && endTime <= startTime) endTime = undefined;
 
-		return { index: start, text: matched, value: toISODate(result.start.date()), startTime, endTime };
+		return {
+			index: start,
+			text: matched,
+			value: toISODate(result.start.date()),
+			startTime,
+			endTime,
+			dayGuessed: dayKnown ? undefined : true,
+		};
 	}
 	return undefined;
 }
@@ -213,12 +234,28 @@ function hasTag(description: string, tag: string): boolean {
 
 /** Fills in the date (and slot time) from `defaults` when the text gave no date. */
 export function applyDefaults(task: ParsedTask, defaults: TaskDefaults = {}): ParsedTask {
-	if (task.scheduled || task.due || !defaults.date) return task;
+	const day = task.scheduled ?? task.due;
+	if (!defaults.date || (day && !task.dayGuessed)) return task;
+	// "at 10" on today's date after 10:00 was read as tomorrow; keep that.
+	if (day && day > defaults.date) return task;
+	return onDay(task, defaults.date, defaults);
+}
+
+/** The tasks to add: one for each selected day, unless the text names its own day. */
+export function tasksToAdd(task: ParsedTask, defaults: TaskDefaults = {}): ParsedTask[] {
+	const namesDay = Boolean(task.scheduled ?? task.due) && !task.dayGuessed;
+	if (namesDay || !defaults.dates?.length) return [applyDefaults(task, defaults)];
+	return defaults.dates.map((date) => onDay(task, date, defaults));
+}
+
+function onDay(task: ParsedTask, date: string, slot: TaskDefaults): ParsedTask {
 	return {
 		...task,
-		scheduled: defaults.date,
-		startTime: task.startTime ?? defaults.startTime,
-		endTime: task.startTime ? task.endTime : defaults.endTime,
+		scheduled: task.due ? undefined : date,
+		due: task.due ? date : undefined,
+		startTime: task.startTime ?? slot.startTime,
+		endTime: task.startTime ? task.endTime : slot.endTime,
+		dayGuessed: undefined,
 	};
 }
 

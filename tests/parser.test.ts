@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyDefaults, formatTask, parseTask, setPriorityToken } from "../src/parser";
+import { applyDefaults, formatTask, parseTask, setPriorityToken, tasksToAdd } from "../src/parser";
 
 // Tuesday 15 December 2026, 09:00 local time.
 const NOW = new Date(2026, 11, 15, 9, 0);
@@ -173,6 +173,52 @@ describe("applyDefaults", () => {
 			scheduled: "2026-12-16",
 		});
 		expect(applyDefaults(parse("study tomorrow"), { date: "2026-12-18", startTime: "10:00" }).startTime).toBeUndefined();
+	});
+
+	it.each(["gym at 18:00", "gym 18h"])("keeps the picked day when %j only gives a time", (text) => {
+		expect(applyDefaults(parse(text), { date: "2026-12-18", startTime: "10:00", endTime: "11:00" })).toMatchObject({
+			description: "gym",
+			scheduled: "2026-12-18",
+			startTime: "18:00",
+			endTime: undefined,
+		});
+	});
+
+	it("still moves a time that has passed today to tomorrow", () => {
+		expect(applyDefaults(parse("gym at 8:00"), { date: "2026-12-15" })).toMatchObject({
+			scheduled: "2026-12-16",
+			startTime: "08:00",
+		});
+	});
+});
+
+describe("tasksToAdd", () => {
+	const dates = ["2026-12-15", "2026-12-18", "2026-12-21"];
+	const lines = (text: string) => tasksToAdd(parse(text), { dates }).map((task) => formatTask(task));
+
+	it("adds the task once on each selected day", () => {
+		expect(lines("gym #health !low")).toEqual([
+			"- [ ] gym #health 🔽 ⏳ 2026-12-15",
+			"- [ ] gym #health 🔽 ⏳ 2026-12-18",
+			"- [ ] gym #health 🔽 ⏳ 2026-12-21",
+		]);
+	});
+
+	it("uses a typed time on every day, even one that has passed today", () => {
+		expect(lines("gym at 8:00")).toEqual([
+			"- [ ] 08:00 gym ⏳ 2026-12-15",
+			"- [ ] 08:00 gym ⏳ 2026-12-18",
+			"- [ ] 08:00 gym ⏳ 2026-12-21",
+		]);
+	});
+
+	it("adds one task when the text names its own day", () => {
+		expect(lines("gym tomorrow")).toEqual(["- [ ] gym ⏳ 2026-12-16"]);
+	});
+
+	it("adds one task when no days are selected", () => {
+		expect(tasksToAdd(parse("gym"), { date: "2026-12-18" })).toHaveLength(1);
+		expect(tasksToAdd(parse("gym"))[0].scheduled).toBeUndefined();
 	});
 });
 

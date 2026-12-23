@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addDays, daysInView, monthGrid, startOfWeek, stepAnchor } from "../src/dates";
+import { addDays, dateSpan, daysInView, daysLabel, monthGrid, startOfWeek, stepAnchor } from "../src/dates";
 
 describe("dates", () => {
 	it("adds days across month and year ends", () => {
@@ -37,5 +37,21 @@ describe("dates", () => {
 		expect(stepAnchor("week", "2026-12-15", 1)).toBe("2026-12-22");
 		expect(stepAnchor("month", "2026-12-15", 1)).toBe("2027-01-01");
 		expect(stepAnchor("month", "2026-01-31", -1)).toBe("2025-12-01");
+	});
+});
+
+describe("dateSpan", () => {
+	it("lists the days between two dates in order, whichever comes first", () => {
+		const days = ["2026-12-30", "2026-12-31", "2027-01-01"];
+		expect(dateSpan("2026-12-30", "2027-01-01")).toEqual(days);
+		expect(dateSpan("2027-01-01", "2026-12-30")).toEqual(days);
+		expect(dateSpan("2026-12-30", "2026-12-30")).toEqual(["2026-12-30"]);
+	});
+});
+
+describe("daysLabel", () => {
+	it("shows a range for days in a row and a count otherwise", () => {
+		expect(daysLabel(["2030-01-05", "2030-01-06", "2030-01-07"])).toMatch(/5.* – .*7.*\(3 days\)/);
+		expect(daysLabel(["2030-01-05", "2030-01-07"])).toBe("2 days");
 	});
 });

@@ -1,6 +1,6 @@
 import { App, Menu, Modal, setIcon } from "obsidian";
-import { addDays, fromISODate, todayISO } from "./dates";
-import { type Priority, type TaskDefaults, applyDefaults, parseTask, setPriorityToken } from "./parser";
+import { addDays, daysLabel, todayISO } from "./dates";
+import { type Priority, type TaskDefaults, parseTask, setPriorityToken, tasksToAdd } from "./parser";
 
 export class QuickAddModal extends Modal {
 	private inputEl!: HTMLInputElement;
@@ -8,6 +8,7 @@ export class QuickAddModal extends Modal {
 	private flagEl!: HTMLButtonElement;
 	private tagEl!: HTMLButtonElement;
 	private errorEl!: HTMLElement;
+	private added = false;
 
 	constructor(
 		app: App,
@@ -15,6 +16,7 @@ export class QuickAddModal extends Modal {
 		private defaults: TaskDefaults,
 		private readonly inboxName: string,
 		private readonly onSubmit: (text: string, defaults: TaskDefaults) => Promise<void>,
+		private readonly onClosed?: (added: boolean) => void,
 	) {
 		super(app);
 	}
@@ -77,17 +79,20 @@ export class QuickAddModal extends Modal {
 
 	onClose(): void {
 		this.contentEl.empty();
+		this.onClosed?.(this.added);
 	}
 
 	private update(): void {
-		const task = applyDefaults(parseTask(this.inputEl.value), this.defaults);
+		const tasks = tasksToAdd(parseTask(this.inputEl.value), this.defaults);
+		const task = tasks[0];
 
 		this.dateEl.empty();
 		setIcon(this.dateEl.createSpan({ cls: "reps-qa-date-icon" }), "calendar");
 		const day = task.scheduled ?? task.due;
 		let label = "Date";
 		if (day) {
-			label = `${task.due && !task.scheduled ? "Due " : ""}${dayLabel(day)}`;
+			const days = tasks.map((t) => t.scheduled ?? t.due ?? day);
+			label = `${task.due && !task.scheduled ? "Due " : ""}${daysLabel(days)}`;
 			if (task.startTime) label += `, ${task.startTime}${task.endTime ? `–${task.endTime}` : ""}`;
 		}
 		this.dateEl.createSpan({ text: label });
@@ -103,7 +108,8 @@ export class QuickAddModal extends Modal {
 		const today = todayISO();
 		const menu = new Menu();
 		const pick = (date: string | undefined) => {
-			this.defaults = date ? { date } : {};
+			// Another day keeps the hours picked in the planner.
+			this.defaults = date ? { ...this.defaults, date, dates: undefined } : {};
 			this.update();
 			this.focusEnd();
 		};
@@ -151,13 +157,7 @@ export class QuickAddModal extends Modal {
 			return;
 		}
 		await this.onSubmit(text, this.defaults);
+		this.added = true;
 		this.close();
 	}
-}
-
-function dayLabel(iso: string): string {
-	const today = todayISO();
-	if (iso === today) return "Today";
-	if (iso === addDays(today, 1)) return "Tomorrow";
-	return fromISODate(iso).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
 }

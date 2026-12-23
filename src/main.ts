@@ -6,7 +6,7 @@ import { HabitStore } from "./habits/store";
 import { HABITS_VIEW, HabitsView } from "./habits/view";
 import { appendLine, appendToInbox, inboxFilePath, notePath } from "./inbox";
 import { QuickAddModal } from "./modal";
-import { type TaskDefaults, applyDefaults, formatTask, parseTask, toISODate } from "./parser";
+import { type TaskDefaults, formatTask, parseTask, tasksToAdd, toISODate } from "./parser";
 import { DEFAULT_SETTINGS, RepsSettingTab, type RepsSettings } from "./settings";
 import { TaskStore } from "./tasks/store";
 import { PLANNER_VIEW, PlannerView } from "./view/planner";
@@ -203,28 +203,30 @@ export default class RepsPlugin extends Plugin {
 	}
 
 	/** Opens the quick add box. Tasks whose text has no date get `defaults`. */
-	openQuickAdd(initialText = "", defaults: TaskDefaults = {}): void {
+	openQuickAdd(initialText = "", defaults: TaskDefaults = {}, onClosed?: (added: boolean) => void): void {
 		const inbox = inboxFilePath(this.settings.inboxPath);
 		const name = inbox.slice(inbox.lastIndexOf("/") + 1).replace(/\.md$/i, "");
-		new QuickAddModal(this.app, initialText, defaults, name, (text, chosen) => this.addTask(text, chosen)).open();
+		const submit = (text: string, chosen: TaskDefaults) => this.addTask(text, chosen);
+		new QuickAddModal(this.app, initialText, defaults, name, submit, onClosed).open();
 	}
 
 	async addTask(text: string, defaults: TaskDefaults = {}): Promise<void> {
 		const now = new Date();
-		const task = applyDefaults(parseTask(text, now), defaults);
+		const task = parseTask(text, now);
 		if (!task.description) {
 			new Notice("Nothing to add: the task is empty.");
 			return;
 		}
 
-		const line = formatTask(task, {
+		const options = {
 			taskTag: this.settings.taskTag,
 			created: this.settings.addCreatedDate ? toISODate(now) : undefined,
-		});
+		};
+		const lines = tasksToAdd(task, defaults).map((each) => formatTask(each, options));
 
 		try {
-			const file = await appendToInbox(this.app, this.settings.inboxPath, line);
-			new Notice(`Added to ${file.basename}`);
+			const file = await appendToInbox(this.app, this.settings.inboxPath, lines.join("\n"));
+			new Notice(lines.length > 1 ? `Added ${lines.length} tasks to ${file.basename}` : `Added to ${file.basename}`);
 		} catch (error) {
 			const message = error instanceof Error ? error.message : String(error);
 			new Notice(`Couldn't add the task: ${message}`);

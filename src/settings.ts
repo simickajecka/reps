@@ -107,7 +107,7 @@ export class RepsSettingTab extends PluginSettingTab {
 			.setDesc("What the planner shows when you open it.")
 			.addDropdown((dropdown) =>
 				dropdown
-					.addOptions({ day: "Day", "3day": "3 days", week: "Week", month: "Month" })
+					.addOptions({ day: "Day", "3day": "3 days", week: "Week", month: "Month", year: "Year" })
 					.setValue(this.plugin.settings.defaultView)
 					.onChange(async (value) => {
 						this.plugin.settings.defaultView = value as ViewMode;

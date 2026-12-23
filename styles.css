@@ -531,15 +531,16 @@
 		animation: reps-slide 180ms ease-out;
 	}
 
-	:is(.reps-month-grid, .reps-gw).is-next {
+	:is(.reps-month-grid, .reps-year-grid, .reps-gw).is-next {
 		--reps-slide-from: 48px;
 	}
 
-	:is(.reps-month-grid, .reps-gw).is-previous {
+	:is(.reps-month-grid, .reps-year-grid, .reps-gw).is-previous {
 		--reps-slide-from: -48px;
 	}
 
 	:is(.reps-month-grid.is-next, .reps-month-grid.is-previous) > .reps-cell,
+	:is(.reps-year-grid.is-next, .reps-year-grid.is-previous) > .reps-year-month,
 	:is(.reps-gw.is-next, .reps-gw.is-previous) > .reps-gw-cell[data-day] > * {
 		animation: reps-slide-page 200ms ease-out;
 	}
@@ -1142,6 +1143,122 @@
 	color: var(--text-faint);
 }
 
+/* ----------------------------------------------------------------- year */
+
+.reps-year {
+	container: reps-year / size;
+}
+
+.reps-year-grid {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	grid-auto-rows: minmax(140px, 1fr);
+	box-sizing: border-box;
+	min-height: 100%;
+	overflow: clip;
+	padding: 2px;
+}
+
+/* The shape of the pane decides how twelve months fit it best. */
+@container reps-year (max-aspect-ratio: 4 / 5) {
+	.reps-year-grid {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+	}
+}
+
+@container reps-year (min-aspect-ratio: 2 / 1) {
+	.reps-year-grid {
+		grid-template-columns: repeat(6, minmax(0, 1fr));
+	}
+}
+
+.reps-year-month {
+	container: reps-year-month / size;
+	padding: 6px 4px;
+	border-radius: 10px;
+	cursor: pointer;
+}
+
+.reps-year-month:hover:not(:has(.reps-year-day:hover)) {
+	background-color: var(--reps-accent-faint);
+}
+
+/* Days are squares, as large as the month's share of the pane allows. */
+.reps-year-sheet {
+	--reps-year-day: min(100cqw / 7, (100cqh - 22px) / 7, 34px);
+	display: grid;
+	grid-template-columns: repeat(7, var(--reps-year-day));
+	grid-template-rows: 22px;
+	grid-auto-rows: var(--reps-year-day);
+	justify-content: center;
+	font-size: clamp(9px, var(--reps-year-day) * 0.55, 13px);
+	font-variant-numeric: tabular-nums;
+	-webkit-user-select: none;
+	user-select: none;
+	-webkit-touch-callout: none;
+}
+
+.reps-year-name {
+	grid-column: 1 / -1;
+	padding-left: 0.4em;
+	font-size: var(--font-ui-small);
+	font-weight: 600;
+	line-height: 18px;
+	white-space: nowrap;
+}
+
+.reps-year-month.is-current .reps-year-name {
+	color: var(--reps-accent);
+}
+
+.reps-year-weekday,
+.reps-year-day {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+
+.reps-year-weekday {
+	font-size: 0.9em;
+	color: var(--text-faint);
+}
+
+/* The gap between days is part of them, so that there's no dead spot to click. */
+.reps-year-day {
+	border: 1px solid transparent;
+	border-radius: 30%;
+	background-clip: padding-box;
+}
+
+.reps-year-day:hover {
+	background-color: var(--background-modifier-hover);
+}
+
+.reps-year-day.has-tasks {
+	background-color: color-mix(in srgb, var(--reps-accent) calc(10% + 40% * var(--reps-load)), var(--reps-card));
+	font-weight: 600;
+}
+
+.reps-year-day.has-tasks:hover {
+	border-color: var(--reps-accent);
+}
+
+.reps-year-day.is-today {
+	background-color: var(--reps-accent);
+	color: var(--text-on-accent);
+	font-weight: 700;
+}
+
+.reps-year-day.is-selected {
+	border-color: var(--reps-accent);
+	box-shadow: inset 0 0 0 1px var(--reps-accent);
+}
+
+/* Too small for a finger: a tap opens the month. */
+.is-phone .reps-year-day {
+	pointer-events: none;
+}
+
 /* ------------------------------------------------- narrow panes, phones */
 
 @container reps (max-width: 640px) {
@@ -1221,6 +1338,26 @@
 	.reps-cell-list .reps-bar-text,
 	.reps-more {
 		display: none;
+	}
+}
+
+/* Phones: the views and the tools share one line; a long tag gets cut. */
+@container reps (min-width: 350px) and (max-width: 420px) {
+	.reps-head-bar {
+		flex-wrap: nowrap;
+	}
+
+	.reps-seg {
+		flex-shrink: 0;
+	}
+
+	.reps-planner .reps-seg button {
+		padding: 4px 5px;
+	}
+
+	.reps-tools,
+	.reps-tag-select {
+		min-width: 0;
 	}
 }
 

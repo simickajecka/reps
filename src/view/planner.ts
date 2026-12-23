@@ -2,6 +2,7 @@ import { ItemView, Menu, Notice, Platform, Scope, TFile, WorkspaceLeaf, setIcon,
 import {
 	addDays,
 	dateSpan,
+	dayLabel,
 	daysInView,
 	daysLabel,
 	fromISODate,
@@ -43,9 +44,11 @@ type WeekLayout = "timeline" | "grid";
 /** Pixels per hour in the time grid. Keep in step with --reps-hour in styles.css. */
 const HOUR_HEIGHT = 48;
 /** What stands for a whole day in each view, for picking days. */
-const DAY_CELLS = ".reps-cell, .reps-gw-cell[data-day], .reps-tl-day, .reps-tl-allday";
+const DAY_CELLS = ".reps-cell, .reps-gw-cell[data-day], .reps-tl-day, .reps-tl-allday, .reps-year-day";
 /** Tasks shown per day in Month when there's no height to go by. */
 const MONTH_CELL_LIMIT = 3;
+/** Days with this many tasks or more get the strongest tint in Year. */
+const YEAR_FULL_DAY = 4;
 const MORNING = 8 * 60;
 
 const MODES: { mode: ViewMode; label: string }[] = [
@@ -53,6 +56,7 @@ const MODES: { mode: ViewMode; label: string }[] = [
 	{ mode: "3day", label: "3 days" },
 	{ mode: "week", label: "Week" },
 	{ mode: "month", label: "Month" },
+	{ mode: "year", label: "Year" },
 ];
 
 // Tasks plugin order: no priority sits between medium and low.
@@ -85,7 +89,7 @@ export class PlannerView extends ItemView {
 	private draggedId: string | null = null;
 	private suppressClick = false;
 	private selecting = false;
-	/** Days picked in the month view, waiting for a task. */
+	/** Picked days, waiting for a task. */
 	private selectedDays = new Set<string>();
 	/** Stops waiting for Ctrl/Cmd to be let go; set only while waiting. */
 	private stopWaiting?: () => void;
@@ -181,12 +185,13 @@ export class PlannerView extends ItemView {
 		const layout = this.mode === "week" ? `week-${this.weekLayout}` : this.mode;
 
 		this.renderHeader(root, days);
-		if (this.mode !== "month" && days.includes(today)) {
+		if (!this.isOverview() && days.includes(today)) {
 			if (this.plugin.settings.showHabitsInPlanner) this.renderHabits(root, today);
 			this.renderOverdue(root, tasks, today);
 		}
 
-		if (this.mode === "month") this.renderMonth(root, days, tasks, today);
+		if (this.mode === "year") this.renderYear(root, days, tasks, today);
+		else if (this.mode === "month") this.renderMonth(root, days, tasks, today);
 		else if (layout === "week-grid") this.renderGridWeek(root, days, tasks, today);
 		else this.renderTimeline(root, days, tasks, today);
 		this.showSelection();
@@ -197,8 +202,17 @@ export class PlannerView extends ItemView {
 			body.scrollLeft = scroll.left;
 		} else if (body && root.querySelector(".reps-tl")) {
 			body.scrollTop = this.firstScroll(days, tasks);
+		} else if (body) {
+			// A pane too low for the whole year opens on the current month.
+			const month = root.querySelector(".reps-year-month.is-current");
+			if (month) body.scrollTop = month.getBoundingClientRect().bottom - body.getBoundingClientRect().bottom;
 		}
 		this.lastLayout = layout;
+	}
+
+	/** Month and Year show the calendar alone, without today's habits and overdue tasks. */
+	private isOverview(): boolean {
+		return this.mode === "month" || this.mode === "year";
 	}
 
 	private scheduleRefresh(): void {
@@ -212,16 +226,16 @@ export class PlannerView extends ItemView {
 
 	/**
 	 * Two fingers on a trackpad: sideways moves the days by one. Up or down turns
-	 * to the next month, or to the next 7 days in the week with the mini month.
+	 * to the next month or year, or to the next 7 days in the week with the mini month.
 	 */
 	private onWheel(event: WheelEvent): void {
 		const body = (event.target as HTMLElement).closest(".reps-body");
 		// Ctrl with the wheel zooms, and so does a pinch, unless Ctrl is held to pick days.
 		if (!body || (event.ctrlKey && !this.stopWaiting)) return;
 		const { deltaX, deltaY, timeStamp } = event;
-		const month = this.mode === "month";
+		const overview = this.isOverview();
 		// The other views scroll through the hours.
-		const turns = month || (this.mode === "week" && this.weekLayout === "grid");
+		const turns = overview || (this.mode === "week" && this.weekLayout === "grid");
 		// A page too tall for the pane scrolls to its edge first.
 		const scrolls = turns && !this.pageSwipe.hasStepped(timeStamp) && canScroll(body, deltaY);
 
@@ -231,16 +245,16 @@ export class PlannerView extends ItemView {
 		if (scrolls || this.daySwipe.hasStepped(timeStamp)) this.pageSwipe.skip(timeStamp);
 		else if (turns) page = this.pageSwipe.feed(deltaY, deltaX, timeStamp);
 		if (this.pageSwipe.hasStepped(timeStamp)) this.daySwipe.skip(timeStamp);
-		else if (!month) day = this.daySwipe.feed(deltaX, deltaY, timeStamp);
+		else if (!overview) day = this.daySwipe.feed(deltaX, deltaY, timeStamp);
 
 		const upright = Math.abs(deltaY) > Math.abs(deltaX);
-		if (upright ? turns && !scrolls : !month) event.preventDefault();
+		if (upright ? turns && !scrolls : !overview) event.preventDefault();
 		// Redrawing would drop whatever is being dragged.
 		if (this.selecting || this.contentEl.querySelector(".is-moving, .is-dragging")) return;
 
 		if (page) {
 			this.stepView(page);
-			this.contentEl.querySelector(".reps-month-grid, .reps-gw")?.addClass(page > 0 ? "is-next" : "is-previous");
+			this.contentEl.querySelector(".reps-month-grid, .reps-year-grid, .reps-gw")?.addClass(page > 0 ? "is-next" : "is-previous");
 		} else if (day) {
 			const place = shiftDays(this.mode, this.place(), this.plugin.settings.weekStart, day);
 			this.anchor = place.anchor;
@@ -339,7 +353,7 @@ export class PlannerView extends ItemView {
 				return;
 			}
 			const today = todayISO();
-			this.plugin.openQuickAdd("", { date: days.includes(today) || this.mode === "month" ? today : days[0] });
+			this.plugin.openQuickAdd("", { date: days.includes(today) || this.isOverview() ? today : days[0] });
 		});
 	}
 
@@ -373,6 +387,7 @@ export class PlannerView extends ItemView {
 				year: "numeric",
 			});
 		}
+		if (this.mode === "year") return fromISODate(this.anchor).toLocaleDateString(undefined, { year: "numeric" });
 		const focus = this.mode === "month" ? [this.anchor] : [days[0], days[days.length - 1]];
 		const first = fromISODate(focus[0]);
 		const last = fromISODate(focus[focus.length - 1]);
@@ -781,6 +796,53 @@ export class PlannerView extends ItemView {
 			if (items.length > shown) el.createDiv({ cls: "reps-more", text: `+${items.length - shown}` });
 		}
 	}
+
+	// ------------------------------------------------------------------ year
+
+	/** Twelve small months. The more tasks a day has, the stronger its tint. */
+	private renderYear(root: HTMLElement, days: string[], tasks: TaskRef[], today: string): void {
+		const byDay = groupByDay(tasks);
+		const body = root.createDiv("reps-body reps-year");
+		const grid = body.createDiv("reps-year-grid");
+
+		for (const first of days.filter((day) => day.endsWith("-01"))) {
+			const card = grid.createDiv("reps-year-month");
+			card.toggleClass("is-current", sameMonth(first, today));
+			const sheet = card.createDiv("reps-year-sheet");
+			sheet.createDiv({
+				cls: "reps-year-name",
+				text: fromISODate(first).toLocaleDateString(undefined, { month: "long" }),
+			});
+
+			const cells = monthGrid(first, this.plugin.settings.weekStart);
+			for (const day of cells.slice(0, 7)) sheet.createDiv({ cls: "reps-year-weekday", text: weekdayLetter(day) });
+			for (const day of cells) {
+				if (!sameMonth(day, first)) {
+					sheet.createDiv();
+					continue;
+				}
+				const cell = sheet.createDiv({ cls: "reps-year-day", text: String(fromISODate(day).getDate()) });
+				cell.setAttr("data-day", day);
+				cell.toggleClass("is-today", day === today);
+				const count = byDay.get(day)?.length ?? 0;
+				if (!count) continue;
+				cell.addClass("has-tasks");
+				cell.style.setProperty("--reps-load", String(Math.min(count, YEAR_FULL_DAY) / YEAR_FULL_DAY));
+				cell.setAttr("aria-label", `${dayLabel(day)}: ${count} ${count === 1 ? "task" : "tasks"}`);
+			}
+
+			card.addEventListener("click", (event) => {
+				// Clicking beside picked days only lets go of them.
+				if (this.selectedDays.size) return;
+				const day = cellDay(event.target);
+				this.anchor = day ?? first;
+				this.setMode(day ? "day" : "month");
+			});
+		}
+		this.makeDaySelect(grid, body);
+	}
+
+	// ---------------------------------------------------------- picking days
 
 	/**
 	 * Picks days for one task: drag through them, or hold Ctrl/Cmd to pick

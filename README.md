@@ -47,7 +47,7 @@ Press Enter. Reps adds it to your `Inbox` note with the date and time filled in.
 
 Run **Open planner**. Your task is on tomorrow at 18:00.
 
-- Switch between **Day**, **3 days**, **Week** and **Month** with the buttons on top.
+- Switch between **Day**, **3 days**, **Week**, **Month** and **Year** with the buttons on top.
 - Drag over empty hours, say from 10 to 12, and write what you'll do then. Drag sideways too and it goes on each of those days. On a phone, hold first and then drag.
 - In **Week** and **Month**, drag through days to put the same task on all of them. Or hold Ctrl (Cmd on a Mac), click the days you want and let go.
 - On desktop, drag a task to move it, or drag its bottom edge to make it longer.
@@ -113,15 +113,16 @@ While you type, the date chip shows the day and time it found, so you can check 
 
 ## Planner
 
-**Open planner** shows every dated task in your vault on a calendar, with **Day**, **3 days**, **Week** and **Month** views.
+**Open planner** shows every dated task in your vault on a calendar, with **Day**, **3 days**, **Week**, **Month** and **Year** views.
 
 - **Day, 3 days and Week** are an hour grid. A task with a time is a block as long as the task. Tasks without a time sit in the **All day** row on top. A line marks the current time.
 - **Week** can also be a **grid**: a mini month and one box per day, like a paper week planner. Switch with the button left of the title.
 - **Month** shows each day's tasks as bars, as many as there's room for and a count of the rest, or as colored dots on a phone.
-- On a trackpad, swipe sideways with two fingers over the calendar to move **Day, 3 days and Week** by one day per swipe. With a mouse, hold Shift and turn the wheel. In **Month**, swipe up or down, or turn the wheel, to change the month. In the week **grid** that goes to the next or previous 7 days. The arrows still move a whole view, and **Today** puts the week back on its usual first day.
+- **Year** shows all twelve months at once. Days with tasks are tinted, stronger the more there are. Click a day to open it, or a month's name to open the month. On a phone, tap a month.
+- On a trackpad, swipe sideways with two fingers over the calendar to move **Day, 3 days and Week** by one day per swipe. With a mouse, hold Shift and turn the wheel. In **Month**, swipe up or down, or turn the wheel, to change the month, and in **Year** the year. In the week **grid** that goes to the next or previous 7 days. The arrows still move a whole view, and **Today** puts the week back on its usual first day.
 - A task sits on its scheduled date, or on its due date if it has no scheduled date.
 - Drag over empty hours to pick a time from start to end, then write the task for it. A click picks one slot of the default length. In **Week** and **3 days**, drag sideways as well to put the task at the same time on every day you cross.
-- To pick whole days, drag through them in **Month** or in the week **grid**. In the hour view, drag along the day names or the All day row. For days that aren't next to each other, hold Ctrl (Cmd on a Mac) and click them; the task box opens when you let go. Keep holding it while you click the arrows to add days from other weeks or months. Then write a task and it's added once on each day. A time you type, like `gym at 18h`, goes on every day.
+- To pick whole days, drag through them in **Month**, **Year** or the week **grid**. In the hour view, drag along the day names or the All day row. For days that aren't next to each other, hold Ctrl (Cmd on a Mac) and click them; the task box opens when you let go. Keep holding it while you click the arrows to add days from other weeks or months. Then write a task and it's added once on each day. A time you type, like `gym at 18h`, goes on every day.
 - On a phone, hold for a moment and then drag to pick hours or days. While days are picked, tap to add or remove more.
 - To cancel, press Esc while you drag. To close the task box, click outside it, press Esc or use its ×. Picked days are cleared by clicking beside the days, with Esc, or with the × in the bar at the bottom.
 - On desktop, drag a block to another time or day, or drag its bottom edge to change how long it lasts (15 minute steps). Drag a task into the All day row to remove its time.

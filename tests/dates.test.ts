@@ -23,6 +23,13 @@ describe("dates", () => {
 		expect(week[6]).toBe("2026-12-20");
 	});
 
+	it("lists every day of the year", () => {
+		const year = daysInView("year", { anchor: "2028-05-10" }, 1);
+		expect(year).toHaveLength(366);
+		expect(year[0]).toBe("2028-01-01");
+		expect(year[365]).toBe("2028-12-31");
+	});
+
 	it("builds a month grid of whole weeks", () => {
 		const grid = monthGrid("2026-12-15", 1);
 		expect(grid.length % 7).toBe(0);
@@ -37,6 +44,8 @@ describe("dates", () => {
 		expect(stepAnchor("week", "2026-12-15", 1)).toBe("2026-12-22");
 		expect(stepAnchor("month", "2026-12-15", 1)).toBe("2027-01-01");
 		expect(stepAnchor("month", "2026-01-31", -1)).toBe("2025-12-01");
+		expect(stepAnchor("year", "2026-12-15", 1)).toBe("2027-01-01");
+		expect(stepAnchor("year", "2028-02-29", -1)).toBe("2027-01-01");
 	});
 });
 

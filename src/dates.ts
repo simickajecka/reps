@@ -1,7 +1,7 @@
 // Dates are passed around as local "YYYY-MM-DD" strings, the same form the
 // Tasks plugin writes. They sort and compare correctly as plain strings.
 
-export type ViewMode = "day" | "3day" | "week" | "month";
+export type ViewMode = "day" | "3day" | "week" | "month" | "year";
 /** 0 = Sunday, 1 = Monday, as in Date.getDay(). */
 export type WeekStart = 0 | 1;
 
@@ -106,6 +106,8 @@ export function daysInView(mode: ViewMode, { anchor, weekFrom }: Place, weekStar
 			return run(weekFrom ?? startOfWeek(anchor, weekStart), 7);
 		case "month":
 			return monthGrid(anchor, weekStart);
+		case "year":
+			return dateSpan(`${anchor.slice(0, 4)}-01-01`, `${anchor.slice(0, 4)}-12-31`);
 	}
 }
 
@@ -122,5 +124,7 @@ export function stepAnchor(mode: ViewMode, anchor: string, direction: 1 | -1): s
 			const date = fromISODate(startOfMonth(anchor));
 			return toISODate(new Date(date.getFullYear(), date.getMonth() + direction, 1));
 		}
+		case "year":
+			return toISODate(new Date(fromISODate(anchor).getFullYear() + direction, 0, 1));
 	}
 }

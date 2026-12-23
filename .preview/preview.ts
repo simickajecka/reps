@@ -27,6 +27,13 @@ const lines = [
 	`- [ ] Reward hacking quiz #learn ⏳ ${d(-2)}`,
 	`- [ ] 16:00 - 17:00 Gym: legs ⏳ ${d(4)}`,
 	`- [ ] 12:00 - 13:00 Read MCP spec #learn 🔼 ⏳ ${d(5)}`,
+	`- [ ] Pay rent ⏳ ${d(9)}`,
+	`- [ ] 09:00 - 12:00 Stats exam #study ⏫ 📅 ${d(26)}`,
+	...["Print notes", "Pack a calculator", "Revise ch. 7 #study"].map((text) => `- [ ] ${text} ⏳ ${d(25)}`),
+	...["Outline", "Collect sources"].map((text) => `- [ ] ${text} for the ML project #study ⏳ ${d(40)}`),
+	`- [ ] ML project #study ⏫ 📅 ${d(68)}`,
+	`- [ ] Dentist ⏳ ${d(110)}`,
+	`- [ ] Renew passport ⏳ ${d(171)}`,
 ];
 const toRef = (raw: string, line: number) => ({ id: `Inbox.md:${line}`, path: "Inbox.md", line, raw, task: parseTaskLine(raw)! });
 const refs = lines.map(toRef);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dialSteps, glassHalf, leavesDial, prominence, rubberBand, wheelX } from "../src/view/month-dial";
+import { HORIZON, across, dialSteps, leavesDial, prominence, rubberBand, shrink } from "../src/view/month-dial";
 
 /** Drags through the given distances and lists the steps along the way. */
 function drag(distances: number[]): number[] {
@@ -26,19 +26,21 @@ describe("month dial", () => {
 		expect(leavesDial(-140)).toBe(true);
 	});
 
-	it("is straight at the ends and swells around the chosen month", () => {
-		const settled = [{ at: 0, by: 1 }];
-		expect(glassHalf(-120, settled)).toBe(glassHalf(180, settled));
-		expect(glassHalf(0, settled)).toBeGreaterThan(glassHalf(120, settled) + 20);
-		expect(glassHalf(0, [])).toBe(glassHalf(120, settled));
+	it("is biggest right in front and gets smaller where the wheel turns away", () => {
+		expect(shrink(0)).toBe(1);
+		expect(shrink(0.4)).toBeLessThan(1);
+		expect(shrink(HORIZON)).toBeLessThan(shrink(0.4));
+		expect(shrink(-0.4)).toBe(shrink(0.4));
 	});
 
-	it("is flatter while the wheel is between two months, and the swelling moves with them", () => {
-		const at = (position: number) =>
-			[4, 5, 6].map((month) => ({ at: wheelX(month - position), by: prominence(month - position) }));
-		expect(glassHalf(0, at(5.5))).toBeLessThan(glassHalf(0, at(5)));
-		// Dragged a little to the left: the month and its swelling are left of the middle.
-		expect(glassHalf(-40, at(5.2))).toBeGreaterThan(glassHalf(40, at(5.2)));
+	it("is widest where it turns out of sight", () => {
+		expect(across(0)).toBe(0);
+		expect(across(HORIZON)).toBeGreaterThan(across(HORIZON - 0.05));
+		expect(across(HORIZON)).toBeGreaterThan(across(HORIZON + 0.05));
+	});
+
+	it("makes only the month in the middle stand out", () => {
+		expect([0, 0.5, 1, 2].map(prominence)).toEqual([1, 0.5, 0, 0]);
 	});
 
 	it("gives a little past the ends, never a whole month", () => {

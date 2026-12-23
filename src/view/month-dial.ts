@@ -1,5 +1,6 @@
-// The month chooser that opens while a year is held: a picker wheel lying on its
-// side, which turns with the finger, under glass that swells around the choice.
+// The month chooser that opens while a year is held. It looks like a tire under a
+// pane of glass, seen from above: it turns in place with the finger, and the months
+// on its tread roll by. The part right under the glass is the closest, so the biggest.
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
@@ -8,20 +9,25 @@ const STEP_AT = 0.65;
 /** Sliding this far up or down means none of them. */
 const CANCEL_PX = 110;
 
-/** The wheel: its radius and the distance it's seen from in pixels, and the degrees between two months. */
-const RADIUS = 175;
-const VIEWED_FROM = 700;
-const ANGLE = 28;
-/** How much bigger the month in the middle is. */
-const GROWTH = 0.6;
+/** How far the wheel is seen from, in radii. Closer makes the middle stand out more. */
+const VIEWED_FROM = 1.65;
+/** The angle between two months. */
+const ANGLE = (22 * Math.PI) / 180;
+/** Where the wheel turns out of sight. */
+export const HORIZON = Math.acos(1 / (1 + VIEWED_FROM));
+/** Half the width of the tread, in pixels. */
+const HALF = 58;
+const CORNER = 12;
+/** How much bigger the chosen month is. */
+const GROWTH = 0.4;
 
-/** The glass: half its height where it's straight, how far it swells, and how wide on each side. */
-const HALF = 31;
-const SWELL = 24;
-const REACH = 88;
-const CORNER = 22;
+/** The tread: two grooves around the wheel, at this part of its width, and slanted notches outside them. */
+const GROOVE = 0.7;
+const NOTCHES_PER_MONTH = 4;
+const NOTCH = 0.0095;
+const SLANT = 0.045;
 
-/** It opens straight, then pops up. */
+/** It opens as a flat strip, then pops up round. */
 const POP_AFTER_MS = 90;
 const POP_MS = 420;
 
@@ -48,46 +54,94 @@ export function prominence(away: number): number {
 	return near * near * (3 - 2 * near);
 }
 
-/** Where on the glass a month appears, in pixels from the middle. */
-export function wheelX(away: number): number {
-	const angle = (away * ANGLE * Math.PI) / 180;
-	return (RADIUS * Math.sin(angle)) / (1 + (RADIUS * (1 - Math.cos(angle))) / VIEWED_FROM);
+/** How big a point on the wheel looks, 1 right in front. */
+export function shrink(angle: number): number {
+	return VIEWED_FROM / (VIEWED_FROM + 1 - Math.cos(angle));
 }
 
-export interface Swelling {
-	/** Pixels from the middle. */
-	at: number;
-	/** 1 for all of it. */
-	by: number;
+/** How far from the middle it looks, in radii. */
+export function across(angle: number): number {
+	return Math.sin(angle) * shrink(angle);
 }
 
-/** Half the height of the glass at `x` pixels from its middle. */
-export function glassHalf(x: number, swellings: Swelling[]): number {
-	return swellings.reduce((half, { at, by }) => {
-		const near = Math.min(1, Math.abs(x - at) / REACH);
-		return half + SWELL * by * 0.5 * (1 + Math.cos(Math.PI * near));
-	}, HALF);
-}
+/** Turns points on the tread into points on the screen. */
+class Tread {
+	readonly radius: number;
 
-/** The outline of the glass: straight, with round corners, and swollen around the months that stand out. */
-function glassPath(width: number, middle: number, swellings: Swelling[]): string {
-	const top: string[] = [];
-	const bottom: string[] = [];
-	const from = CORNER;
-	const to = width - CORNER;
-	const pieces = Math.round((to - from) / 4);
-	for (let i = 0; i <= pieces; i++) {
-		const x = from + ((to - from) * i) / pieces;
-		const half = glassHalf(x - width / 2, swellings);
-		top.push(`${x.toFixed(1)} ${(middle - half).toFixed(2)}`);
-		bottom.unshift(`${x.toFixed(1)} ${(middle + half).toFixed(2)}`);
+	constructor(
+		private readonly width: number,
+		private readonly middle: number,
+		/** From 0, a flat strip, to 1, round. */
+		private readonly round: number,
+	) {
+		this.radius = width / 2 / across(HORIZON);
 	}
-	const corner = `A${CORNER} ${CORNER} 0 0 1`;
-	const [high, low] = [middle - HALF + CORNER, middle + HALF - CORNER];
-	return (
-		`M${top.join("L")}${corner} ${width} ${high}V${low}${corner} ${bottom[0]}` +
-		`L${bottom.slice(1).join("L")}${corner} 0 ${low}V${high}${corner} ${top[0]}Z`
-	);
+
+	/** Against the size it has when round. */
+	scale(angle: number): number {
+		return this.round + ((1 - this.round) * shrink(HORIZON)) / shrink(angle);
+	}
+
+	/** `side` goes from -1 at the top edge of the tread to 1 at the bottom. */
+	point(angle: number, side: number): string {
+		const x = this.width / 2 + this.radius * across(angle);
+		const y = this.middle + side * HALF * shrink(angle) * this.scale(angle);
+		return `${x.toFixed(1)} ${y.toFixed(2)}`;
+	}
+
+	/** A line around the wheel. */
+	around(side: number, from: number, to: number): string {
+		const pieces = 40;
+		const points = Array.from({ length: pieces + 1 }, (_, i) => this.point(from + ((to - from) * i) / pieces, side));
+		return points.join("L");
+	}
+
+	/** Everything in sight: two curved edges, and straight sides where it turns away. */
+	outline(): string {
+		const { width, middle } = this;
+		const half = HALF * shrink(HORIZON) * this.scale(HORIZON);
+		const edge = angleAt(across(HORIZON) - CORNER / this.radius);
+		const [high, low] = [(middle - half).toFixed(2), (middle + half).toFixed(2)];
+		const [below, above] = [(middle - half + CORNER).toFixed(2), (middle + half - CORNER).toFixed(2)];
+		return (
+			`M${this.around(-1, -edge, edge)}Q${width} ${high} ${width} ${below}V${above}` +
+			`Q${width} ${low} ${this.around(1, edge, -edge)}Q0 ${low} 0 ${above}V${below}Q0 ${high} ${this.point(-edge, -1)}Z`
+		);
+	}
+
+	/** The notches along both edges, turned by `turn`. They go all the way around, past the last month. */
+	notches(turn: number): string {
+		const gap = ANGLE / NOTCHES_PER_MONTH;
+		const quads: string[] = [];
+		for (let i = Math.ceil((turn - HORIZON - SLANT) / gap); i * gap < turn + HORIZON; i++) {
+			const angle = i * gap - turn;
+			for (const side of [-1, 1]) {
+				const corners = [
+					this.point(angle - NOTCH, side),
+					this.point(angle + NOTCH, side),
+					this.point(angle + SLANT + NOTCH, side * GROOVE),
+					this.point(angle + SLANT - NOTCH, side * GROOVE),
+				];
+				quads.push(`M${corners.join("L")}Z`);
+			}
+		}
+		return quads.join("");
+	}
+
+	grooves(): string {
+		return [-GROOVE, GROOVE].map((side) => `M${this.around(side, -HORIZON, HORIZON)}`).join("");
+	}
+}
+
+/** The angle that looks `distance` radii from the middle. */
+function angleAt(distance: number): number {
+	let [low, high] = [0, HORIZON];
+	for (let i = 0; i < 20; i++) {
+		const angle = (low + high) / 2;
+		if (across(angle) < distance) low = angle;
+		else high = angle;
+	}
+	return low;
 }
 
 /** Overshoots once and settles at 1. */
@@ -100,13 +154,16 @@ export class MonthDial {
 	private readonly shadow: HTMLElement;
 	private readonly glass: HTMLElement;
 	private readonly outlines: SVGPathElement[];
+	private readonly notches: SVGPathElement;
+	private readonly grooves: SVGPathElement;
+	private readonly wheel: HTMLElement;
 	private readonly months: HTMLElement[];
 	private readonly width: number;
 	private readonly middle: number;
 	private position = 0;
 	private picked = 0;
-	/** From 0, straight, to 1, popped up. */
-	private popped = 0;
+	/** From 0, a flat strip, to 1, round. */
+	private round = 0;
 	private frame = 0;
 
 	/** Opens in the middle of `area`. */
@@ -115,17 +172,16 @@ export class MonthDial {
 		// The shadow and the edge lie outside the glass, so that they don't show through it.
 		this.shadow = this.el.createDiv("reps-dial-shadow");
 		this.glass = this.el.createDiv("reps-dial-glass");
+		this.notches = outline(this.glass, "reps-dial-notches");
+		this.grooves = outline(this.glass, "reps-dial-grooves");
 		this.outlines = [
 			outline(this.shadow, "reps-dial-cast"),
 			outline(this.shadow, "reps-dial-edge"),
 			outline(this.glass, "reps-dial-light"),
 		];
 
-		const view = this.el.createDiv("reps-dial-window");
-		view.style.perspective = `${VIEWED_FROM}px`;
-		const wheel = view.createDiv("reps-dial-wheel");
-		wheel.style.transform = `translateZ(${-RADIUS}px)`;
-		this.months = numerals.map((text) => wheel.createDiv({ cls: "reps-dial-month", text }));
+		this.wheel = this.el.createDiv("reps-dial-window").createDiv("reps-dial-wheel");
+		this.months = numerals.map((text) => this.wheel.createDiv({ cls: "reps-dial-month", text }));
 
 		const { top, height } = area.getBoundingClientRect();
 		this.el.style.top = `${top + height / 2 - parent.getBoundingClientRect().top}px`;
@@ -147,7 +203,7 @@ export class MonthDial {
 		const glass = this.el.getBoundingClientRect();
 		const { top, height } = el.getBoundingClientRect();
 		const apart = Math.abs(top + height / 2 - (glass.top + glass.height / 2));
-		return apart < HALF + SWELL + height * 0.36;
+		return apart < HALF + height * 0.36;
 	}
 
 	remove(): void {
@@ -158,13 +214,13 @@ export class MonthDial {
 	private pop(): void {
 		const win = this.el.win;
 		if (win.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-			this.popped = 1;
+			this.round = 1;
 			return;
 		}
 		const from = win.performance.now() + POP_AFTER_MS;
 		const step = () => {
 			const t = (win.performance.now() - from) / POP_MS;
-			this.popped = t <= 0 ? 0 : spring(t);
+			this.round = t <= 0 ? 0 : spring(t);
 			this.draw();
 			if (t < 1) this.frame = win.requestAnimationFrame(step);
 		};
@@ -172,20 +228,28 @@ export class MonthDial {
 	}
 
 	private draw(): void {
-		const swellings: Swelling[] = [];
+		const tread = new Tread(this.width, this.middle, this.round);
+		const { radius } = tread;
+		this.wheel.style.transform = `perspective(${VIEWED_FROM * radius}px) translateZ(${-radius}px)`;
 		this.months.forEach((month, i) => {
 			const away = i - this.position;
 			const angle = away * ANGLE;
-			const by = prominence(away) * this.popped;
-			if (by) swellings.push({ at: wheelX(away), by });
-			month.style.visibility = Math.abs(angle) < 85 ? "visible" : "hidden";
-			month.style.opacity = String(Math.max(0, Math.cos((angle * Math.PI) / 180)));
-			month.style.transform = `rotateY(${angle}deg) translateZ(${RADIUS}px) scale(${1 + GROWTH * by})`;
+			const inSight = Math.abs(angle) < HORIZON;
+			month.style.visibility = inSight ? "visible" : "hidden";
 			month.toggleClass("is-picked", i === this.picked);
+			if (!inSight) return;
+			const depth = 1 - Math.cos(angle);
+			const scale = tread.scale(angle) * (1 + GROWTH * prominence(away) * this.round);
+			month.style.transform = `rotateY(${angle}rad) translateZ(${radius}px) scale(${scale})`;
+			// Only what touches the glass is sharp.
+			month.style.opacity = String(1 - 0.9 * (depth / (1 - Math.cos(HORIZON))));
+			month.style.filter = depth > 0.1 ? `blur(${(depth * 2).toFixed(2)}px)` : "";
 		});
 
-		const path = glassPath(this.width, this.middle, swellings);
+		const path = tread.outline();
 		for (const el of this.outlines) el.setAttribute("d", path);
+		this.notches.setAttribute("d", tread.notches(this.position * ANGLE));
+		this.grooves.setAttribute("d", tread.grooves());
 		clip(this.glass, `path("${path}")`);
 		clip(this.shadow, `path(evenodd, "M-90 -90H${this.width + 90}V${this.middle * 2 + 90}H-90Z${path}")`);
 	}

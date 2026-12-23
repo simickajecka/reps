@@ -1331,16 +1331,15 @@
 }
 
 /*
- * The month chooser, open while a year is held: a picker wheel on its side, under
- * a straight bar of clear glass that swells around the chosen month. month-dial.ts
- * draws the shape.
+ * The month chooser, open while a year is held: a tire that turns in place under
+ * clear glass, seen from above. month-dial.ts draws it.
  */
 .reps-dial {
 	position: absolute;
 	left: 50%;
 	z-index: 8;
 	width: min(400px, 100% - 24px);
-	height: 126px;
+	height: 132px;
 	transform: translate(-50%, -50%);
 	pointer-events: none;
 	-webkit-user-select: none;
@@ -1357,12 +1356,13 @@
 	opacity: 0.3;
 }
 
-/* Shaded towards both ends, where the wheel turns away, with light falling from above. */
+/* Darker towards both ends, where the wheel turns away from the glass. */
 .reps-dial-glass {
+	--reps-dial-far: rgba(0, 0, 0, 0.15);
+	--reps-dial-near: rgba(0, 0, 0, 0.05);
 	background:
-		linear-gradient(90deg, rgba(0, 0, 0, 0.055), transparent 32% 68%, rgba(0, 0, 0, 0.055)),
-		linear-gradient(rgba(255, 255, 255, 0.6), transparent 50%, rgba(255, 255, 255, 0.25)),
-		color-mix(in srgb, var(--reps-card) 26%, transparent);
+		linear-gradient(90deg, var(--reps-dial-far), var(--reps-dial-near) 14%, transparent 38% 62%, var(--reps-dial-near) 86%, var(--reps-dial-far)),
+		color-mix(in srgb, var(--reps-card) 30%, transparent);
 	-webkit-backdrop-filter: blur(5px) saturate(1.8);
 	backdrop-filter: blur(5px) saturate(1.8);
 }
@@ -1374,6 +1374,15 @@
 	height: 100%;
 	overflow: visible;
 	fill: none;
+}
+
+.reps-dial .reps-dial-notches {
+	fill: color-mix(in srgb, var(--text-normal) 24%, transparent);
+}
+
+.reps-dial-grooves {
+	stroke: color-mix(in srgb, var(--text-normal) 13%, transparent);
+	stroke-width: 2px;
 }
 
 .reps-dial-light {
@@ -1394,10 +1403,8 @@
 }
 
 .theme-dark .reps-dial-glass {
-	background:
-		linear-gradient(90deg, rgba(0, 0, 0, 0.35), transparent 40% 60%, rgba(0, 0, 0, 0.35)),
-		linear-gradient(rgba(255, 255, 255, 0.1), transparent 55%),
-		color-mix(in srgb, var(--reps-card) 40%, transparent);
+	--reps-dial-far: rgba(0, 0, 0, 0.5);
+	--reps-dial-near: rgba(0, 0, 0, 0.2);
 }
 
 .theme-dark .reps-dial-light {
@@ -1414,8 +1421,6 @@
 
 .reps-dial-window {
 	overflow: hidden;
-	-webkit-mask-image: linear-gradient(90deg, transparent 2%, #000 30%, #000 70%, transparent 98%);
-	mask-image: linear-gradient(90deg, transparent 2%, #000 30%, #000 70%, transparent 98%);
 }
 
 .reps-dial-wheel {
@@ -1433,7 +1438,7 @@
 	font-size: 28px;
 	font-weight: 500;
 	letter-spacing: -0.02em;
-	color: var(--text-muted);
+	color: var(--text-normal);
 	backface-visibility: hidden;
 }
 

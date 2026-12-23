@@ -1156,7 +1156,18 @@
 	box-sizing: border-box;
 	min-height: 100%;
 	overflow: clip;
-	padding: 2px;
+	padding: clamp(8px, 3cqmin, 32px);
+}
+
+.reps-year-month {
+	container: reps-year-month / size;
+	padding: clamp(6px, 2.2cqmin, 24px);
+	border-radius: 10px;
+	cursor: pointer;
+}
+
+.reps-year-month:hover:not(:has(.reps-year-day:hover)) {
+	background-color: var(--reps-accent-faint);
 }
 
 /* The shape of the pane decides how twelve months fit it best. */
@@ -1164,23 +1175,16 @@
 	.reps-year-grid {
 		grid-template-columns: repeat(3, minmax(0, 1fr));
 	}
+
+	.reps-year-month {
+		padding-inline: clamp(5px, 1.4cqmin, 16px);
+	}
 }
 
 @container reps-year (min-aspect-ratio: 2 / 1) {
 	.reps-year-grid {
 		grid-template-columns: repeat(6, minmax(0, 1fr));
 	}
-}
-
-.reps-year-month {
-	container: reps-year-month / size;
-	padding: 6px 4px;
-	border-radius: 10px;
-	cursor: pointer;
-}
-
-.reps-year-month:hover:not(:has(.reps-year-day:hover)) {
-	background-color: var(--reps-accent-faint);
 }
 
 /* Days are squares, as large as the month's share of the pane allows. */

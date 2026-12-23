@@ -35,6 +35,7 @@ import {
 	snap,
 	toMinutes,
 } from "./layout";
+import { LINE_WIDTH, writeDigits } from "./marker";
 import { MonthDial, dialSteps, leavesDial, rubberBand } from "./month-dial";
 import { SwipeSteps } from "./swipe";
 import { Ticker } from "./ticker";
@@ -885,7 +886,9 @@ export class PlannerView extends ItemView {
 			const year = grid.createDiv("reps-years-year");
 			year.setAttr("data-year", first);
 			year.toggleClass("is-current", first.slice(0, 4) === today.slice(0, 4));
+			// The text is only for screen readers.
 			year.createSpan({ text: yearName(first) });
+			year.appendChild(handwritten(yearName(first)));
 			year.addEventListener("click", () => {
 				this.anchor = first;
 				this.setMode("year");
@@ -1369,6 +1372,18 @@ function tintDay(cell: HTMLElement, count: number): void {
 	if (!count) return;
 	cell.addClass("has-tasks");
 	cell.style.setProperty("--reps-load", String(Math.min(count, YEAR_FULL_DAY) / YEAR_FULL_DAY));
+}
+
+function handwritten(digits: string): SVGElement {
+	const { path, width, height } = writeDigits(digits);
+	const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+	svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+	svg.setAttribute("aria-hidden", "true");
+	const line = document.createElementNS("http://www.w3.org/2000/svg", "path");
+	line.setAttribute("d", path);
+	line.setAttribute("stroke-width", String(LINE_WIDTH));
+	svg.appendChild(line);
+	return svg;
 }
 
 function markSunday(el: HTMLElement, day: string): void {

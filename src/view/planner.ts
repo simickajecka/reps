@@ -35,7 +35,7 @@ import {
 	snap,
 	toMinutes,
 } from "./layout";
-import { MonthDial, dialSteps, leavesDial } from "./month-dial";
+import { MonthDial, dialSteps, leavesDial, rubberBand } from "./month-dial";
 import { SwipeSteps } from "./swipe";
 import { Ticker } from "./ticker";
 
@@ -204,7 +204,7 @@ export class PlannerView extends ItemView {
 			this.renderOverdue(root, tasks, today);
 		}
 
-		if (this.mode === "5year") this.renderFiveYears(root, days, tasks, today);
+		if (this.mode === "5year") this.renderFiveYears(root, days, today);
 		else if (this.mode === "year") this.renderYear(root, days, tasks, today);
 		else if (this.mode === "month") this.renderMonth(root, days, tasks, today);
 		else if (layout === "week-grid") this.renderGridWeek(root, days, tasks, today);
@@ -878,8 +878,9 @@ export class PlannerView extends ItemView {
 	}
 
 	/** Five years. Click one to open it, or hold it to choose a month. */
-	private renderFiveYears(root: HTMLElement, days: string[], tasks: TaskRef[], today: string): void {
-		const grid = root.createDiv("reps-body reps-years").createDiv("reps-years-grid");
+	private renderFiveYears(root: HTMLElement, days: string[], today: string): void {
+		const body = root.createDiv("reps-body reps-years");
+		const grid = body.createDiv("reps-years-grid");
 		for (const first of days.filter((day) => day.endsWith("-01-01"))) {
 			const year = grid.createDiv("reps-years-year");
 			year.setAttr("data-year", first);
@@ -890,16 +891,18 @@ export class PlannerView extends ItemView {
 				this.setMode("year");
 			});
 		}
-		this.makeMonthDial(grid, tasks);
+		this.makeMonthDial(grid, body);
 	}
 
-	/** Hold a year for its months, slide left or right to one and let go to open it. */
-	private makeMonthDial(grid: HTMLElement, tasks: TaskRef[]): void {
+	/** Hold a year for its months, drag the wheel to one and let go to open it. */
+	private makeMonthDial(grid: HTMLElement, body: HTMLElement): void {
 		const years = Array.from(grid.querySelectorAll<HTMLElement>(".reps-years-year"));
+		const titles = Array.from(this.contentEl.querySelectorAll<HTMLElement>(".reps-title span"));
+		const range = titles.map((title) => title.textContent ?? "");
 		let year = grid;
 		let months: string[] = [];
 		let dial: MonthDial | undefined;
-		let pressed = { x: 0, y: 0, index: 0 };
+		let pressed = { x: 0, y: 0, index: 0, step: 1 };
 		let steps = 0;
 		let shown = -1;
 		let leaving = false;
@@ -910,42 +913,41 @@ export class PlannerView extends ItemView {
 				this.selecting = true;
 				this.ticker.unlock();
 				year = nearest(years, press);
-				const first = year.getAttr("data-year") ?? "";
-				months = Array.from({ length: 12 }, (_, i) => `${first.slice(0, 5)}${String(i + 1).padStart(2, "0")}-01`);
+				const start = (year.getAttr("data-year") ?? "").slice(0, 5);
+				months = Array.from({ length: 12 }, (_, i) => `${start}${String(i + 1).padStart(2, "0")}-01`);
 
-				// The month matches the place pressed, so there's always room to slide to the others.
+				// The wheel follows the finger, so later months come by dragging left. Starting
+				// later in the year on the left leaves room to reach all of them from anywhere.
 				const { left, width } = year.getBoundingClientRect();
-				const index = clamp(Math.floor(((press.clientX - left) / width) * 12), 0, 11);
-				pressed = { x: press.clientX, y: press.clientY, index };
+				const index = clamp(Math.round((1 - (press.clientX - left) / width) * 11), 0, 11);
+				pressed = { x: press.clientX, y: press.clientY, index, step: clamp(width / 12, 24, 44) };
 				steps = 0;
 				shown = index;
 
-				const labels = months.map((month) => {
-					const count = tasks.filter((ref) => sameMonth(placeDate(ref) ?? "", month)).length;
-					return {
-						numeral: romanMonth(month),
-						title: `${monthName(month)} ${yearName(month)}`,
-						note: count ? taskCount(count) : "No tasks",
-					};
-				});
-				dial = new MonthDial(this.contentEl, labels, index, press.clientY);
+				dial = new MonthDial(this.contentEl, body, months.map(romanMonth));
 				grid.addClass("is-holding");
 				year.addClass("is-held");
+				for (const other of years) other.toggleClass("is-covered", dial.covers(other.firstElementChild as HTMLElement));
 				this.ticker.tick();
 			},
 			move: (event) => {
-				steps = dialSteps(steps, event.clientX - pressed.x);
+				const dragged = pressed.x - event.clientX;
+				steps = dialSteps(steps, dragged, pressed.step);
 				leaving = leavesDial(event.clientY - pressed.y);
 				const index = clamp(pressed.index + steps, 0, 11);
 				if (index !== shown) this.ticker.tick();
 				shown = index;
-				dial?.show(index, leaving);
+				dial?.turn(rubberBand(pressed.index + dragged / pressed.step, 11), index, leaving);
+				titles.forEach((title, i) =>
+					title.setText(leaving ? range[i] : `${monthName(months[index])} ${yearName(months[index])}`),
+				);
 			},
 			end: (cancelled) => {
 				this.selecting = false;
 				dial?.remove();
 				grid.removeClass("is-holding");
 				year.removeClass("is-held");
+				titles.forEach((title, i) => title.setText(range[i]));
 				if (cancelled || leaving) return;
 				this.anchor = months[shown];
 				this.setMode("month");

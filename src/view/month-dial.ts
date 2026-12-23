@@ -1,18 +1,17 @@
-// The month selector that opens while a finger or the mouse is held down.
+// The month chooser that opens while a year is held: a picker wheel lying on its
+// side, which turns with the finger.
 
-/** How far to slide for one month. A year has to fit the width of a phone. */
-const STEP_PX = 24;
 /** How much of a step it takes. More than half, so that resting between two months doesn't flicker. */
 const STEP_AT = 0.65;
 /** Sliding this far up or down means none of them. */
 const CANCEL_PX = 110;
-/** Keep in step with --reps-dial-month in styles.css. */
-const MONTH_WIDTH = 108;
-const FINGER_ROOM = 44;
+/** The wheel: its radius in pixels, and the degrees between two months. */
+const RADIUS = 175;
+const ANGLE = 28;
 
-/** Turns the distance slid so far into whole steps, given the steps before. */
-export function dialSteps(before: number, distance: number): number {
-	const exact = distance / STEP_PX;
+/** Turns the distance dragged so far into whole steps, given the steps before. */
+export function dialSteps(before: number, distance: number, step: number): number {
+	const exact = distance / step;
 	return Math.abs(exact - before) < STEP_AT ? before : Math.round(exact);
 }
 
@@ -20,46 +19,48 @@ export function leavesDial(distance: number): boolean {
 	return Math.abs(distance) > CANCEL_PX;
 }
 
-export interface DialMonth {
-	numeral: string;
-	title: string;
-	note: string;
+/** Lets the wheel go a little past its first and last month, against growing resistance. */
+export function rubberBand(position: number, last: number): number {
+	const give = (past: number) => 0.6 * (1 - 1 / (past * 0.55 + 1));
+	if (position < 0) return -give(-position);
+	return position > last ? last + give(position - last) : position;
 }
 
 export class MonthDial {
 	private readonly el: HTMLElement;
-	private readonly title: HTMLElement;
-	private readonly note: HTMLElement;
-	private readonly row: HTMLElement;
+	private readonly months: HTMLElement[];
 
-	constructor(
-		parent: HTMLElement,
-		private readonly months: DialMonth[],
-		start: number,
-		pressedY: number,
-	) {
+	/** Opens in the middle of `area`. */
+	constructor(parent: HTMLElement, area: HTMLElement, numerals: string[]) {
 		this.el = parent.createDiv("reps-dial");
-		this.title = this.el.createDiv("reps-dial-title");
-		this.note = this.el.createDiv("reps-dial-note");
-		this.row = this.el.createDiv("reps-dial-window").createDiv("reps-dial-row");
-		for (const { numeral } of months) this.row.createDiv({ cls: "reps-dial-month", text: numeral });
+		this.el.createDiv("reps-dial-pick");
+		const wheel = this.el.createDiv("reps-dial-window").createDiv("reps-dial-wheel");
+		wheel.style.transform = `translateZ(${-RADIUS}px)`;
+		this.months = numerals.map((text) => wheel.createDiv({ cls: "reps-dial-month", text }));
 
-		this.show(start, false);
-
-		// Above the finger, or below it when there's no room.
-		const y = pressedY - parent.getBoundingClientRect().top;
-		const above = y - FINGER_ROOM - this.el.offsetHeight;
-		this.el.style.top = `${above >= 8 ? above : y + FINGER_ROOM}px`;
+		const { top, height } = area.getBoundingClientRect();
+		this.el.style.top = `${top + height / 2 - parent.getBoundingClientRect().top}px`;
 	}
 
-	show(index: number, leaving: boolean): void {
-		const month = this.months[index];
-		this.title.setText(month.title);
-		this.note.setText(leaving ? "Let go to cancel" : month.note);
+	/** Turns the wheel to a position between months, like 5.4. */
+	turn(position: number, picked: number, leaving: boolean): void {
 		this.el.toggleClass("is-leaving", leaving);
-		this.row.style.transform = `translateX(${-(index + 0.5) * MONTH_WIDTH}px)`;
-		this.row.querySelector(".is-picked")?.removeClass("is-picked");
-		this.row.children[index].addClass("is-picked");
+		this.months.forEach((month, i) => {
+			const away = i - position;
+			const angle = away * ANGLE;
+			const facing = Math.cos((angle * Math.PI) / 180);
+			const scale = 1 + 0.35 * Math.max(0, 1 - Math.abs(away));
+			month.style.visibility = Math.abs(angle) < 85 ? "visible" : "hidden";
+			month.style.opacity = String(Math.max(0, facing));
+			month.style.transform = `rotateY(${angle}deg) translateZ(${RADIUS}px) scale(${scale})`;
+			month.toggleClass("is-picked", i === picked);
+		});
+	}
+
+	covers(el: HTMLElement): boolean {
+		const a = this.el.getBoundingClientRect();
+		const b = el.getBoundingClientRect();
+		return a.top < b.bottom && a.bottom > b.top;
 	}
 
 	remove(): void {

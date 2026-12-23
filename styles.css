@@ -1294,6 +1294,7 @@
 .reps-years-year {
 	display: flex;
 	align-items: center;
+	justify-content: center;
 	font-size: clamp(38px, min(11cqh, 17cqw), 88px);
 	font-weight: 700;
 	font-variant-numeric: tabular-nums;
@@ -1310,10 +1311,6 @@
 	color: var(--reps-accent);
 }
 
-.reps-years-year > span {
-	transform-origin: 0 50%;
-}
-
 /* Gives way under the finger, and lifts once the hold is recognized. */
 .reps-years-year:active:not(.is-held) > span {
 	opacity: 0.55;
@@ -1328,23 +1325,23 @@
 	opacity: 0.18;
 }
 
+/* Behind the chooser even the held year would only get in the way; the title names it. */
+.reps-years-grid.is-holding > .reps-years-year.is-covered > span {
+	opacity: 0.06;
+}
+
 /*
- * The month chooser, open while a year is held: a clear glass lens with straight
- * sides, a little taller in the middle, and three months in it.
+ * The month chooser, open while a year is held: a picker wheel on its side, behind
+ * clear glass with straight sides that's a little taller in the middle.
  */
 .reps-dial {
-	--reps-dial-month: 108px;
 	position: absolute;
 	left: 50%;
 	z-index: 8;
-	display: flex;
-	flex-direction: column;
-	align-items: center;
-	justify-content: center;
 	box-sizing: border-box;
-	width: min(420px, 100% - 24px);
-	height: 150px;
-	border-radius: 50% / 20%;
+	width: min(400px, 100% - 24px);
+	height: 116px;
+	border-radius: 50% / 16%;
 	background-color: color-mix(in srgb, var(--reps-card) 38%, transparent);
 	-webkit-backdrop-filter: blur(5px) saturate(1.8);
 	backdrop-filter: blur(5px) saturate(1.8);
@@ -1355,7 +1352,8 @@
 		inset 0 0 18px rgba(255, 255, 255, 0.55),
 		0 0 0 0.75px rgba(0, 0, 0, 0.1),
 		0 14px 40px rgba(0, 0, 0, 0.18);
-	transform: translateX(-50%);
+	transform: translate(-50%, -50%);
+	transition: opacity 160ms ease;
 	pointer-events: none;
 	-webkit-user-select: none;
 	user-select: none;
@@ -1369,56 +1367,53 @@
 		0 14px 40px rgba(0, 0, 0, 0.5);
 }
 
-.reps-dial-title {
-	font-size: 15px;
-	font-weight: 600;
-	letter-spacing: -0.01em;
-	line-height: 20px;
-}
-
-.reps-dial-note {
-	order: 1;
-	font-size: 12px;
-	line-height: 16px;
-	color: var(--text-muted);
+/* The gray field that marks the choice on iPhone pickers. */
+.reps-dial-pick {
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	width: 96px;
+	height: 72px;
+	border-radius: 18px;
+	background-color: color-mix(in srgb, var(--text-normal) 8%, transparent);
+	transform: translate(-50%, -50%);
 }
 
 .reps-dial-window {
-	position: relative;
-	width: 100%;
-	height: 66px;
+	position: absolute;
+	inset: 0;
 	overflow: hidden;
-	-webkit-mask-image: linear-gradient(90deg, transparent 4%, #000 34%, #000 66%, transparent 96%);
-	mask-image: linear-gradient(90deg, transparent 4%, #000 34%, #000 66%, transparent 96%);
+	perspective: 700px;
+	-webkit-mask-image: linear-gradient(90deg, transparent 2%, #000 30%, #000 70%, transparent 98%);
+	mask-image: linear-gradient(90deg, transparent 2%, #000 30%, #000 70%, transparent 98%);
 }
 
-.reps-dial-row {
+.reps-dial-wheel {
 	position: absolute;
-	left: 50%;
-	display: flex;
+	inset: 0;
+	transform-style: preserve-3d;
 }
 
 .reps-dial-month {
+	position: absolute;
+	inset: 0;
 	display: flex;
-	flex: none;
 	align-items: center;
 	justify-content: center;
-	width: var(--reps-dial-month);
-	height: 66px;
-	font-size: 30px;
-	font-weight: 600;
+	font-size: 28px;
+	font-weight: 500;
 	letter-spacing: -0.02em;
 	color: var(--text-muted);
+	backface-visibility: hidden;
 }
 
 .reps-dial-month.is-picked {
-	font-weight: 700;
+	font-weight: 600;
 	color: var(--reps-accent);
-	transform: scale(1.5);
 }
 
-.reps-dial.is-leaving :is(.reps-dial-title, .reps-dial-window) {
-	opacity: 0.35;
+.reps-dial.is-leaving {
+	opacity: 0.3;
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -1431,17 +1426,12 @@
 	.reps-dial {
 		animation: reps-dial-open 340ms cubic-bezier(0.34, 1.45, 0.64, 1);
 	}
-
-	.reps-dial-row,
-	.reps-dial-month {
-		transition: transform 160ms cubic-bezier(0.2, 0.9, 0.3, 1.1);
-	}
 }
 
 @keyframes reps-dial-open {
 	from {
 		opacity: 0;
-		transform: translateX(-50%) scale(0.8);
+		transform: translate(-50%, -50%) scale(0.8);
 	}
 }
 

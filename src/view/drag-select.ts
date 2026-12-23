@@ -7,6 +7,8 @@ const EDGE_PX = 28;
 const SCROLL_STEP = 8;
 
 export interface DragSelect {
+	/** Makes a mouse hold first as well. */
+	hold?: boolean;
 	/** Scrolls when the pointer is held at its top or bottom edge. */
 	scroller?: HTMLElement;
 	/** Whether a press here may start a selection. */
@@ -29,6 +31,7 @@ export function onDragSelect(el: HTMLElement, select: DragSelect): void {
 		if (press.button !== 0 || !press.isPrimary || !select.accepts(press)) return;
 		const win = el.win;
 		const touch = press.pointerType === "touch";
+		const holds = touch || select.hold;
 		let last = press;
 		let scrolling: number | undefined;
 
@@ -52,7 +55,7 @@ export function onDragSelect(el: HTMLElement, select: DragSelect): void {
 			last = event;
 			if (!active) {
 				if (Math.hypot(event.clientX - press.clientX, event.clientY - press.clientY) < MOVE_PX) return;
-				if (touch) stop();
+				if (holds) stop();
 				else begin();
 				return;
 			}
@@ -84,7 +87,7 @@ export function onDragSelect(el: HTMLElement, select: DragSelect): void {
 			win.removeEventListener("keydown", onKey, true);
 		};
 
-		const hold = touch ? win.setTimeout(begin, HOLD_MS) : undefined;
+		const hold = holds ? win.setTimeout(begin, HOLD_MS) : undefined;
 		win.addEventListener("pointermove", onMove);
 		win.addEventListener("pointerup", onUp);
 		win.addEventListener("pointercancel", onUp);

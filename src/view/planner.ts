@@ -35,7 +35,9 @@ import {
 	snap,
 	toMinutes,
 } from "./layout";
+import { MonthDial, dialSteps, leavesDial } from "./month-dial";
 import { SwipeSteps } from "./swipe";
+import { Ticker } from "./ticker";
 
 export const PLANNER_VIEW = "reps-planner";
 
@@ -92,6 +94,7 @@ export class PlannerView extends ItemView {
 	/** What the Year button opens. A double-click on it switches. */
 	private yearMode: YearMode = "year";
 	private yearClickedAt = -Infinity;
+	private readonly ticker = new Ticker();
 	private tag = "";
 	private showDone = false;
 	private weekLayout: WeekLayout = "timeline";
@@ -179,6 +182,7 @@ export class PlannerView extends ItemView {
 
 	async onClose(): Promise<void> {
 		this.stopWaiting?.();
+		this.ticker.close();
 		window.clearTimeout(this.renderTimer);
 	}
 
@@ -383,6 +387,7 @@ export class PlannerView extends ItemView {
 
 	/** Each click redraws the button, so the browser's own double-click can't be relied on. */
 	private onYearClick(event: MouseEvent): void {
+		this.ticker.unlock();
 		const twice = event.timeStamp - this.yearClickedAt < DOUBLE_CLICK_MS;
 		this.yearClickedAt = twice ? -Infinity : event.timeStamp;
 		const other = this.yearMode === "year" ? "5year" : "year";
@@ -898,12 +903,67 @@ export class PlannerView extends ItemView {
 			const count = counts.get(first.slice(0, 7)) ?? 0;
 			month.toggleClass("is-current", sameMonth(first, today));
 			tint(month, count, YEAR_FULL_MONTH);
+			if (count) month.setAttr("data-tasks", taskCount(count));
 			month.setAttr("aria-label", count ? `${monthName(first)}: ${taskCount(count)}` : monthName(first));
-			month.addEventListener("click", () => {
-				this.anchor = first;
-				this.setMode("month");
-			});
+			month.setAttr("data-month", first);
+			month.addEventListener("click", () => this.openMonth(first));
 		}
+		this.makeMonthDial(grid);
+	}
+
+	private openMonth(first: string): void {
+		this.anchor = first;
+		this.setMode("month");
+	}
+
+	/** Hold anywhere for the month selector, slide left or right to a month and let go to open it. */
+	private makeMonthDial(grid: HTMLElement): void {
+		const boxes = Array.from(grid.querySelectorAll<HTMLElement>(".reps-years-month"));
+		const firstOf = (box: HTMLElement) => box.getAttr("data-month") ?? "";
+		const months = boxes.map((box) => {
+			const first = firstOf(box);
+			return {
+				numeral: romanMonth(first),
+				title: `${monthName(first)} ${yearName(first)}`,
+				note: box.getAttr("data-tasks") ?? "No tasks",
+			};
+		});
+
+		let dial: MonthDial | undefined;
+		let pressed = { x: 0, y: 0, index: 0 };
+		let steps = 0;
+		let shown = -1;
+		let leaving = false;
+		onDragSelect(grid, {
+			hold: true,
+			accepts: () => true,
+			start: (press) => {
+				this.selecting = true;
+				this.ticker.unlock();
+				pressed = { x: press.clientX, y: press.clientY, index: boxes.indexOf(nearest(boxes, press)) };
+				steps = 0;
+				shown = -1;
+				dial = new MonthDial(this.contentEl, months, pressed.index, press.clientY);
+			},
+			move: (event) => {
+				steps = dialSteps(steps, event.clientX - pressed.x);
+				leaving = leavesDial(event.clientY - pressed.y);
+				const index = clamp(pressed.index + steps, 0, boxes.length - 1);
+				if (index !== shown) this.ticker.tick();
+				boxes[shown]?.removeClass("is-picked");
+				boxes[index].toggleClass("is-picked", !leaving);
+				shown = index;
+				dial?.show(index, leaving);
+			},
+			end: (cancelled) => {
+				this.selecting = false;
+				dial?.remove();
+				boxes[shown]?.removeClass("is-picked");
+				if (!cancelled && !leaving) this.openMonth(firstOf(boxes[shown]));
+			},
+		});
+		// On a phone the first hold is silent if nothing was tapped before it.
+		grid.addEventListener("touchend", () => this.ticker.unlock());
 	}
 
 	// ---------------------------------------------------------- picking days

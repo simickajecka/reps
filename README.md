@@ -48,8 +48,8 @@ Press Enter. Reps adds it to your `Inbox` note with the date and time filled in.
 Run **Open planner**. Your task is on tomorrow at 18:00.
 
 - Switch between **Day**, **3 days**, **Week** and **Month** with the buttons on top.
-- Drag over empty hours, say from 10 to 12, and write what you'll do then. On a phone, hold first and then drag.
-- In **Month**, drag through days or Ctrl-click them (Cmd-click on a Mac) to put the same task on all of them.
+- Drag over empty hours, say from 10 to 12, and write what you'll do then. Drag sideways too and it goes on each of those days. On a phone, hold first and then drag.
+- In **Week** and **Month**, drag through days or Ctrl-click them (Cmd-click on a Mac) to put the same task on all of them.
 - On desktop, drag a task to move it, or drag its bottom edge to make it longer.
 - Tick the box on a task when it's done.
 - Click a task to change its text, day, time or priority, or to delete it.
@@ -119,10 +119,10 @@ While you type, the date chip shows the day and time it found, so you can check 
 - **Week** can also be a **grid**: a mini month and one box per day, like a paper week planner. Switch with the button left of the title.
 - **Month** shows each day's tasks as bars, or as colored dots on a phone.
 - A task sits on its scheduled date, or on its due date if it has no scheduled date.
-- Drag over empty hours to pick a time from start to end, then write the task for it. A click picks one slot of the default length.
-- In **Month**, drag through days to pick them, or Ctrl-click (Cmd-click on a Mac) days that aren't next to each other. Then write a task and it's added once on each day. A time you type, like `gym at 18h`, goes on every day.
+- Drag over empty hours to pick a time from start to end, then write the task for it. A click picks one slot of the default length. In **Week** and **3 days**, drag sideways as well to put the task at the same time on every day you cross.
+- To pick whole days, drag through them in **Month** or in the week **grid**. In the hour view, drag along the day names or the All day row. Ctrl-click (Cmd-click on a Mac) picks days that aren't next to each other, and they stay picked when you go to another week or month. Then write a task and it's added once on each day. A time you type, like `gym at 18h`, goes on every day.
 - On a phone, hold for a moment and then drag to pick hours or days. While days are picked, tap to add or remove more.
-- To cancel, press Esc while you drag. To close the task box, click outside it, press Esc or use its ×. Picked days are cleared by clicking beside the month, with Esc, or with the × in the bar below it.
+- To cancel, press Esc while you drag. To close the task box, click outside it, press Esc or use its ×. Picked days are cleared by clicking beside the days, with Esc, or with the × in the bar at the bottom.
 - On desktop, drag a block to another time or day, or drag its bottom edge to change how long it lasts (15 minute steps). Drag a task into the All day row to remove its time.
 - Check tasks off on the bar. With the Tasks plugin installed, Reps uses it to do this, so repeating tasks get their next date and your Tasks settings apply.
 - Click a task to edit its text, day, time and priority, delete it, or open its note. The text is saved as you write it, so a word like `Friday` doesn't move the task. A task with lines under it can only be deleted in its note.

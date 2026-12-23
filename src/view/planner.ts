@@ -38,6 +38,8 @@ type WeekLayout = "timeline" | "grid";
 
 /** Pixels per hour in the time grid. Keep in step with --reps-hour in styles.css. */
 const HOUR_HEIGHT = 48;
+/** What stands for a whole day in each view, for picking days. */
+const DAY_CELLS = ".reps-cell, .reps-gw-cell[data-day], .reps-tl-day, .reps-tl-allday";
 const MONTH_CELL_LIMIT = 3;
 const MORNING = 8 * 60;
 
@@ -128,10 +130,10 @@ export class PlannerView extends ItemView {
 			this.selectDays([]);
 			return false;
 		});
-		// Clicking beside the month lets go of the picked days.
+		// Clicking beside the days lets go of the picked ones.
 		this.contentEl.addEventListener("click", (event) => {
 			const target = event.target as HTMLElement;
-			if (!this.selectedDays.size || target.closest(".reps-month-grid, .reps-select-bar, button, select")) return;
+			if (!this.selectedDays.size || target.closest(`${DAY_CELLS}, .reps-select-bar, button, select`)) return;
 			this.selectDays([]);
 		});
 		this.registerEvent(this.plugin.store.on("changed", () => this.scheduleRefresh()));
@@ -355,6 +357,7 @@ export class PlannerView extends ItemView {
 		grid.createDiv("reps-tl-corner");
 		for (const day of days) {
 			const cell = grid.createDiv("reps-tl-day");
+			cell.setAttr("data-day", day);
 			cell.toggleClass("is-today", day === today);
 			cell.toggleClass("is-past", day < today);
 			cell.createDiv({ cls: "reps-tl-wd", text: roomy ? weekday(day) : weekdayLetter(day) });
@@ -370,6 +373,7 @@ export class PlannerView extends ItemView {
 		grid.createDiv({ cls: "reps-tl-allday-label", text: "All day" });
 		for (const day of days) {
 			const cell = grid.createDiv("reps-tl-allday");
+			cell.setAttr("data-day", day);
 			this.makeDayDropTarget(cell, day, true);
 			for (const ref of sortTasks((byDay.get(day) ?? []).filter((r) => !r.task.startTime))) {
 				this.renderBar(cell, ref, { check: roomy });
@@ -405,36 +409,53 @@ export class PlannerView extends ItemView {
 				if (event.target !== col || this.suppressClick) return;
 				const start = Math.floor(minutesAt(col, event) / SLOT_SNAP) * SLOT_SNAP;
 				const end = Math.min(start + this.plugin.settings.defaultDuration, DAY_MINUTES);
-				this.writeInSlot(this.addSlot(col, start, end), day, start, end);
+				this.writeInSlots(new Map([[day, this.addSlot(col, start, end)]]), start, end);
 			});
-			this.makeHourSelect(col, day, body);
 			this.makeTimeDropTarget(col, day);
 		}
+		const cols = Array.from(grid.querySelectorAll<HTMLElement>(".reps-tl-col"));
+		for (const col of cols) this.makeHourSelect(col, cols, body);
+		if (days.length > 1) this.makeDaySelect(grid);
 	}
 
-	/** Drag over empty hours to pick a time, then write the task for it. */
-	private makeHourSelect(col: HTMLElement, day: string, body: HTMLElement): void {
+	/**
+	 * Drag over empty hours to pick a time, then write the task for it. Dragging
+	 * sideways picks the same hours on every day in between.
+	 */
+	private makeHourSelect(col: HTMLElement, cols: HTMLElement[], body: HTMLElement): void {
 		let pressed = 0;
 		let range = { start: 0, end: 0 };
-		let slot: HTMLElement;
+		let slots = new Map<string, HTMLElement>();
 		onDragSelect(col, {
 			scroller: body,
 			accepts: (press) => press.target === col,
 			start: (press) => {
 				this.selecting = true;
 				pressed = minutesAt(col, press);
-				range = draggedRange(pressed, pressed);
-				slot = this.addSlot(col, range.start, range.end);
+				slots = new Map();
 			},
 			move: (event) => {
-				range = draggedRange(pressed, minutesAt(col, event));
-				positionBlock(slot, range.start, range.end);
-				slot.setText(rangeLabel(range.start, range.end));
+				const days = dateSpan(dayOf(col), dayOf(nearest(cols, event)));
+				const flatLength = days.length > 1 ? this.plugin.settings.defaultDuration : undefined;
+				range = draggedRange(pressed, minutesAt(col, event), flatLength);
+				for (const other of cols) {
+					const day = dayOf(other);
+					const slot = slots.get(day);
+					if (!days.includes(day)) {
+						slot?.remove();
+						slots.delete(day);
+					} else if (slot) {
+						positionBlock(slot, range.start, range.end);
+						slot.setText(rangeLabel(range.start, range.end));
+					} else {
+						slots.set(day, this.addSlot(other, range.start, range.end));
+					}
+				}
 			},
 			end: (cancelled) => {
 				this.selecting = false;
-				if (cancelled) slot.remove();
-				else this.writeInSlot(slot, day, range.start, range.end);
+				if (cancelled) for (const slot of slots.values()) slot.remove();
+				else this.writeInSlots(slots, range.start, range.end);
 			},
 		});
 	}
@@ -445,10 +466,13 @@ export class PlannerView extends ItemView {
 		return slot;
 	}
 
-	/** Opens the task box for a picked time. The slot stays marked until it closes. */
-	private writeInSlot(slot: HTMLElement, day: string, start: number, end: number): void {
-		const picked = { date: day, startTime: fromMinutes(start), endTime: fromMinutes(end) };
-		this.plugin.openQuickAdd("", picked, () => slot.remove());
+	/** Opens the task box for a time picked on one or more days. The slots stay marked until it closes. */
+	private writeInSlots(slots: Map<string, HTMLElement>, start: number, end: number): void {
+		const days = Array.from(slots.keys()).sort();
+		const picked = { startTime: fromMinutes(start), endTime: fromMinutes(end) };
+		this.plugin.openQuickAdd("", days.length > 1 ? { ...picked, dates: days } : { ...picked, date: days[0] }, () => {
+			for (const slot of slots.values()) slot.remove();
+		});
 	}
 
 	private span(ref: TaskRef): { id: string; start: number; end: number } {
@@ -571,6 +595,7 @@ export class PlannerView extends ItemView {
 
 		for (const day of days) {
 			const cell = body.createDiv("reps-gw-cell");
+			cell.setAttr("data-day", day);
 			cell.toggleClass("is-today", day === today);
 			cell.toggleClass("is-past", day < today);
 			this.makeDayDropTarget(cell, day, false);
@@ -588,6 +613,7 @@ export class PlannerView extends ItemView {
 			const list = cell.createDiv("reps-gw-list");
 			for (const ref of sortTasks(byDay.get(day) ?? [])) this.renderBar(list, ref, { check: true, time: true });
 		}
+		this.makeDaySelect(body, body);
 	}
 
 	private renderMiniMonth(parent: HTMLElement, weekDays: string[], tasks: TaskRef[], today: string): void {
@@ -656,23 +682,16 @@ export class PlannerView extends ItemView {
 	 * Picks days for one task: drag through them, or Ctrl/Cmd-click them one by
 	 * one. While any are picked, a plain click or tap adds and removes days too.
 	 */
-	private makeDaySelect(grid: HTMLElement, body: HTMLElement): void {
-		const cells = Array.from(grid.querySelectorAll<HTMLElement>(".reps-cell"));
-		const dayAt = (event: PointerEvent) =>
-			cells
-				.find((cell) => {
-					const r = cell.getBoundingClientRect();
-					return event.clientX >= r.left && event.clientX < r.right && event.clientY >= r.top && event.clientY < r.bottom;
-				})
-				?.getAttr("data-day");
-
+	private makeDaySelect(grid: HTMLElement, scroller?: HTMLElement): void {
+		const cells = Array.from(grid.querySelectorAll<HTMLElement>(DAY_CELLS));
 		let before: string[] = [];
 		let first = "";
 		let adding = false;
 		let picking = false;
 		onDragSelect(grid, {
-			scroller: body,
-			accepts: (press) => cellDay(press.target) !== null && !(press.target as HTMLElement).closest(".reps-bar"),
+			scroller,
+			accepts: (press) =>
+				cellDay(press.target) !== null && !(press.target as HTMLElement).closest(".reps-bar, button"),
 			start: (press) => {
 				this.selecting = true;
 				before = Array.from(this.selectedDays);
@@ -683,8 +702,7 @@ export class PlannerView extends ItemView {
 				picking = touch;
 			},
 			move: (event) => {
-				const day = dayAt(event);
-				if (!day) return;
+				const day = dayOf(nearest(cells, event));
 				if (day !== first) picking = true;
 				if (picking) this.selectDays([...(adding ? before : []), ...dateSpan(first, day)]);
 			},
@@ -703,7 +721,7 @@ export class PlannerView extends ItemView {
 			"click",
 			(event) => {
 				const day = cellDay(event.target);
-				if (!day) return;
+				if (!day || (event.target as HTMLElement).closest("button")) return;
 				if (!event.ctrlKey && !event.metaKey && !this.selectedDays.size) return;
 				event.stopPropagation();
 				const days = new Set(this.selectedDays);
@@ -722,8 +740,8 @@ export class PlannerView extends ItemView {
 	/** Marks the picked days and shows what can be done with them. */
 	private showSelection(): void {
 		const root = this.contentEl;
-		for (const cell of Array.from(root.querySelectorAll<HTMLElement>(".reps-cell"))) {
-			cell.toggleClass("is-selected", this.selectedDays.has(cell.getAttr("data-day") ?? ""));
+		for (const cell of Array.from(root.querySelectorAll<HTMLElement>(DAY_CELLS))) {
+			cell.toggleClass("is-selected", this.selectedDays.has(dayOf(cell)));
 		}
 
 		root.querySelector(".reps-select-bar")?.remove();
@@ -1042,9 +1060,22 @@ function minutesAt(col: HTMLElement, event: MouseEvent): number {
 	return pxToMinutes(event.clientY - col.getBoundingClientRect().top);
 }
 
-/** The month day an event landed in, if any. */
+/** The whole-day cell an event landed in, if any. */
 function cellDay(target: EventTarget | null): string | null {
-	return (target as HTMLElement | null)?.closest?.(".reps-cell")?.getAttribute("data-day") ?? null;
+	return (target as HTMLElement | null)?.closest?.(DAY_CELLS)?.getAttribute("data-day") ?? null;
+}
+
+function dayOf(el: HTMLElement): string {
+	return el.getAttr("data-day") ?? "";
+}
+
+/** The element under the pointer, or the closest one when it's beside them all. */
+function nearest(els: HTMLElement[], { clientX: x, clientY: y }: MouseEvent): HTMLElement {
+	const distance = (el: HTMLElement) => {
+		const { left, right, top, bottom } = el.getBoundingClientRect();
+		return Math.hypot(Math.max(left - x, 0, x - right), Math.max(top - y, 0, y - bottom));
+	};
+	return els.reduce((best, el) => (distance(el) < distance(best) ? el : best));
 }
 
 function positionBlock(block: HTMLElement, start: number, end: number): void {

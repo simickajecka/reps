@@ -24,9 +24,14 @@ export const SLOT_SNAP = 30;
 /**
  * The time range between where a drag was pressed and where it is now, in
  * minutes. The pressed half hour is always in it, whichever way the drag goes.
+ * A drag straight across days hardly moves up or down, so it says nothing about
+ * the length; pass `flatLength` to use that instead.
  */
-export function draggedRange(pressed: number, current: number): { start: number; end: number } {
+export function draggedRange(pressed: number, current: number, flatLength?: number): { start: number; end: number } {
 	const slot = Math.min(Math.floor(Math.max(pressed, 0) / SLOT_SNAP) * SLOT_SNAP, DAY_MINUTES - SLOT_SNAP);
+	if (flatLength !== undefined && Math.abs(current - pressed) < SLOT_SNAP) {
+		return { start: slot, end: Math.min(slot + flatLength, DAY_MINUTES) };
+	}
 	const edge = Math.max(0, Math.min(DAY_MINUTES, snap(current, DRAG_SNAP)));
 	return { start: Math.min(slot, edge), end: Math.max(slot + SLOT_SNAP, edge) };
 }

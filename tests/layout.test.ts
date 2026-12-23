@@ -60,6 +60,12 @@ describe("draggedRange", () => {
 		expect(range("10:05", "10:08")).toEqual(["10:00", "10:30"]);
 	});
 
+	it("uses the given length when the drag goes straight across days", () => {
+		expect(draggedRange(605, 620, 60)).toEqual({ start: 600, end: 660 });
+		expect(draggedRange(605, 720, 60)).toEqual({ start: 600, end: 720 });
+		expect(draggedRange(1430, 1430, 60)).toEqual({ start: 1410, end: 1440 });
+	});
+
 	it("works when dragged upwards", () => {
 		expect(range("12:10", "09:58")).toEqual(["10:00", "12:30"]);
 	});

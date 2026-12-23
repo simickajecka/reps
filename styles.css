@@ -608,6 +608,20 @@
 	border-left: 1px solid var(--reps-line);
 }
 
+.reps-tl-day,
+.reps-tl-allday,
+.reps-gw-cell {
+	-webkit-user-select: none;
+	user-select: none;
+	-webkit-touch-callout: none;
+}
+
+/* These stick over the hours, so a picked day needs a solid color. */
+.reps-tl-day.is-selected,
+.reps-tl-allday.is-selected {
+	background-color: color-mix(in srgb, var(--reps-accent) 14%, var(--reps-card));
+}
+
 .reps-tl-allday.is-drop-target {
 	background-color: var(--reps-accent-soft);
 }
@@ -812,6 +826,11 @@
 	border-right: none;
 }
 
+.reps-gw-cell.is-selected {
+	background-color: var(--reps-accent-soft);
+	box-shadow: inset 0 0 0 1.5px var(--reps-accent);
+}
+
 .reps-gw-cell.is-drop-target {
 	background-color: var(--reps-accent-faint);
 }
@@ -991,7 +1010,7 @@
 	box-shadow: inset 0 0 0 1.5px var(--reps-accent);
 }
 
-/* What to do with the picked days; floats over the bottom of the month. */
+/* What to do with the picked days; floats over the bottom of the planner. */
 .reps-select-bar {
 	position: absolute;
 	left: 50%;

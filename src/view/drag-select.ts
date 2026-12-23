@@ -1,5 +1,4 @@
-// Press-and-drag selection, used for hours in the time grid and days in the
-// month. A mouse selects as soon as it moves. A finger has to hold first, so
+// Press-and-drag selection, used for hours in the time grid and for whole days. A mouse selects as soon as it moves. A finger has to hold first, so
 // that swiping still scrolls.
 
 const HOLD_MS = 350;
@@ -9,7 +8,7 @@ const SCROLL_STEP = 8;
 
 export interface DragSelect {
 	/** Scrolls when the pointer is held at its top or bottom edge. */
-	scroller: HTMLElement;
+	scroller?: HTMLElement;
 	/** Whether a press here may start a selection. */
 	accepts(press: PointerEvent): boolean;
 	start(press: PointerEvent): void;
@@ -38,14 +37,15 @@ export function onDragSelect(el: HTMLElement, select: DragSelect): void {
 			held = touch;
 			select.start(press);
 			select.move(last);
-			scrolling = win.setInterval(scrollAtEdge, 30);
+			const { scroller } = select;
+			if (scroller) scrolling = win.setInterval(() => scrollAtEdge(scroller), 30);
 		};
-		const scrollAtEdge = () => {
-			const { top, bottom } = select.scroller.getBoundingClientRect();
+		const scrollAtEdge = (scroller: HTMLElement) => {
+			const { top, bottom } = scroller.getBoundingClientRect();
 			const step = last.clientY > bottom - EDGE_PX ? SCROLL_STEP : last.clientY < top + EDGE_PX ? -SCROLL_STEP : 0;
-			const before = select.scroller.scrollTop;
-			select.scroller.scrollTop += step;
-			if (select.scroller.scrollTop !== before) select.move(last);
+			const before = scroller.scrollTop;
+			scroller.scrollTop += step;
+			if (scroller.scrollTop !== before) select.move(last);
 		};
 		const onMove = (event: PointerEvent) => {
 			if (event.pointerId !== press.pointerId) return;

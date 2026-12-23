@@ -217,6 +217,96 @@
 	background-color: var(--interactive-accent-hover);
 }
 
+/* the goals of a year */
+
+.reps-modal.reps-goals-modal {
+	width: min(620px, 92vw);
+}
+
+.reps-goals-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	margin-bottom: var(--size-4-2);
+	color: var(--reps-accent);
+}
+
+.reps-goals-year svg {
+	display: block;
+	height: 46px;
+}
+
+.reps-goals-done {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	padding: 2px 0;
+	color: var(--text-muted);
+	font-size: var(--font-ui-small);
+	text-decoration: line-through;
+}
+
+.reps-goals-done-mark {
+	display: inline-flex;
+	color: var(--reps-accent);
+}
+
+.reps-goals-done-mark svg {
+	width: 14px;
+	height: 14px;
+}
+
+.reps-goals-row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px;
+	padding: 8px 0;
+	border-bottom: 1px solid var(--reps-line);
+}
+
+.reps-modal .reps-goals-text {
+	flex: 1 1 220px;
+	min-width: 0;
+	height: 34px;
+	padding: 0;
+	border: none;
+	background: transparent;
+	box-shadow: none;
+	color: var(--text-normal);
+	font-family: inherit;
+	font-size: 1.05em;
+}
+
+.reps-modal .reps-goals-text:focus,
+.reps-modal .reps-goals-text:focus-visible {
+	border: none;
+	outline: none;
+	box-shadow: none;
+}
+
+.reps-goals-more {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+}
+
+.reps-modal .reps-goals-tag {
+	box-sizing: border-box;
+	width: 104px;
+}
+
+.reps-goals-modal .reps-error {
+	margin-top: 6px;
+}
+
+.reps-goals-hint {
+	flex: 1;
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+	line-height: 1.4;
+}
+
 .is-phone .reps-modal-container {
 	justify-content: flex-end;
 }
@@ -374,6 +464,90 @@
 	height: 18px;
 }
 
+/* the year's goals, above the week */
+
+.reps-goals {
+	display: flex;
+	align-items: center;
+	gap: var(--size-4-2);
+	margin: 0 var(--size-4-3) var(--size-4-2);
+	padding: 6px var(--size-4-2);
+	border-radius: 12px;
+	background-color: var(--reps-card);
+}
+
+.reps-planner .reps-goals-label {
+	display: flex;
+	flex: none;
+	gap: 6px;
+	height: auto;
+	padding: 2px 6px;
+	border: none;
+	background: transparent;
+	color: var(--reps-accent);
+	font-size: var(--font-ui-small);
+	font-weight: 600;
+}
+
+.reps-goals-strip {
+	display: flex;
+	flex: 1;
+	align-items: stretch;
+	gap: 6px;
+	min-width: 0;
+	overflow-x: auto;
+	scrollbar-width: none;
+}
+
+.reps-goal {
+	--reps-ink: var(--reps-accent);
+	display: flex;
+	flex: 1 0 176px;
+	align-items: center;
+	gap: 8px;
+	box-sizing: border-box;
+	min-width: 0;
+	padding: 5px 4px 5px 10px;
+	border-radius: 9px;
+	background-color: var(--background-modifier-hover);
+	font-size: var(--font-ui-smaller);
+	line-height: 1.35;
+	cursor: pointer;
+}
+
+.reps-goal.is-idle {
+	background-color: var(--reps-accent-soft);
+}
+
+.reps-goal-text {
+	flex: 1;
+	min-width: 0;
+}
+
+.reps-goal-name {
+	overflow: hidden;
+	font-weight: 600;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.reps-goal-facts {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0 8px;
+	color: var(--text-muted);
+}
+
+.reps-goal.is-idle .reps-goal-work {
+	color: var(--reps-accent);
+	font-weight: 600;
+}
+
+.reps-goal-late {
+	color: var(--text-error);
+	font-weight: 600;
+}
+
 /* overdue */
 
 .reps-overdue {
@@ -457,6 +631,21 @@
 
 .reps-bar:hover {
 	background-color: color-mix(in srgb, var(--reps-tone) 32%, var(--reps-card));
+}
+
+/* The deadline of a year's goal. */
+.reps-bar.is-goal {
+	--reps-tone: var(--reps-accent);
+}
+
+.reps-bar-goal {
+	display: inline-flex;
+	flex: none;
+}
+
+.reps-bar-goal svg {
+	width: 12px;
+	height: 12px;
 }
 
 .reps-bar-text {
@@ -1310,9 +1499,13 @@
 
 .reps-years-year {
 	display: flex;
+	flex-direction: column;
 	align-items: center;
 	justify-content: center;
+	min-width: 0;
 	cursor: pointer;
+	/* Two quick taps open the goals; they must not zoom. */
+	touch-action: manipulation;
 }
 
 .reps-handwriting {
@@ -1324,6 +1517,34 @@
 
 .reps-years-year > svg {
 	height: clamp(50px, min(15cqh, 24cqw), 122px);
+}
+
+/* A little smaller, to make room for the goals under them. */
+.reps-years-grid.has-goals .reps-years-year > svg {
+	height: clamp(42px, min(11cqh, 20cqw), 96px);
+}
+
+.reps-years-goals {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: 0 16px;
+	max-width: 100%;
+	color: var(--text-muted);
+	font-size: var(--font-ui-small);
+	line-height: 1.4;
+}
+
+.reps-years-goals > span {
+	overflow: hidden;
+	max-width: 100%;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.reps-years-goals > .is-done {
+	color: var(--text-faint);
+	text-decoration: line-through;
 }
 
 .reps-years-year > span {
@@ -1537,6 +1758,37 @@
 		display: none;
 	}
 
+	/* One line per goal, so that the names stay readable. */
+	.reps-goals-label > :first-child {
+		display: none;
+	}
+
+	.reps-goals-strip {
+		flex-direction: column;
+		gap: 4px;
+	}
+
+	.reps-goal {
+		flex: none;
+		padding-block: 1px;
+	}
+
+	.reps-goal-text {
+		display: flex;
+		align-items: center;
+		gap: 12px;
+	}
+
+	.reps-goal-name {
+		flex: 1;
+	}
+
+	.reps-goal-facts {
+		flex-wrap: nowrap;
+		gap: 12px;
+		white-space: nowrap;
+	}
+
 	.reps-title-short {
 		display: inline;
 	}
@@ -1605,9 +1857,32 @@
 		background-color: var(--reps-tone);
 	}
 
+	.reps-cell-list .reps-bar-goal,
 	.reps-cell-list .reps-bar-text,
 	.reps-more {
 		display: none;
+	}
+}
+
+/* Phones: the goals are cards to swipe through; the one without any work comes first. */
+@container reps (max-width: 480px) {
+	.reps-goals-strip {
+		flex-direction: row;
+		gap: 6px;
+	}
+
+	.reps-goal {
+		flex: 1 0 86%;
+		padding-block: 5px;
+	}
+
+	.reps-goal-text {
+		display: block;
+	}
+
+	.reps-goal-facts {
+		flex-wrap: wrap;
+		gap: 0 10px;
 	}
 }
 

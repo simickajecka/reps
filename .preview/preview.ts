@@ -1,4 +1,4 @@
-import { Events, TFile } from "obsidian";
+import { TFile } from "obsidian";
 import { PlannerView } from "../src/view/planner";
 import { QuickAddModal } from "../src/modal";
 import { FocusController } from "../src/focus/controller";
@@ -7,7 +7,8 @@ import { HabitStore } from "../src/habits/store";
 import { HabitsView } from "../src/habits/view";
 import { formatTask, parseTask, tasksToAdd, type TaskDefaults } from "../src/parser";
 import { DEFAULT_SETTINGS } from "../src/settings";
-import { parseTaskLine, removeTask } from "../src/tasks/line";
+import { appendToInbox } from "../src/inbox";
+import { TaskStore } from "../src/tasks/store";
 import { addDays, todayISO } from "../src/dates";
 
 const t = todayISO();
@@ -39,11 +40,8 @@ const lines = [
 	`- [ ] Hand in thesis #study ⏫ 📅 ${d(560)}`,
 	`- [ ] Renew driving licence ⏳ ${d(1290)}`,
 ];
-const toRef = (raw: string, line: number) => ({ id: `Inbox.md:${line}`, path: "Inbox.md", line, raw, task: parseTaskLine(raw)! });
-const refs = lines.map(toRef);
-const storeEvents = new Events();
 
-// A tiny in-memory vault with habit notes and a focus log.
+// A tiny in-memory vault with tasks, habit notes and a focus log. ?goals adds goals for next year.
 const files = new Map<string, { content: string; fm: Record<string, unknown> }>();
 const note = (path: string, fm: Record<string, unknown>, body: string[]) =>
 	files.set(path, { fm, content: `---\n${Object.entries(fm).map(([k, v]) => `${k}: ${v}`).join("\n")}\n---\n${body.join("\n")}\n` });
@@ -60,10 +58,23 @@ const log = [
 	`- ${d(-1)} 10:00 - 10:25 🍅 25m GRPO #learn`, `- ${d(0)} 08:10 - 08:35 🍅 25m Read GRPO paper #learn`, `- ${d(0)} 08:40 - 09:05 🍅 25m Read GRPO paper #learn`,
 ];
 files.set("Focus log.md", { fm: {}, content: log.join("\n") + "\n" });
+files.set("Inbox.md", { fm: {}, content: lines.join("\n") + "\n" });
+const q = new URLSearchParams(location.search);
+const nextYear = Number(t.slice(0, 4)) + 1;
+if (q.has("goals")) {
+	files.set(`Years/${nextYear}.md`, {
+		fm: {},
+		content: [
+			`- [ ] Finish the ML study guide #learn 📅 ${nextYear}-03-31`,
+			`- [ ] Valuation model in use #work 📅 ${nextYear}-06-30`,
+			`- [ ] Run a half marathon #running 📅 ${nextYear}-10-17`,
+		].join("\n") + "\n",
+	});
+}
 
 const handlers: Record<string, Function[]> = {};
 const app: any = {
-	workspace: { requestSaveLayout() {}, getLeavesOfType: () => [], openLinkText() {}, getLeaf: () => ({ openFile() {} }) },
+	workspace: { requestSaveLayout() {}, onLayoutReady: (fn: () => void) => fn(), getLeavesOfType: () => [], openLinkText() {}, getLeaf: () => ({ openFile() {} }) },
 	vault: {
 		on: (name: string, fn: Function) => ((handlers[name] ??= []).push(fn), {}),
 		getAbstractFileByPath: (p: string) => (files.has(p) ? new TFile(p) : null),
@@ -73,38 +84,39 @@ const app: any = {
 			const entry = files.get(f.path)!;
 			entry.content = fn(entry.content);
 			(window as any).__lastWrite = [f.path, entry.content];
-			await plugin.habits.index(f);
+			await indexed(f);
+		},
+		createFolder: async () => {},
+		create: async (path: string, content: string) => {
+			files.set(path, { fm: {}, content });
+			await indexed(new TFile(path));
+			return new TFile(path);
 		},
 	},
-	metadataCache: { getFileCache: (f: TFile) => ({ frontmatter: files.get(f.path)?.fm }) },
+	metadataCache: {
+		getFileCache: (f: TFile) => {
+			const { fm, content } = files.get(f.path)!;
+			const listItems = content.split("\n").flatMap((text, line) => {
+				const task = /^\s*[-*+] \[(.)\]/.exec(text)?.[1];
+				return task === undefined ? [] : [{ task, position: { start: { line } } }];
+			});
+			return { frontmatter: fm, listItems };
+		},
+	},
 };
+const indexed = (f: TFile) => Promise.all([plugin.habits.index(f), plugin.store.indexFile(f)]);
 
-(window as any).__writes = [];
 (window as any).__adds = [];
-const q = new URLSearchParams(location.search);
 const plugin: any = {
 	settings: { ...DEFAULT_SETTINGS, defaultView: q.get("mode") ?? "week", focusMinutes: Number(q.get("focus") ?? 25) },
-	store: { all: () => refs, on: (name: string, fn: () => void) => storeEvents.on(name, fn), tasksApi: () => undefined, updateLine: async (ref: any, transform: (l: string) => string) => {
-			const raw = transform(ref.raw);
-			(window as any).__writes.push([ref.raw, raw]);
-			refs[ref.line] = toRef(raw, ref.line);
-			storeEvents.trigger("changed");
-		},
-		removeLine: async (ref: any) => {
-			const left = removeTask(refs.map((r) => r.raw), ref.line);
-			(window as any).__writes.push([ref.raw, null]);
-			refs.splice(0, refs.length, ...left.map(toRef));
-			storeEvents.trigger("changed");
-		},
-	},
+	store: new TaskStore(app, () => ""),
 	openQuickAdd: (text: string, defaults: TaskDefaults, onClosed?: (added: boolean) => void) => {
 		const add = async (typed: string, chosen: TaskDefaults) => {
 			for (const task of tasksToAdd(parseTask(typed), chosen)) {
 				const raw = formatTask(task);
 				(window as any).__adds.push(raw);
-				refs.push(toRef(raw, refs.length));
+				await appendToInbox(app, "Inbox.md", raw);
 			}
-			storeEvents.trigger("changed");
 		};
 		new QuickAddModal(app, text, defaults, "Inbox", add, onClosed).open();
 	},
@@ -134,7 +146,7 @@ function mount(view: any, type: string) {
 	new ResizeObserver(() => view.onResize()).observe(leaf);
 }
 
-void plugin.habits.rebuild().then(() => {
+void Promise.all([plugin.habits.rebuild(), plugin.store.rebuild()]).then(() => {
 	const which = q.get("view") ?? "planner";
 	if (q.get("modal")) {
 		const modal = new QuickAddModal(app, q.get("modal") ?? "", { date: t, startTime: "10:00", endTime: "12:00" }, "Inbox", async () => {});

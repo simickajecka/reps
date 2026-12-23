@@ -57,6 +57,16 @@ Reps writes a due date only when the input says `due` or `by`.
 
 New tasks go to the end of one inbox note (`Inbox.md` by default). The inbox holds tasks that aren't sorted yet. Sorting a task means giving it a date or priority, or moving it into the note it belongs to.
 
+## Goals
+
+The goals of a year are tasks in a note named after it in the `Years` folder, like `Years/2027.md`, with a tag and a due date:
+
+```markdown
+- [ ] Valuation model in use #work 📅 2027-06-30
+```
+
+Tasks and focus sessions with the same tag count as work on the goal. If a goal has several tags, the first one counts.
+
 ## Tags
 
 Tags are kept in the description where they were typed. Reps doesn't require any particular tags. A suggested set for areas of life:

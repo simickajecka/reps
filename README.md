@@ -79,8 +79,9 @@ Reps keeps everything as plain notes in your vault, so you can read and edit the
 - **Tasks:** the `Inbox` note, and any other note where you write tasks
 - **Habits:** one note per habit in the `Habits` folder
 - **Focus sessions:** the `Focus log` note
+- **Goals for a year:** one note per year in the `Years` folder, like `Years/2027`
 
-You can rename these in Settings → Reps.
+You can rename the first three in Settings → Reps.
 
 ### On iPhone and iPad
 
@@ -133,6 +134,14 @@ While you type, the date chip shows the day and time it found, so you can check 
 - Open tasks from past days collect in an **Overdue** box above today, with **Move all to today**.
 - Filter by tag, and show or hide completed tasks.
 - Colors follow your accent color in Settings → Appearance. Tasks are tinted by priority: pink for high, orange for medium, blue for low and gray for none.
+
+### Goals for a year
+
+Double-click a year in the five-year view (double-tap on a phone) and write up to three things you want to finish that year, each with a tag and a deadline. They show under the year.
+
+**Week** then shows them on top, with the time left and what that week does for each: its tasks and focus time with the same tag. A goal nothing is planned for comes first. Press its **+** to add a task for it, or click the goal to edit it. Tick it when you've reached it. Once a year has no open goals, Week shows the next year's.
+
+The deadlines are on the calendar too, marked with a flag.
 
 ## Habits
 

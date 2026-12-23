@@ -16,6 +16,9 @@ import {
 } from "../dates";
 import type RepsPlugin from "../main";
 import { EditTaskModal } from "../edit-modal";
+import { type FocusRecord, parseRecords } from "../focus/log";
+import { currentGoals, goalYear, goalsOf, readGoal, timeLeft, workLabel, workOn } from "../goals";
+import { YearGoalsModal } from "../goals-modal";
 import { type Priority, withTaskTag } from "../parser";
 import { applyEdit, setDateField, setPriority, setTime, toggleDone } from "../tasks/line";
 import type { TaskRef } from "../tasks/store";
@@ -54,6 +57,8 @@ const MONTH_CELL_LIMIT = 3;
 /** Days with this many tasks or more get the strongest tint in Year. */
 const YEAR_FULL_DAY = 4;
 const DOUBLE_CLICK_MS = 500;
+/** How long a tap on a year waits for a second one before it opens the year. */
+const DOUBLE_TAP_MS = 300;
 const ROMAN_MONTHS = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII"];
 const MORNING = 8 * 60;
 
@@ -94,6 +99,10 @@ export class PlannerView extends ItemView {
 	private yearMode: YearMode = "year";
 	private yearClickedAt = -Infinity;
 	private readonly ticker = new Ticker();
+	/** The year tapped once, while a second tap can still come. */
+	private tappedYear: string | undefined;
+	private yearTapTimer: number | undefined;
+	private focusRecords: FocusRecord[] = [];
 	private tag = "";
 	private showDone = false;
 	private weekLayout: WeekLayout = "timeline";
@@ -168,6 +177,14 @@ export class PlannerView extends ItemView {
 		this.contentEl.addEventListener("wheel", (event) => this.onWheel(event), { passive: false });
 		this.registerEvent(this.plugin.store.on("changed", () => this.scheduleRefresh()));
 		this.registerEvent(this.plugin.habits.on("changed", () => this.scheduleRefresh()));
+		const onFile = (file: { path: string }) => {
+			if (file.path === this.plugin.focusLogFile()) void this.loadFocus();
+		};
+		this.registerEvent(this.app.vault.on("modify", onFile));
+		this.registerEvent(this.app.vault.on("create", onFile));
+		this.registerEvent(this.app.vault.on("delete", onFile));
+		// After a start of Obsidian its notes can only be read once it's ready.
+		this.app.workspace.onLayoutReady(() => void this.loadFocus());
 		// Keep "today" and the now line current.
 		this.registerInterval(window.setInterval(() => this.scheduleRefresh(), 5 * 60 * 1000));
 		this.refresh();
@@ -182,7 +199,15 @@ export class PlannerView extends ItemView {
 	async onClose(): Promise<void> {
 		this.stopWaiting?.();
 		this.ticker.close();
+		this.forgetYearTap();
 		window.clearTimeout(this.renderTimer);
+	}
+
+	/** Focus time counts as work on the year's goals. */
+	private async loadFocus(): Promise<void> {
+		const file = this.app.vault.getAbstractFileByPath(this.plugin.focusLogFile());
+		this.focusRecords = file instanceof TFile ? parseRecords(await this.app.vault.cachedRead(file)) : [];
+		this.scheduleRefresh();
 	}
 
 	refresh(): void {
@@ -200,6 +225,7 @@ export class PlannerView extends ItemView {
 		const layout = this.mode === "week" ? `week-${this.weekLayout}` : this.mode;
 
 		this.renderHeader(root, days);
+		if (this.mode === "week") this.renderGoals(root, days, today);
 		if (!this.isOverview() && days.includes(today)) {
 			if (this.plugin.settings.showHabitsInPlanner) this.renderHabits(root, today);
 			this.renderOverdue(root, tasks, today);
@@ -290,6 +316,7 @@ export class PlannerView extends ItemView {
 
 	/** Moves a whole view back or forward. A swiped week keeps its first day of the week. */
 	private stepView(direction: 1 | -1): void {
+		this.forgetYearTap();
 		this.anchor = stepAnchor(this.mode, this.anchor, direction);
 		if (this.weekFrom) this.weekFrom = addDays(this.weekFrom, 7 * direction);
 		this.refresh();
@@ -297,12 +324,14 @@ export class PlannerView extends ItemView {
 
 	/** Shows the view around a day, with the week back on its usual start. */
 	private goTo(day: string): void {
+		this.forgetYearTap();
 		this.anchor = day;
 		this.weekFrom = undefined;
 		this.refresh();
 	}
 
 	private setMode(mode: ViewMode): void {
+		this.forgetYearTap();
 		this.mode = mode;
 		this.weekFrom = undefined;
 		this.selectedDays.clear();
@@ -432,6 +461,63 @@ export class PlannerView extends ItemView {
 		if (first.getMonth() === last.getMonth()) return monthYear(last, "long");
 		const sameYear = first.getFullYear() === last.getFullYear();
 		return `${sameYear ? first.toLocaleDateString(undefined, { month: length }) : monthYear(first)} – ${monthYear(last)}`;
+	}
+
+	// ----------------------------------------------------------------- goals
+
+	/** The year's goals above the week, with what this week does for each. */
+	private renderGoals(root: HTMLElement, days: string[], today: string): void {
+		const from = days.includes(today) ? today : days[0];
+		const all = this.plugin.store.all();
+		const goals = currentGoals(all, from.slice(0, 4));
+		const year = goals.length ? goalYear(goals[0].path) : undefined;
+		if (!year) return;
+
+		const strip = root.createDiv("reps-goals");
+		const label = strip.createEl("button", { cls: "reps-goals-label", attr: { "aria-label": `Edit the goals for ${year}` } });
+		label.createSpan({ text: "Goals" });
+		label.createSpan({ cls: "reps-count", text: year });
+		label.addEventListener("click", () => this.editGoals(year));
+
+		const list = strip.createDiv("reps-goals-strip");
+		const items = goals.map((ref) => {
+			const goal = readGoal(ref.task, this.plugin.settings.taskTag);
+			return { ref, goal, work: workLabel(workOn(goal, days, all, this.focusRecords)) };
+		});
+		// A goal nothing is planned for comes first.
+		for (const { ref, goal, work } of items.sort((a, b) => Number(a.work !== "") - Number(b.work !== ""))) {
+			const item = list.createDiv("reps-goal");
+			item.toggleClass("is-idle", !work);
+			const check = item.createDiv({
+				cls: "reps-check",
+				attr: { role: "checkbox", "aria-checked": "false", "aria-label": "Reached" },
+			});
+			check.addEventListener("click", (event) => {
+				event.stopPropagation();
+				void this.toggle(ref);
+			});
+
+			const text = item.createDiv("reps-goal-text");
+			text.createDiv({ cls: "reps-goal-name", text: displayText(goal.text) });
+			const facts = text.createDiv("reps-goal-facts");
+			if (goal.deadline) {
+				const left = timeLeft(from, goal.deadline);
+				facts.createSpan({ text: left }).toggleClass("reps-goal-late", goal.deadline < from);
+			}
+			if (goal.tag) {
+				facts.createSpan({ cls: "reps-goal-work", text: work || "Nothing planned" });
+				iconButton(item, "plus", `Add a task for this goal (${goal.tag})`, () =>
+					this.plugin.openQuickAdd(`${goal.tag} `, { date: from }),
+				);
+			}
+			item.addEventListener("click", () => this.editGoals(year));
+		}
+	}
+
+	private editGoals(year: string): void {
+		const { taskTag, addCreatedDate } = this.plugin.settings;
+		const created = addCreatedDate ? todayISO() : undefined;
+		new YearGoalsModal(this.app, this.plugin.store, year, { taskTag, created }).open();
 	}
 
 	// ---------------------------------------------------------------- habits
@@ -878,10 +964,11 @@ export class PlannerView extends ItemView {
 		this.makeDaySelect(grid, body);
 	}
 
-	/** Five years. Click one to open it, or hold it to choose a month. */
+	/** Five years with their goals. Click one to open it, twice to write goals, or hold it to choose a month. */
 	private renderFiveYears(root: HTMLElement, days: string[], today: string): void {
 		const body = root.createDiv("reps-body reps-years");
 		const grid = body.createDiv("reps-years-grid");
+		const tasks = this.plugin.store.all();
 		for (const first of days.filter((day) => day.endsWith("-01-01"))) {
 			const year = grid.createDiv("reps-years-year");
 			year.setAttr("data-year", first);
@@ -889,12 +976,37 @@ export class PlannerView extends ItemView {
 			// The text is only for screen readers.
 			year.createSpan({ text: yearName(first) });
 			year.appendChild(handwriting(yearName(first)));
-			year.addEventListener("click", () => {
-				this.anchor = first;
-				this.setMode("year");
-			});
+			const goals = goalsOf(tasks, first.slice(0, 4));
+			if (goals.length) {
+				grid.addClass("has-goals");
+				const list = year.createDiv("reps-years-goals");
+				for (const { task } of goals) {
+					list.createSpan({ text: displayText(task.text) }).toggleClass("is-done", isDone({ task }));
+				}
+			}
+			year.addEventListener("click", () => this.onYearTap(first));
 		}
 		this.makeMonthDial(grid, body);
+	}
+
+	/** One tap opens the year, once it's clear that no second one follows. Two open its goals. */
+	private onYearTap(first: string): void {
+		const twice = this.tappedYear === first;
+		this.forgetYearTap();
+		if (twice) {
+			this.editGoals(first.slice(0, 4));
+			return;
+		}
+		this.tappedYear = first;
+		this.yearTapTimer = window.setTimeout(() => {
+			this.anchor = first;
+			this.setMode("year");
+		}, DOUBLE_TAP_MS);
+	}
+
+	private forgetYearTap(): void {
+		window.clearTimeout(this.yearTapTimer);
+		this.tappedYear = undefined;
 	}
 
 	/** Hold a year for its months, drag the wheel to one and let go to open it. */
@@ -913,6 +1025,7 @@ export class PlannerView extends ItemView {
 			accepts: () => true,
 			start: (press) => {
 				this.selecting = true;
+				this.forgetYearTap();
 				this.ticker.unlock();
 				const year = nearest(years, press);
 				const start = (year.getAttr("data-year") ?? "").slice(0, 5);
@@ -1099,6 +1212,10 @@ export class PlannerView extends ItemView {
 				bar.toggleClass("is-done", !done);
 				void this.toggle(ref);
 			});
+		}
+		if (goalYear(ref.path)) {
+			bar.addClass("is-goal");
+			setIcon(bar.createSpan("reps-bar-goal"), "flag");
 		}
 		if (options.time && task.startTime) bar.createSpan({ cls: "reps-bar-time", text: task.startTime });
 		bar.createSpan({ cls: "reps-bar-text", text: displayText(task.text) });
@@ -1327,7 +1444,7 @@ function iconButton(parent: HTMLElement, icon: string, label: string, onClick: (
 	return button;
 }
 
-function isDone(ref: TaskRef): boolean {
+function isDone(ref: Pick<TaskRef, "task">): boolean {
 	return ref.task.status === "x" || ref.task.status === "X";
 }
 

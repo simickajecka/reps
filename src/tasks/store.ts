@@ -1,5 +1,5 @@
 import { App, Events, TAbstractFile, TFile } from "obsidian";
-import { type TaskLine, parseTaskLine } from "./line";
+import { type TaskLine, parseTaskLine, removeTask } from "./line";
 
 export interface TaskRef {
 	/** path:line; changes when lines above the task move. */
@@ -74,6 +74,21 @@ export class TaskStore extends Events {
 
 	/** Rewrites one task line. Throws if the line can't be found any more. */
 	async updateLine(ref: TaskRef, transform: (line: string) => string): Promise<void> {
+		await this.editFile(ref, (lines, index, eol) => {
+			lines[index] = transform(lines[index]).split("\n").join(eol);
+			return lines;
+		});
+	}
+
+	/** Deletes one task line from its note. */
+	async removeLine(ref: TaskRef): Promise<void> {
+		await this.editFile(ref, removeTask);
+	}
+
+	private async editFile(
+		ref: TaskRef,
+		change: (lines: string[], index: number, eol: string) => string[],
+	): Promise<void> {
 		const file = this.app.vault.getAbstractFileByPath(ref.path);
 		if (!(file instanceof TFile)) throw new Error(`${ref.path} no longer exists`);
 
@@ -85,8 +100,7 @@ export class TaskStore extends Events {
 				index = lines.indexOf(ref.raw);
 				if (index < 0) throw new Error("The task changed since it was loaded. Try again.");
 			}
-			lines[index] = transform(lines[index]).split("\n").join(eol);
-			return lines.join(eol);
+			return change(lines, index, eol).join(eol);
 		});
 	}
 

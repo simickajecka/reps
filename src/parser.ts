@@ -123,11 +123,7 @@ export function parseTask(input: string, now: Date = new Date()): ParsedTask {
 }
 
 export function formatTask(task: ParsedTask, options: FormatOptions = {}): string {
-	let description = task.description;
-	const taskTag = options.taskTag?.trim();
-	if (taskTag && !hasTag(description, taskTag)) {
-		description = `${taskTag} ${description}`;
-	}
+	const description = withTaskTag(task.description, options.taskTag);
 
 	const time = task.startTime ? `${task.startTime}${task.endTime ? ` - ${task.endTime}` : ""} ` : "";
 	const parts = [`- [ ] ${time}${description}`];
@@ -136,6 +132,12 @@ export function formatTask(task: ParsedTask, options: FormatOptions = {}): strin
 	if (task.scheduled) parts.push(`⏳ ${task.scheduled}`);
 	if (task.due) parts.push(`📅 ${task.due}`);
 	return parts.join(" ");
+}
+
+/** Adds the Tasks global filter tag when it's set and missing. */
+export function withTaskTag(description: string, taskTag = ""): string {
+	const tag = taskTag.trim();
+	return tag && !hasTag(description, tag) ? `${tag} ${description}` : description;
 }
 
 interface FoundDate {

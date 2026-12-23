@@ -52,6 +52,7 @@ Run **Open planner**. Your task is on tomorrow at 18:00.
 - In **Month**, drag through days or Ctrl-click them (Cmd-click on a Mac) to put the same task on all of them.
 - On desktop, drag a task to move it, or drag its bottom edge to make it longer.
 - Tick the box on a task when it's done.
+- Click a task to change its text, day, time or priority, or to delete it.
 - Right-click a task (long-press on a phone) to move it to today or tomorrow, change its priority or start a focus session on it.
 
 ### 5. Start a habit
@@ -124,7 +125,8 @@ While you type, the date chip shows the day and time it found, so you can check 
 - To cancel, press Esc while you drag. To close the task box, click outside it, press Esc or use its ×. Picked days are cleared by clicking beside the month, with Esc, or with the × in the bar below it.
 - On desktop, drag a block to another time or day, or drag its bottom edge to change how long it lasts (15 minute steps). Drag a task into the All day row to remove its time.
 - Check tasks off on the bar. With the Tasks plugin installed, Reps uses it to do this, so repeating tasks get their next date and your Tasks settings apply.
-- Right-click or long-press a task for Today, Tomorrow, Next week, Make all-day, priority and Open note.
+- Click a task to edit its text, day, time and priority, delete it, or open its note. The text is saved as you write it, so a word like `Friday` doesn't move the task. A task with lines under it can only be deleted in its note.
+- Right-click or long-press a task for Edit, Today, Tomorrow, Next week, Make all-day, priority and Open note.
 - Open tasks from past days collect in an **Overdue** box above today, with **Move all to today**.
 - Filter by tag, and show or hide completed tasks.
 - Colors follow your accent color in Settings → Appearance. Tasks are tinted by priority: pink for high, orange for medium, blue for low and gray for none.

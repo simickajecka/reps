@@ -61,6 +61,15 @@ const RECURRENCE_RE = new RegExp(`🔁${VS}\\s*([^${FIELD_START}^]+?)\\s*(?=[${F
 const OTHER_FIELDS_RE = new RegExp(`(?:🆔|⛔|🏁)${VS}\\s*[^\\s${FIELD_START}]*`, "gu");
 const BLOCK_ID_RE = /\s\^[\w-]+\s*$/;
 const TAG_RE = /(^|\s)(#[^\s#]+)/g;
+const ALL_FIELDS_RE = new RegExp(
+	[
+		`(?:${Object.values(DATE_MARKERS).join("|")})${VS}\\s*\\d{4}-\\d{2}-\\d{2}`,
+		`(?:${PRIORITIES.map(([emoji]) => emoji).join("|")})${VS}`,
+		`🔁${VS}\\s*[^${FIELD_START}^]+?(?=\\s*(?:[${FIELD_START}^]|$))`,
+		`(?:🆔|⛔|🏁)${VS}\\s*[^\\s${FIELD_START}]*`,
+	].join("|"),
+	"gu",
+);
 const TIME_PREFIX_RE = /^([01]?\d|2[0-3]):([0-5]\d)(?:\s*-\s*([01]?\d|2[0-3]):([0-5]\d))?(?=\s|$)\s*/;
 
 function fieldRegex(field: DateField, flags = "u"): RegExp {
@@ -148,6 +157,52 @@ export function setPriority(line: string, priority: Priority | null): string {
 		return updated.slice(0, blockId.index).trimEnd() + ` ${emoji}` + blockId[0];
 	}
 	return `${updated.trimEnd()} ${emoji}`;
+}
+
+/** Replaces the description. The time stays in front and the other fields move behind it, in order. */
+export function setText(line: string, text: string): string {
+	return line.replace(TASK_RE, (_m, head: string, status: string, close: string, rest: string) => {
+		const blockId = BLOCK_ID_RE.exec(rest)?.[0] ?? "";
+		const body = rest.slice(0, rest.length - blockId.length);
+		const fields = Array.from(body.matchAll(ALL_FIELDS_RE), (m) => m[0].trim());
+		const time = TIME_PREFIX_RE.exec(body.replace(ALL_FIELDS_RE, " ").trim())?.[0].trim() ?? "";
+		const parts = [time, text.trim(), ...fields, blockId.trim()].filter(Boolean);
+		return `${head}${status}${close.trimEnd()} ${parts.join(" ")}`;
+	});
+}
+
+export interface TaskEdit {
+	text: string;
+	/** Which date `date` is: the one that puts the task on the calendar. */
+	dateField: "scheduled" | "due";
+	date: string | null;
+	startTime: string | null;
+	endTime: string | null;
+	priority: Priority | null;
+}
+
+/** Applies an edit, leaving every part that didn't change exactly as it was. */
+export function applyEdit(line: string, edit: TaskEdit): string {
+	const task = parseTaskLine(line);
+	if (!task) return line;
+	let next = line;
+	if (edit.text !== task.text) next = setText(next, edit.text);
+	if (edit.startTime !== (task.startTime ?? null) || edit.endTime !== (task.endTime ?? null)) {
+		next = setTime(next, edit.startTime, edit.endTime);
+	}
+	if (edit.date !== (task[edit.dateField] ?? null)) next = setDateField(next, edit.dateField, edit.date);
+	if (edit.priority !== (task.priority ?? null)) next = setPriority(next, edit.priority);
+	return next;
+}
+
+/** The lines without the task at `index`. Throws if subtasks or notes hang under it. */
+export function removeTask(lines: string[], index: number): string[] {
+	const indent = (line: string) => line.length - line.trimStart().length;
+	const next = lines[index + 1] ?? "";
+	if (next.trim() && indent(next) > indent(lines[index])) {
+		throw new Error("This task has lines under it. Open its note to delete it.");
+	}
+	return lines.filter((_line, i) => i !== index);
 }
 
 /** Sets or (with null) removes the leading time. */

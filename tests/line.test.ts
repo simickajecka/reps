@@ -1,5 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { parseTaskLine, setDateField, setPriority, setStatus, setTime, toggleDone } from "../src/tasks/line";
+import {
+	applyEdit,
+	parseTaskLine,
+	removeTask,
+	setDateField,
+	setPriority,
+	setStatus,
+	setText,
+	setTime,
+	type TaskEdit,
+	toggleDone,
+} from "../src/tasks/line";
 
 describe("parseTaskLine", () => {
 	it("reads every field", () => {
@@ -108,5 +119,77 @@ describe("toggleDone", () => {
 
 	it("keeps indentation", () => {
 		expect(setStatus("  - [ ] a", "x")).toBe("  - [x] a");
+	});
+});
+
+describe("setText", () => {
+	it("keeps the time, fields and block id", () => {
+		expect(
+			setText("  - [/] 10:00 - 12:00 read #learn ⏫ 🔁 every week on Friday ➕ 2026-12-01 ⏳ 2026-12-16 🆔 ab12 ^note-1", "write #work"),
+		).toBe("  - [/] 10:00 - 12:00 write #work ⏫ 🔁 every week on Friday ➕ 2026-12-01 ⏳ 2026-12-16 🆔 ab12 ^note-1");
+	});
+
+	it("collects text written between fields", () => {
+		expect(setText("- [ ] call 📅 2026-12-20 mom #family", "call dad")).toBe("- [ ] call dad 📅 2026-12-20");
+	});
+
+	it("takes special characters as they are", () => {
+		expect(setText("- [ ] pay ⏳ 2026-12-16", "pay $& and $1")).toBe("- [ ] pay $& and $1 ⏳ 2026-12-16");
+	});
+});
+
+describe("applyEdit", () => {
+	const line = "- [ ] 10:00 - 12:00 read about Friday #learn ⏫ 📅 2026-12-20 ⏳ 2026-12-16 ^id";
+	const same: TaskEdit = {
+		text: "read about Friday #learn",
+		dateField: "scheduled",
+		date: "2026-12-16",
+		startTime: "10:00",
+		endTime: "12:00",
+		priority: "high",
+	};
+
+	it("changes nothing when nothing was edited", () => {
+		expect(applyEdit(line, same)).toBe(line);
+		const odd = "* [ ]  read   twice ⏳ 2026-12-16  #a ";
+		const task = parseTaskLine(odd);
+		expect(
+			applyEdit(odd, {
+				text: task?.text ?? "",
+				dateField: "scheduled",
+				date: "2026-12-16",
+				startTime: null,
+				endTime: null,
+				priority: null,
+			}),
+		).toBe(odd);
+	});
+
+	it("changes the text, day, time and priority together", () => {
+		const edited = applyEdit(line, {
+			...same,
+			text: "read tomorrow",
+			date: "2026-12-18",
+			startTime: "14:00",
+			endTime: null,
+			priority: "low",
+		});
+		expect(edited).toBe("- [ ] 14:00 read tomorrow 📅 2026-12-20 ⏳ 2026-12-18 🔽 ^id");
+	});
+
+	it("removes the day and time", () => {
+		const edited = applyEdit(line, { ...same, date: null, startTime: null, endTime: null, priority: null });
+		expect(edited).toBe("- [ ] read about Friday #learn 📅 2026-12-20 ^id");
+	});
+});
+
+describe("removeTask", () => {
+	it("removes only the task's line", () => {
+		expect(removeTask(["# Inbox", "- [ ] a", "- [ ] b", ""], 1)).toEqual(["# Inbox", "- [ ] b", ""]);
+		expect(removeTask(["- [ ] a"], 0)).toEqual([]);
+	});
+
+	it("refuses when lines hang under the task", () => {
+		expect(() => removeTask(["- [ ] a", "\t- [ ] sub", "- [ ] b"], 0)).toThrow(/lines under it/);
 	});
 });

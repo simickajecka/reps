@@ -12,8 +12,9 @@ import {
 	type ViewMode,
 } from "../dates";
 import type RepsPlugin from "../main";
-import type { Priority } from "../parser";
-import { setDateField, setPriority, setTime, toggleDone } from "../tasks/line";
+import { EditTaskModal } from "../edit-modal";
+import { type Priority, withTaskTag } from "../parser";
+import { applyEdit, setDateField, setPriority, setTime, toggleDone } from "../tasks/line";
 import type { TaskRef } from "../tasks/store";
 import { displayText } from "../text";
 import { dayState } from "../habits/schedule";
@@ -470,7 +471,7 @@ export class PlannerView extends ItemView {
 
 		block.addEventListener("click", (event) => {
 			event.stopPropagation();
-			if (!this.suppressClick) void this.openTask(ref);
+			if (!this.suppressClick) this.editTask(ref);
 		});
 		block.addEventListener("contextmenu", (event) => this.showTaskMenu(event, ref));
 
@@ -775,7 +776,7 @@ export class PlannerView extends ItemView {
 
 		bar.addEventListener("click", (event) => {
 			event.stopPropagation();
-			void this.openTask(ref);
+			this.editTask(ref);
 		});
 		bar.addEventListener("contextmenu", (event) => this.showTaskMenu(event, ref));
 		this.makeDraggable(bar, ref);
@@ -856,6 +857,7 @@ export class PlannerView extends ItemView {
 		event.stopPropagation();
 		const today = todayISO();
 		const menu = new Menu();
+		menu.addItem((item) => item.setTitle("Edit").setIcon("pencil").onClick(() => this.editTask(ref)));
 		menu.addItem((item) =>
 			item
 				.setTitle(isDone(ref) ? "Reopen" : "Complete")
@@ -938,9 +940,24 @@ export class PlannerView extends ItemView {
 		await this.write(ref, (line) => toggleDone(line, todayISO()));
 	}
 
-	private async write(ref: TaskRef, transform: (line: string) => string): Promise<void> {
+	private editTask(ref: TaskRef): void {
+		new EditTaskModal(this.app, ref.task, dateField(ref), {
+			save: (edit) => {
+				const text = edit.text === ref.task.text ? edit.text : withTaskTag(edit.text, this.plugin.settings.taskTag);
+				return this.write(ref, (line) => applyEdit(line, { ...edit, text }));
+			},
+			remove: () => this.attempt(() => this.plugin.store.removeLine(ref)),
+			openNote: () => void this.openTask(ref),
+		}).open();
+	}
+
+	private write(ref: TaskRef, transform: (line: string) => string): Promise<void> {
+		return this.attempt(() => this.plugin.store.updateLine(ref, transform));
+	}
+
+	private async attempt(change: () => Promise<void>): Promise<void> {
 		try {
-			await this.plugin.store.updateLine(ref, transform);
+			await change();
 		} catch (error) {
 			new Notice(error instanceof Error ? error.message : String(error));
 			this.refresh();

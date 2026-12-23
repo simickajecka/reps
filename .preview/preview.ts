@@ -7,7 +7,7 @@ import { HabitStore } from "../src/habits/store";
 import { HabitsView } from "../src/habits/view";
 import { formatTask, parseTask, tasksToAdd, type TaskDefaults } from "../src/parser";
 import { DEFAULT_SETTINGS } from "../src/settings";
-import { parseTaskLine } from "../src/tasks/line";
+import { parseTaskLine, removeTask } from "../src/tasks/line";
 import { addDays, todayISO } from "../src/dates";
 
 const t = todayISO();
@@ -73,7 +73,19 @@ const app: any = {
 const q = new URLSearchParams(location.search);
 const plugin: any = {
 	settings: { ...DEFAULT_SETTINGS, defaultView: q.get("mode") ?? "week", focusMinutes: Number(q.get("focus") ?? 25) },
-	store: { all: () => refs, on: (name: string, fn: () => void) => storeEvents.on(name, fn), tasksApi: () => undefined, updateLine: async (ref: any, transform: (l: string) => string) => { (window as any).__writes.push([ref.raw, transform(ref.raw)]); } },
+	store: { all: () => refs, on: (name: string, fn: () => void) => storeEvents.on(name, fn), tasksApi: () => undefined, updateLine: async (ref: any, transform: (l: string) => string) => {
+			const raw = transform(ref.raw);
+			(window as any).__writes.push([ref.raw, raw]);
+			refs[ref.line] = toRef(raw, ref.line);
+			storeEvents.trigger("changed");
+		},
+		removeLine: async (ref: any) => {
+			const left = removeTask(refs.map((r) => r.raw), ref.line);
+			(window as any).__writes.push([ref.raw, null]);
+			refs.splice(0, refs.length, ...left.map(toRef));
+			storeEvents.trigger("changed");
+		},
+	},
 	openQuickAdd: (text: string, defaults: TaskDefaults, onClosed?: (added: boolean) => void) => {
 		const add = async (typed: string, chosen: TaskDefaults) => {
 			for (const task of tasksToAdd(parseTask(typed), chosen)) {

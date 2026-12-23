@@ -18,6 +18,10 @@ export const HORIZON = Math.acos(1 / (1 + VIEWED_FROM));
 /** Half the width of the tire, in pixels. */
 const HALF = 58;
 const CORNER = 12;
+/** Where light is reflected inside the rim: at this part of the width, and this far around. */
+const GLEAM = 0.84;
+const GLEAM_FROM = HORIZON * 0.12;
+const GLEAM_TO = HORIZON * 0.66;
 /** How much bigger the chosen month is. */
 const GROWTH = 0.4;
 
@@ -102,6 +106,11 @@ class Tire {
 			`Q${width} ${low} ${this.around(1, edge, -edge)}Q0 ${low} 0 ${above}V${below}Q0 ${high} ${this.point(-edge, -1)}Z`
 		);
 	}
+
+	/** Light from the top left, reflected there and in the opposite corner. */
+	gleams(): string {
+		return `M${this.around(-GLEAM, -GLEAM_TO, -GLEAM_FROM)}M${this.around(GLEAM, GLEAM_FROM, GLEAM_TO)}`;
+	}
 }
 
 /** The angle that looks `distance` radii from the middle. */
@@ -125,6 +134,7 @@ export class MonthDial {
 	private readonly shadow: HTMLElement;
 	private readonly glass: HTMLElement;
 	private readonly outlines: SVGPathElement[];
+	private readonly gleams: SVGPathElement;
 	private readonly wheel: HTMLElement;
 	private readonly months: HTMLElement[];
 	private readonly width: number;
@@ -145,9 +155,9 @@ export class MonthDial {
 		this.outlines = [
 			outline(this.shadow, "reps-dial-cast"),
 			outline(this.shadow, "reps-dial-edge"),
-			outline(this.glass, "reps-dial-depth"),
-			outline(this.glass, "reps-dial-light"),
+			outline(this.glass, "reps-dial-rim"),
 		];
+		this.gleams = outline(this.glass, "reps-dial-gleams");
 
 		this.wheel = this.el.createDiv("reps-dial-window").createDiv("reps-dial-wheel");
 		this.months = numerals.map((text) => this.wheel.createDiv({ cls: "reps-dial-month", text }));
@@ -212,6 +222,7 @@ export class MonthDial {
 		if (path === this.shape) return;
 		this.shape = path;
 		for (const el of this.outlines) el.setAttribute("d", path);
+		this.gleams.setAttribute("d", tire.gleams());
 		clip(this.glass, `path("${path}")`);
 		clip(this.shadow, `path(evenodd, "M-90 -90H${this.width + 90}V${this.middle * 2 + 90}H-90Z${path}")`);
 	}

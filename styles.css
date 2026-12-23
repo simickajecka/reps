@@ -1352,24 +1352,21 @@
 	opacity: 0.3;
 }
 
-/* Clear, with soft light along the wheel, and darker where it turns away. */
+/* Clear, with light falling across it in slanted strokes. */
 .reps-dial-glass {
-	--reps-dial-dark: rgba(40, 60, 90, 0.16);
-	--reps-dial-shade: rgba(40, 60, 90, 0.035);
-	--reps-dial-glow: rgba(255, 255, 255, 0.5);
-	--reps-dial-clear: rgba(255, 255, 255, 0.22);
-	background: linear-gradient(
-		90deg,
-		var(--reps-dial-dark),
-		var(--reps-dial-glow) 4%,
-		var(--reps-dial-shade) 12%,
-		var(--reps-dial-glow) 27%,
-		var(--reps-dial-clear) 42% 58%,
-		var(--reps-dial-glow) 73%,
-		var(--reps-dial-shade) 88%,
-		var(--reps-dial-glow) 96%,
-		var(--reps-dial-dark)
-	);
+	--reps-dial-stroke: rgba(255, 255, 255, 0.6);
+	background:
+		linear-gradient(
+			115deg,
+			transparent 17%,
+			var(--reps-dial-stroke) 17.4% 25%,
+			transparent 25.4% 27.4%,
+			var(--reps-dial-stroke) 27.8% 29.6%,
+			transparent 30% 72%,
+			var(--reps-dial-stroke) 72.4% 77%,
+			transparent 77.4%
+		),
+		rgba(255, 255, 255, 0.2);
 }
 
 .reps-dial svg {
@@ -1381,39 +1378,38 @@
 	fill: none;
 }
 
-/* The rim: the thickness of the glass, the light on it, and its edge. */
-.reps-dial-depth {
-	stroke: rgba(40, 60, 90, 0.17);
-	stroke-width: 12px;
-	filter: blur(4px);
+/* White strokes make it glass: its rim, and light reflected inside the rim. */
+.reps-dial-rim {
+	stroke: #fff;
+	stroke-width: 4px;
 }
 
-.reps-dial-light {
-	stroke: rgba(255, 255, 255, 0.95);
-	stroke-width: 4px;
-	filter: blur(0.6px);
+.reps-dial-gleams {
+	stroke: #fff;
+	stroke-width: 3px;
+	stroke-linecap: round;
+	-webkit-mask-image: linear-gradient(90deg, #000 20%, transparent 47% 53%, #000 80%);
+	mask-image: linear-gradient(90deg, #000 20%, transparent 47% 53%, #000 80%);
 }
 
 .reps-dial-edge {
-	stroke: rgba(40, 60, 90, 0.24);
+	stroke: rgba(0, 0, 0, 0.1);
 	stroke-width: 1.5px;
 }
 
 .reps-dial .reps-dial-cast {
-	fill: rgba(40, 60, 90, 0.2);
+	fill: rgba(0, 0, 0, 0.13);
 	filter: blur(14px);
 	transform: translateY(12px);
 }
 
 .theme-dark .reps-dial-glass {
-	--reps-dial-dark: rgba(0, 0, 0, 0.5);
-	--reps-dial-shade: rgba(0, 0, 0, 0.15);
-	--reps-dial-glow: rgba(255, 255, 255, 0.14);
-	--reps-dial-clear: rgba(255, 255, 255, 0.06);
+	--reps-dial-stroke: rgba(255, 255, 255, 0.07);
+	background-color: rgba(255, 255, 255, 0.05);
 }
 
-.theme-dark .reps-dial-light {
-	stroke: rgba(255, 255, 255, 0.28);
+.theme-dark :is(.reps-dial-rim, .reps-dial-gleams) {
+	stroke: rgba(255, 255, 255, 0.4);
 }
 
 .theme-dark .reps-dial-edge {

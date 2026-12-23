@@ -6,7 +6,7 @@ body{margin:0;font-family:-apple-system,"Segoe UI",Inter,sans-serif;color:var(--
 button{font:inherit;cursor:pointer;background:#fff;border:1px solid var(--background-modifier-border);border-radius:6px;padding:4px 10px;color:var(--text-normal)}
 select{font:inherit;border:1px solid var(--background-modifier-border);background:#fff}
 .clickable-icon{background:transparent;border:none;padding:4px 6px;color:var(--text-muted);font-size:16px}
-#stage{width:var(--w,1100px);height:var(--h,760px);border:1px solid #ddd}
+#stage{box-sizing:border-box;width:var(--w,100%);height:var(--h,100vh);border:1px solid #ddd}
 .workspace-leaf-content,.view-content{height:100%}
 .modal-container{position:fixed;inset:0;z-index:50;display:flex;justify-content:center;align-items:center}
 .modal-bg{position:absolute;inset:0;background:rgba(0,0,0,.35)}

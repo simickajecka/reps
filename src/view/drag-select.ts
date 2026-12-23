@@ -36,6 +36,8 @@ export function onDragSelect(el: HTMLElement, select: DragSelect): void {
 		let scrolling: number | undefined;
 
 		const begin = () => {
+			// Scrolling or a refresh since the press may have redrawn the view without `el`.
+			if (!el.isConnected) return stop();
 			active = true;
 			held = touch;
 			select.start(press);

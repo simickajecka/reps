@@ -78,6 +78,9 @@ export class PlannerView extends ItemView {
 	private selecting = false;
 	/** Days picked in the month view, waiting for a task. */
 	private selectedDays = new Set<string>();
+	/** Stops waiting for Ctrl/Cmd to be let go; set only while waiting. */
+	private stopWaiting?: () => void;
+	private releasedInDrag = false;
 	private renderTimer: number | undefined;
 	private lastLayout = "";
 
@@ -144,6 +147,7 @@ export class PlannerView extends ItemView {
 	}
 
 	async onClose(): Promise<void> {
+		this.stopWaiting?.();
 		window.clearTimeout(this.renderTimer);
 	}
 
@@ -679,8 +683,9 @@ export class PlannerView extends ItemView {
 	}
 
 	/**
-	 * Picks days for one task: drag through them, or Ctrl/Cmd-click them one by
-	 * one. While any are picked, a plain click or tap adds and removes days too.
+	 * Picks days for one task: drag through them, or hold Ctrl/Cmd to pick
+	 * several and let go to write it. While any are picked, a plain click or tap
+	 * adds and removes days too.
 	 */
 	private makeDaySelect(grid: HTMLElement, scroller?: HTMLElement): void {
 		const cells = Array.from(grid.querySelectorAll<HTMLElement>(DAY_CELLS));
@@ -694,10 +699,13 @@ export class PlannerView extends ItemView {
 				cellDay(press.target) !== null && !(press.target as HTMLElement).closest(".reps-bar, button"),
 			start: (press) => {
 				this.selecting = true;
+				this.releasedInDrag = false;
 				before = Array.from(this.selectedDays);
 				first = cellDay(press.target) ?? "";
 				const touch = press.pointerType === "touch";
-				adding = press.ctrlKey || press.metaKey || (touch && before.length > 0);
+				const ctrl = press.ctrlKey || press.metaKey;
+				adding = ctrl || (touch && before.length > 0);
+				if (ctrl) this.writeOnRelease();
 				// A mouse that slips a little inside one day is still a click.
 				picking = touch;
 			},
@@ -712,6 +720,8 @@ export class PlannerView extends ItemView {
 				if (cancelled) this.selectDays(before);
 				// Cancelling the box after a plain drag drops the days with it.
 				else if (!adding && this.selectedDays.size > 1) this.writeOnSelectedDays(true);
+				// Ctrl was let go before the mouse button.
+				else if (adding && this.releasedInDrag) this.writeOnSelectedDays();
 				return true;
 			},
 		});
@@ -724,12 +734,40 @@ export class PlannerView extends ItemView {
 				if (!day || (event.target as HTMLElement).closest("button")) return;
 				if (!event.ctrlKey && !event.metaKey && !this.selectedDays.size) return;
 				event.stopPropagation();
+				if (event.ctrlKey || event.metaKey) this.writeOnRelease();
 				const days = new Set(this.selectedDays);
 				if (!days.delete(day)) days.add(day);
 				this.selectDays(days);
 			},
 			true,
 		);
+	}
+
+	/** Opens the task box for the picked days once Ctrl/Cmd is let go. */
+	private writeOnRelease(): void {
+		if (this.stopWaiting) return;
+		const win = this.contentEl.win;
+		const onKeyUp = (event: KeyboardEvent) => {
+			if (event.key !== "Control" && event.key !== "Meta") return;
+			this.stopWaiting?.();
+			if (this.selecting) this.releasedInDrag = true;
+			else if (this.selectedDays.size) this.writeOnSelectedDays();
+		};
+		// Ctrl was meant for a shortcut.
+		const onKeyDown = (event: KeyboardEvent) => {
+			if (event.key !== "Control" && event.key !== "Meta") this.stopWaiting?.();
+		};
+		// In another window the release can't be seen; the bar is still there.
+		const stop = () => {
+			win.removeEventListener("keyup", onKeyUp, true);
+			win.removeEventListener("keydown", onKeyDown, true);
+			win.removeEventListener("blur", stop);
+			this.stopWaiting = undefined;
+		};
+		win.addEventListener("keyup", onKeyUp, true);
+		win.addEventListener("keydown", onKeyDown, true);
+		win.addEventListener("blur", stop);
+		this.stopWaiting = stop;
 	}
 
 	private selectDays(days: Iterable<string>): void {
@@ -756,6 +794,7 @@ export class PlannerView extends ItemView {
 
 	/** Days picked one by one stay picked if the box is cancelled, unless `dropOnCancel`. */
 	private writeOnSelectedDays(dropOnCancel = false): void {
+		this.stopWaiting?.();
 		this.plugin.openQuickAdd("", { dates: Array.from(this.selectedDays) }, (added) => {
 			if (added || dropOnCancel) this.selectDays([]);
 		});

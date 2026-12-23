@@ -49,7 +49,7 @@ Run **Open planner**. Your task is on tomorrow at 18:00.
 
 - Switch between **Day**, **3 days**, **Week** and **Month** with the buttons on top.
 - Drag over empty hours, say from 10 to 12, and write what you'll do then. Drag sideways too and it goes on each of those days. On a phone, hold first and then drag.
-- In **Week** and **Month**, drag through days or Ctrl-click them (Cmd-click on a Mac) to put the same task on all of them.
+- In **Week** and **Month**, drag through days to put the same task on all of them. Or hold Ctrl (Cmd on a Mac), click the days you want and let go.
 - On desktop, drag a task to move it, or drag its bottom edge to make it longer.
 - Tick the box on a task when it's done.
 - Click a task to change its text, day, time or priority, or to delete it.
@@ -120,7 +120,7 @@ While you type, the date chip shows the day and time it found, so you can check 
 - **Month** shows each day's tasks as bars, or as colored dots on a phone.
 - A task sits on its scheduled date, or on its due date if it has no scheduled date.
 - Drag over empty hours to pick a time from start to end, then write the task for it. A click picks one slot of the default length. In **Week** and **3 days**, drag sideways as well to put the task at the same time on every day you cross.
-- To pick whole days, drag through them in **Month** or in the week **grid**. In the hour view, drag along the day names or the All day row. Ctrl-click (Cmd-click on a Mac) picks days that aren't next to each other, and they stay picked when you go to another week or month. Then write a task and it's added once on each day. A time you type, like `gym at 18h`, goes on every day.
+- To pick whole days, drag through them in **Month** or in the week **grid**. In the hour view, drag along the day names or the All day row. For days that aren't next to each other, hold Ctrl (Cmd on a Mac) and click them; the task box opens when you let go. Keep holding it while you click the arrows to add days from other weeks or months. Then write a task and it's added once on each day. A time you type, like `gym at 18h`, goes on every day.
 - On a phone, hold for a moment and then drag to pick hours or days. While days are picked, tap to add or remove more.
 - To cancel, press Esc while you drag. To close the task box, click outside it, press Esc or use its ×. Picked days are cleared by clicking beside the days, with Esc, or with the × in the bar at the bottom.
 - On desktop, drag a block to another time or day, or drag its bottom edge to change how long it lasts (15 minute steps). Drag a task into the All day row to remove its time.
@@ -289,7 +289,7 @@ npm run build    # typecheck + production bundle
 npm run preview  # views in the browser with sample data, no Obsidian needed
 ```
 
-The preview runs on http://localhost:5178. Add `?view=habits` or `?view=focus` to see the other views.
+The preview runs on http://localhost:5178 and fills the window; `?w=390&h=780` sets a size. Add `?view=habits` or `?view=focus` to see the other views.
 
 Set `REPS_PLUGIN_DIR` to `<test vault>/.obsidian/plugins/reps` and every build is copied there. Reload the plugin in Obsidian to pick it up.
 

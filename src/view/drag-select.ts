@@ -14,8 +14,11 @@ export interface DragSelect {
 	accepts(press: PointerEvent): boolean;
 	start(press: PointerEvent): void;
 	move(event: PointerEvent): void;
-	/** Only called after `start`. */
-	end(event: PointerEvent): void;
+	/**
+	 * Only called after `start`. Cancelled by Escape or by the system. Return
+	 * false if it was really just a click, to let that click through.
+	 */
+	end(cancelled: boolean): boolean | void;
 }
 
 export function onDragSelect(el: HTMLElement, select: DragSelect): void {
@@ -60,7 +63,17 @@ export function onDragSelect(el: HTMLElement, select: DragSelect): void {
 			stop();
 			if (!active) return;
 			active = false;
-			select.end(event);
+			if (select.end(event.type === "pointercancel") !== false) swallowClick(win);
+		};
+		const onKey = (event: KeyboardEvent) => {
+			if (!active || event.key !== "Escape") return;
+			event.preventDefault();
+			event.stopImmediatePropagation();
+			stop();
+			active = false;
+			select.end(true);
+			// The button is still down; its release must not count as a click.
+			win.addEventListener("pointerup", () => swallowClick(win), { once: true });
 		};
 		const stop = () => {
 			win.clearTimeout(hold);
@@ -68,12 +81,14 @@ export function onDragSelect(el: HTMLElement, select: DragSelect): void {
 			win.removeEventListener("pointermove", onMove);
 			win.removeEventListener("pointerup", onUp);
 			win.removeEventListener("pointercancel", onUp);
+			win.removeEventListener("keydown", onKey, true);
 		};
 
 		const hold = touch ? win.setTimeout(begin, HOLD_MS) : undefined;
 		win.addEventListener("pointermove", onMove);
 		win.addEventListener("pointerup", onUp);
 		win.addEventListener("pointercancel", onUp);
+		win.addEventListener("keydown", onKey, true);
 	});
 
 	// While a finger selects, the page must not scroll, swipe or open a menu.
@@ -93,4 +108,14 @@ export function onDragSelect(el: HTMLElement, select: DragSelect): void {
 	el.addEventListener("contextmenu", (event) => {
 		if (active) event.preventDefault();
 	});
+}
+
+/** Drops the click the browser sends right after a drag. */
+function swallowClick(win: Window): void {
+	const swallow = (event: MouseEvent) => {
+		event.preventDefault();
+		event.stopPropagation();
+	};
+	win.addEventListener("click", swallow, true);
+	win.setTimeout(() => win.removeEventListener("click", swallow, true), 0);
 }

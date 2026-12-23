@@ -25,7 +25,8 @@ export class QuickAddModal extends Modal {
 		this.modalEl.addClass("reps-modal");
 		this.containerEl.addClass("reps-modal-container");
 
-		this.inputEl = this.contentEl.createEl("input", {
+		const row = this.contentEl.createDiv({ cls: "reps-qa-row" });
+		this.inputEl = row.createEl("input", {
 			type: "text",
 			cls: "reps-qa-input",
 			attr: {
@@ -36,6 +37,9 @@ export class QuickAddModal extends Modal {
 			},
 		});
 		this.inputEl.value = this.initialText;
+		const cancel = row.createEl("button", { cls: "clickable-icon reps-qa-icon", attr: { "aria-label": "Cancel" } });
+		setIcon(cancel, "x");
+		cancel.addEventListener("click", () => this.close());
 		this.errorEl = this.contentEl.createDiv({ cls: "reps-error" });
 
 		const bar = this.contentEl.createDiv({ cls: "reps-qa-bar" });

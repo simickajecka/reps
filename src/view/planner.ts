@@ -1,4 +1,4 @@
-import { ItemView, Menu, Notice, Platform, TFile, WorkspaceLeaf, setIcon, type ViewStateResult } from "obsidian";
+import { ItemView, Menu, Notice, Platform, Scope, TFile, WorkspaceLeaf, setIcon, type ViewStateResult } from "obsidian";
 import {
 	addDays,
 	dateSpan,
@@ -120,6 +120,13 @@ export class PlannerView extends ItemView {
 
 	async onOpen(): Promise<void> {
 		this.contentEl.addClass("reps-planner");
+		this.scope = new Scope(this.app.scope);
+		this.scope.register([], "Escape", () => {
+			// A drag in progress handles Escape itself.
+			if (this.selecting || !this.selectedDays.size) return;
+			this.selectDays([]);
+			return false;
+		});
 		this.registerEvent(this.plugin.store.on("changed", () => this.scheduleRefresh()));
 		this.registerEvent(this.plugin.habits.on("changed", () => this.scheduleRefresh()));
 		// Keep "today" and the now line current.
@@ -417,10 +424,9 @@ export class PlannerView extends ItemView {
 				positionBlock(slot, range.start, range.end);
 				slot.setText(rangeLabel(range.start, range.end));
 			},
-			end: (event) => {
+			end: (cancelled) => {
 				this.selecting = false;
-				this.muteClick();
-				if (event.type === "pointercancel") slot.remove();
+				if (cancelled) slot.remove();
 				else this.writeInSlot(slot, day, range.start, range.end);
 			},
 		});
@@ -436,12 +442,6 @@ export class PlannerView extends ItemView {
 	private writeInSlot(slot: HTMLElement, day: string, start: number, end: number): void {
 		const picked = { date: day, startTime: fromMinutes(start), endTime: fromMinutes(end) };
 		this.plugin.openQuickAdd("", picked, () => slot.remove());
-	}
-
-	/** Swallows the click the browser sends right after a drag. */
-	private muteClick(): void {
-		this.suppressClick = true;
-		window.setTimeout(() => (this.suppressClick = false), 0);
 	}
 
 	private span(ref: TaskRef): { id: string; start: number; end: number } {
@@ -681,12 +681,13 @@ export class PlannerView extends ItemView {
 				if (day !== first) picking = true;
 				if (picking) this.selectDays([...(adding ? before : []), ...dateSpan(first, day)]);
 			},
-			end: (event) => {
+			end: (cancelled) => {
 				this.selecting = false;
-				if (!picking) return;
-				this.muteClick();
-				if (event.type === "pointercancel") this.selectDays(before);
-				else if (!adding && this.selectedDays.size > 1) this.writeOnSelectedDays();
+				if (!picking) return false;
+				if (cancelled) this.selectDays(before);
+				// Cancelling the box after a plain drag drops the days with it.
+				else if (!adding && this.selectedDays.size > 1) this.writeOnSelectedDays(true);
+				return true;
 			},
 		});
 
@@ -696,13 +697,11 @@ export class PlannerView extends ItemView {
 			(event) => {
 				const day = cellDay(event.target);
 				if (!day) return;
-				if (!this.suppressClick) {
-					if (!event.ctrlKey && !event.metaKey && !this.selectedDays.size) return;
-					const days = new Set(this.selectedDays);
-					if (!days.delete(day)) days.add(day);
-					this.selectDays(days);
-				}
+				if (!event.ctrlKey && !event.metaKey && !this.selectedDays.size) return;
 				event.stopPropagation();
+				const days = new Set(this.selectedDays);
+				if (!days.delete(day)) days.add(day);
+				this.selectDays(days);
 			},
 			true,
 		);
@@ -730,9 +729,10 @@ export class PlannerView extends ItemView {
 		iconButton(bar, "x", "Clear selection", () => this.selectDays([]));
 	}
 
-	private writeOnSelectedDays(): void {
+	/** Days picked one by one stay picked if the box is cancelled, unless `dropOnCancel`. */
+	private writeOnSelectedDays(dropOnCancel = false): void {
 		this.plugin.openQuickAdd("", { dates: Array.from(this.selectedDays) }, (added) => {
-			if (added) this.selectDays([]);
+			if (added || dropOnCancel) this.selectDays([]);
 		});
 	}
 

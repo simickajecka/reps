@@ -121,6 +121,7 @@ While you type, the date chip shows the day and time it found, so you can check 
 - Drag over empty hours to pick a time from start to end, then write the task for it. A click picks one slot of the default length.
 - In **Month**, drag through days to pick them, or Ctrl-click (Cmd-click on a Mac) days that aren't next to each other. Then write a task and it's added once on each day. A time you type, like `gym at 18h`, goes on every day.
 - On a phone, hold for a moment and then drag to pick hours or days. While days are picked, tap to add or remove more.
+- To cancel, press Esc while you drag, or the × in the task box (Esc works there too). Picked days are cleared with Esc or the × in the bar below the month.
 - On desktop, drag a block to another time or day, or drag its bottom edge to change how long it lasts (15 minute steps). Drag a task into the All day row to remove its time.
 - Check tasks off on the bar. With the Tasks plugin installed, Reps uses it to do this, so repeating tasks get their next date and your Tasks settings apply.
 - Right-click or long-press a task for Today, Tomorrow, Next week, Make all-day, priority and Open note.

@@ -42,8 +42,15 @@
 	display: none;
 }
 
+.reps-qa-row {
+	display: flex;
+	align-items: center;
+	gap: var(--size-4-1);
+}
+
 .reps-modal .reps-qa-input {
-	width: 100%;
+	flex: 1;
+	min-width: 0;
 	height: auto;
 	padding: var(--size-4-1) var(--size-2-1);
 	border: none;

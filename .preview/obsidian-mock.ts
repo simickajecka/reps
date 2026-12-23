@@ -72,10 +72,22 @@ export class Menu {
 		document.body.appendChild(el);
 	}
 }
+export class Scope {
+	private keys: [string, (e: KeyboardEvent) => unknown][] = [];
+	constructor(_parent?: Scope) {}
+	register(_modifiers: string[], key: string, fn: (e: KeyboardEvent) => unknown) { this.keys.push([key, fn]); }
+	handle(e: KeyboardEvent) { for (const [key, fn] of this.keys) if (key === e.key && fn(e) === false) e.preventDefault(); }
+}
 export class ItemView {
+	scope: Scope | null = null;
 	contentEl = document.createElement("div");
 	app: any;
-	constructor(public leaf: any) { this.app = leaf.app; this.contentEl.className = "view-content"; }
+	constructor(public leaf: any) {
+		this.app = leaf.app;
+		this.contentEl.className = "view-content";
+		// An open box takes the keys instead, as in Obsidian.
+		window.addEventListener("keydown", (e) => { if (!document.querySelector(".modal-container")) this.scope?.handle(e); }, true);
+	}
 	registerEvent() {}
 	registerInterval(id: number) { return id; }
 	getState() { return {}; }

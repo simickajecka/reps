@@ -1331,8 +1331,8 @@
 }
 
 /*
- * The month chooser, open while a year is held: a tire that turns in place under
- * clear glass, seen from above. month-dial.ts draws it.
+ * The month chooser, open while a year is held: a glass tire that turns in place,
+ * seen from above. month-dial.ts draws it.
  */
 .reps-dial {
 	position: absolute;
@@ -1356,15 +1356,48 @@
 	opacity: 0.3;
 }
 
-/* Darker towards both ends, where the wheel turns away from the glass. */
-.reps-dial-glass {
-	--reps-dial-far: rgba(0, 0, 0, 0.15);
-	--reps-dial-near: rgba(0, 0, 0, 0.05);
+/* The years behind it, magnified. They're faint, to keep the months readable. */
+.reps-dial-behind {
+	position: absolute;
+	inset: 0;
+	overflow: hidden;
+	background-color: var(--reps-card);
+}
+
+.reps-dial-behind > .reps-body {
+	position: absolute;
+	margin: 0;
+	overflow: hidden;
+}
+
+.reps-dial-behind .reps-years-year > span {
+	opacity: 0.09;
+	transition: none;
+}
+
+/* A little tint, streaks of light along the wheel, and darker lines where it turns away. */
+.reps-dial-shine {
+	--reps-dial-tint: rgba(70, 100, 140, 0.05);
+	--reps-dial-dark: rgba(40, 60, 90, 0.2);
+	--reps-dial-glow: rgba(255, 255, 255, 0.95);
+	position: absolute;
+	inset: 0;
 	background:
-		linear-gradient(90deg, var(--reps-dial-far), var(--reps-dial-near) 14%, transparent 38% 62%, var(--reps-dial-near) 86%, var(--reps-dial-far)),
-		color-mix(in srgb, var(--reps-card) 30%, transparent);
-	-webkit-backdrop-filter: blur(5px) saturate(1.8);
-	backdrop-filter: blur(5px) saturate(1.8);
+		linear-gradient(
+			90deg,
+			var(--reps-dial-dark),
+			var(--reps-dial-glow) 3.5%,
+			rgba(40, 60, 90, 0.08) 9%,
+			transparent 17%,
+			var(--reps-dial-glow) 21%,
+			transparent 27% 76%,
+			var(--reps-dial-glow) 80%,
+			transparent 83%,
+			rgba(40, 60, 90, 0.08) 91%,
+			var(--reps-dial-glow) 96.5%,
+			var(--reps-dial-dark)
+		),
+		var(--reps-dial-tint);
 }
 
 .reps-dial svg {
@@ -1376,13 +1409,23 @@
 	fill: none;
 }
 
+/* Engraved: a dark side and a lit one. */
 .reps-dial .reps-dial-notches {
-	fill: color-mix(in srgb, var(--text-normal) 24%, transparent);
+	fill: rgba(40, 60, 90, 0.2);
+	filter: drop-shadow(1.5px 0.5px 0 rgba(255, 255, 255, 0.95));
 }
 
 .reps-dial-grooves {
-	stroke: color-mix(in srgb, var(--text-normal) 13%, transparent);
-	stroke-width: 2px;
+	stroke: rgba(40, 60, 90, 0.13);
+	stroke-width: 1.5px;
+	filter: drop-shadow(0 1.5px 0 rgba(255, 255, 255, 0.95));
+}
+
+/* The rim: the thickness of the glass, the light on it, and its edge. */
+.reps-dial-depth {
+	stroke: rgba(40, 60, 90, 0.22);
+	stroke-width: 12px;
+	filter: blur(4px);
 }
 
 .reps-dial-light {
@@ -1392,19 +1435,25 @@
 }
 
 .reps-dial-edge {
-	stroke: rgba(0, 0, 0, 0.16);
+	stroke: rgba(40, 60, 90, 0.24);
 	stroke-width: 1.5px;
 }
 
 .reps-dial .reps-dial-cast {
-	fill: rgba(0, 0, 0, 0.2);
-	filter: blur(16px);
+	fill: rgba(40, 60, 90, 0.2);
+	filter: blur(14px);
 	transform: translateY(12px);
 }
 
-.theme-dark .reps-dial-glass {
-	--reps-dial-far: rgba(0, 0, 0, 0.5);
-	--reps-dial-near: rgba(0, 0, 0, 0.2);
+.theme-dark .reps-dial-shine {
+	--reps-dial-tint: rgba(200, 220, 255, 0.05);
+	--reps-dial-dark: rgba(0, 0, 0, 0.5);
+	--reps-dial-glow: rgba(255, 255, 255, 0.12);
+}
+
+.theme-dark .reps-dial .reps-dial-notches,
+.theme-dark .reps-dial-grooves {
+	filter: drop-shadow(1px 1px 0 rgba(255, 255, 255, 0.14));
 }
 
 .theme-dark .reps-dial-light {

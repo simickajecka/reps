@@ -1,6 +1,6 @@
-// The month chooser that opens while a year is held. It looks like a tire under a
-// pane of glass, seen from above: it turns in place with the finger, and the months
-// on its tread roll by. The part right under the glass is the closest, so the biggest.
+// The month chooser that opens while a year is held. It looks like a glass tire
+// seen from above: it turns in place with the finger, and the months on its tread roll
+// by. The part right in front is the closest, so the biggest.
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
@@ -26,6 +26,9 @@ const GROOVE = 0.7;
 const NOTCHES_PER_MONTH = 4;
 const NOTCH = 0.0095;
 const SLANT = 0.045;
+
+/** How much bigger things look through the glass. A wheel bends light mostly sideways. */
+const LENS = "scale(1.32, 1.16)";
 
 /** It opens as a flat strip, then pops up round. */
 const POP_AFTER_MS = 90;
@@ -165,6 +168,7 @@ export class MonthDial {
 	/** From 0, a flat strip, to 1, round. */
 	private round = 0;
 	private frame = 0;
+	private shape = "";
 
 	/** Opens in the middle of `area`. */
 	constructor(parent: HTMLElement, area: HTMLElement, numerals: string[]) {
@@ -172,21 +176,40 @@ export class MonthDial {
 		// The shadow and the edge lie outside the glass, so that they don't show through it.
 		this.shadow = this.el.createDiv("reps-dial-shadow");
 		this.glass = this.el.createDiv("reps-dial-glass");
+		const behind = this.glass.createDiv("reps-dial-behind");
+		this.glass.createDiv("reps-dial-shine");
 		this.notches = outline(this.glass, "reps-dial-notches");
 		this.grooves = outline(this.glass, "reps-dial-grooves");
 		this.outlines = [
 			outline(this.shadow, "reps-dial-cast"),
 			outline(this.shadow, "reps-dial-edge"),
+			outline(this.glass, "reps-dial-depth"),
 			outline(this.glass, "reps-dial-light"),
 		];
 
 		this.wheel = this.el.createDiv("reps-dial-window").createDiv("reps-dial-wheel");
 		this.months = numerals.map((text) => this.wheel.createDiv({ cls: "reps-dial-month", text }));
 
-		const { top, height } = area.getBoundingClientRect();
-		this.el.style.top = `${top + height / 2 - parent.getBoundingClientRect().top}px`;
+		const { left, top, width, height } = area.getBoundingClientRect();
+		const outer = parent.getBoundingClientRect();
+		this.el.style.top = `${top + height / 2 - outer.top}px`;
 		this.width = this.el.clientWidth;
 		this.middle = this.el.clientHeight / 2;
+
+		// Glass bends what's behind it. No filter does that in every browser, but a bigger
+		// copy of `area`, seen only through the wheel, looks the same.
+		const copy = area.cloneNode(true) as HTMLElement;
+		const aside = (outer.width - this.width) / 2 - (left - outer.left);
+		Object.assign(copy.style, {
+			left: `${-aside}px`,
+			top: `${this.middle - height / 2}px`,
+			width: `${width}px`,
+			height: `${height}px`,
+			transformOrigin: `${aside + this.width / 2}px 50%`,
+			transform: LENS,
+		});
+		behind.appendChild(copy);
+		copy.scrollTop = area.scrollTop;
 		this.pop();
 	}
 
@@ -246,9 +269,13 @@ export class MonthDial {
 			month.style.filter = depth > 0.1 ? `blur(${(depth * 2).toFixed(2)}px)` : "";
 		});
 
-		const path = tread.outline();
-		for (const el of this.outlines) el.setAttribute("d", path);
 		this.notches.setAttribute("d", tread.notches(this.position * ANGLE));
+
+		// Only the tread moves once it's round.
+		const path = tread.outline();
+		if (path === this.shape) return;
+		this.shape = path;
+		for (const el of this.outlines) el.setAttribute("d", path);
 		this.grooves.setAttribute("d", tread.grooves());
 		clip(this.glass, `path("${path}")`);
 		clip(this.shadow, `path(evenodd, "M-90 -90H${this.width + 90}V${this.middle * 2 + 90}H-90Z${path}")`);

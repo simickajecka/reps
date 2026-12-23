@@ -1,7 +1,7 @@
 // The month selector that opens while a finger or the mouse is held down.
 
-/** How far to slide for one month. Most of two years fit the width of a phone. */
-const STEP_PX = 22;
+/** How far to slide for one month. A year has to fit the width of a phone. */
+const STEP_PX = 24;
 /** How much of a step it takes. More than half, so that resting between two months doesn't flicker. */
 const STEP_AT = 0.65;
 /** Sliding this far up or down means none of them. */

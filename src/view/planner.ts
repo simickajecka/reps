@@ -52,8 +52,6 @@ const DAY_CELLS = ".reps-cell, .reps-gw-cell[data-day], .reps-tl-day, .reps-tl-a
 const MONTH_CELL_LIMIT = 3;
 /** Days with this many tasks or more get the strongest tint in Year. */
 const YEAR_FULL_DAY = 4;
-/** The same for months in 5-year. */
-const YEAR_FULL_MONTH = 12;
 const DOUBLE_CLICK_MS = 500;
 const ROMAN_MONTHS = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII"];
 const MORNING = 8 * 60;
@@ -864,7 +862,7 @@ export class PlannerView extends ItemView {
 				markSunday(cell, day);
 				cell.toggleClass("is-today", day === today);
 				const count = byDay.get(day)?.length ?? 0;
-				tint(cell, count, YEAR_FULL_DAY);
+				tintDay(cell, count);
 				if (count) cell.setAttr("aria-label", `${dayLabel(day)}: ${taskCount(count)}`);
 			}
 
@@ -879,56 +877,27 @@ export class PlannerView extends ItemView {
 		this.makeDaySelect(grid, body);
 	}
 
-	/** Five years with a box for each month, tinted like the days in Year. */
+	/** Five years. Click one to open it, or hold it to choose a month. */
 	private renderFiveYears(root: HTMLElement, days: string[], tasks: TaskRef[], today: string): void {
-		const counts = new Map<string, number>();
-		for (const ref of tasks) {
-			const month = placeDate(ref)?.slice(0, 7);
-			if (month) counts.set(month, (counts.get(month) ?? 0) + 1);
-		}
-
 		const grid = root.createDiv("reps-body reps-years").createDiv("reps-years-grid");
-		let row = grid;
-		for (const first of days.filter((day) => day.endsWith("-01"))) {
-			if (first.endsWith("-01-01")) {
-				const year = grid.createDiv("reps-years-year");
-				year.toggleClass("is-current", first.slice(0, 4) === today.slice(0, 4));
-				year.createDiv({ cls: "reps-years-name", text: yearName(first) }).addEventListener("click", () => {
-					this.anchor = first;
-					this.setMode("year");
-				});
-				row = year.createDiv("reps-years-months");
-			}
-			const month = row.createDiv({ cls: "reps-years-month", text: romanMonth(first) });
-			const count = counts.get(first.slice(0, 7)) ?? 0;
-			month.toggleClass("is-current", sameMonth(first, today));
-			tint(month, count, YEAR_FULL_MONTH);
-			if (count) month.setAttr("data-tasks", taskCount(count));
-			month.setAttr("aria-label", count ? `${monthName(first)}: ${taskCount(count)}` : monthName(first));
-			month.setAttr("data-month", first);
-			month.addEventListener("click", () => this.openMonth(first));
+		for (const first of days.filter((day) => day.endsWith("-01-01"))) {
+			const year = grid.createDiv("reps-years-year");
+			year.setAttr("data-year", first);
+			year.toggleClass("is-current", first.slice(0, 4) === today.slice(0, 4));
+			year.createSpan({ text: yearName(first) });
+			year.addEventListener("click", () => {
+				this.anchor = first;
+				this.setMode("year");
+			});
 		}
-		this.makeMonthDial(grid);
+		this.makeMonthDial(grid, tasks);
 	}
 
-	private openMonth(first: string): void {
-		this.anchor = first;
-		this.setMode("month");
-	}
-
-	/** Hold anywhere for the month selector, slide left or right to a month and let go to open it. */
-	private makeMonthDial(grid: HTMLElement): void {
-		const boxes = Array.from(grid.querySelectorAll<HTMLElement>(".reps-years-month"));
-		const firstOf = (box: HTMLElement) => box.getAttr("data-month") ?? "";
-		const months = boxes.map((box) => {
-			const first = firstOf(box);
-			return {
-				numeral: romanMonth(first),
-				title: `${monthName(first)} ${yearName(first)}`,
-				note: box.getAttr("data-tasks") ?? "No tasks",
-			};
-		});
-
+	/** Hold a year for its months, slide left or right to one and let go to open it. */
+	private makeMonthDial(grid: HTMLElement, tasks: TaskRef[]): void {
+		const years = Array.from(grid.querySelectorAll<HTMLElement>(".reps-years-year"));
+		let year = grid;
+		let months: string[] = [];
 		let dial: MonthDial | undefined;
 		let pressed = { x: 0, y: 0, index: 0 };
 		let steps = 0;
@@ -940,26 +909,46 @@ export class PlannerView extends ItemView {
 			start: (press) => {
 				this.selecting = true;
 				this.ticker.unlock();
-				pressed = { x: press.clientX, y: press.clientY, index: boxes.indexOf(nearest(boxes, press)) };
+				year = nearest(years, press);
+				const first = year.getAttr("data-year") ?? "";
+				months = Array.from({ length: 12 }, (_, i) => `${first.slice(0, 5)}${String(i + 1).padStart(2, "0")}-01`);
+
+				// The month matches the place pressed, so there's always room to slide to the others.
+				const { left, width } = year.getBoundingClientRect();
+				const index = clamp(Math.floor(((press.clientX - left) / width) * 12), 0, 11);
+				pressed = { x: press.clientX, y: press.clientY, index };
 				steps = 0;
-				shown = -1;
-				dial = new MonthDial(this.contentEl, months, pressed.index, press.clientY);
+				shown = index;
+
+				const labels = months.map((month) => {
+					const count = tasks.filter((ref) => sameMonth(placeDate(ref) ?? "", month)).length;
+					return {
+						numeral: romanMonth(month),
+						title: `${monthName(month)} ${yearName(month)}`,
+						note: count ? taskCount(count) : "No tasks",
+					};
+				});
+				dial = new MonthDial(this.contentEl, labels, index, press.clientY);
+				grid.addClass("is-holding");
+				year.addClass("is-held");
+				this.ticker.tick();
 			},
 			move: (event) => {
 				steps = dialSteps(steps, event.clientX - pressed.x);
 				leaving = leavesDial(event.clientY - pressed.y);
-				const index = clamp(pressed.index + steps, 0, boxes.length - 1);
+				const index = clamp(pressed.index + steps, 0, 11);
 				if (index !== shown) this.ticker.tick();
-				boxes[shown]?.removeClass("is-picked");
-				boxes[index].toggleClass("is-picked", !leaving);
 				shown = index;
 				dial?.show(index, leaving);
 			},
 			end: (cancelled) => {
 				this.selecting = false;
 				dial?.remove();
-				boxes[shown]?.removeClass("is-picked");
-				if (!cancelled && !leaving) this.openMonth(firstOf(boxes[shown]));
+				grid.removeClass("is-holding");
+				year.removeClass("is-held");
+				if (cancelled || leaving) return;
+				this.anchor = months[shown];
+				this.setMode("month");
 			},
 		});
 		// On a phone the first hold is silent if nothing was tapped before it.
@@ -1377,11 +1366,11 @@ function taskCount(count: number): string {
 	return `${count} ${count === 1 ? "task" : "tasks"}`;
 }
 
-/** Tints a day or month by how many tasks it has, up to `full`. */
-function tint(el: HTMLElement, count: number, full: number): void {
+/** Tints a day by how many tasks it has. */
+function tintDay(cell: HTMLElement, count: number): void {
 	if (!count) return;
-	el.addClass("has-tasks");
-	el.style.setProperty("--reps-load", String(Math.min(count, full) / full));
+	cell.addClass("has-tasks");
+	cell.style.setProperty("--reps-load", String(Math.min(count, YEAR_FULL_DAY) / YEAR_FULL_DAY));
 }
 
 function markSunday(el: HTMLElement, day: string): void {

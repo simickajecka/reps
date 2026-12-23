@@ -1279,95 +1279,58 @@
 	container: reps-years / size;
 }
 
-/* Months are squares, as large as the pane allows after the year names. */
 .reps-years-grid {
-	--reps-years-edge: clamp(10px, 3cqmin, 32px);
-	--reps-years-name: clamp(26px, 6cqmin, 44px);
-	/* What's left of the height after the years, 1.2 lines each, and the gaps. */
-	--reps-years-room: 100cqh - 2 * var(--reps-years-edge) - 6 * var(--reps-years-name) - 42px;
-	--reps-years-month: min((100cqw - 2 * var(--reps-years-edge)) / 12, max((var(--reps-years-room)) / 5, 28px), 72px);
-	--reps-years-cols: 12;
 	display: grid;
-	align-content: space-evenly;
-	justify-content: center;
-	gap: 8px;
+	grid-auto-rows: minmax(60px, 1fr);
 	box-sizing: border-box;
 	min-height: 100%;
-	padding: var(--reps-years-edge);
+	padding: 4px clamp(18px, 5cqw, 44px);
 	overflow: clip;
 	-webkit-user-select: none;
 	user-select: none;
 	-webkit-touch-callout: none;
 }
 
-/* Upright panes get two rows of months a year. */
-@container reps-years (max-aspect-ratio: 4 / 5) {
-	.reps-years-grid {
-		--reps-years-month: min((100cqw - 2 * var(--reps-years-edge)) / 6, max((var(--reps-years-room)) / 10, 28px), 72px);
-		--reps-years-cols: 6;
-	}
-}
-
-.reps-years-name {
-	width: fit-content;
-	padding: 0 6px 2px;
-	font-size: var(--reps-years-name);
+.reps-years-year {
+	display: flex;
+	align-items: center;
+	font-size: clamp(38px, min(11cqh, 17cqw), 88px);
 	font-weight: 700;
 	font-variant-numeric: tabular-nums;
-	letter-spacing: -0.02em;
-	line-height: 1.2;
+	letter-spacing: -0.035em;
+	line-height: 1;
 	cursor: pointer;
 }
 
-.reps-years-name:hover,
-.reps-years-year.is-current .reps-years-name {
+.reps-years-year + .reps-years-year {
+	border-top: 1px solid var(--reps-line);
+}
+
+.reps-years-year.is-current {
 	color: var(--reps-accent);
 }
 
-.reps-years-months {
-	display: grid;
-	grid-template-columns: repeat(var(--reps-years-cols), var(--reps-years-month));
-	grid-auto-rows: var(--reps-years-month);
+.reps-years-year > span {
+	transform-origin: 0 50%;
 }
 
-.reps-years-month {
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	border: 2px solid transparent;
-	border-radius: 24%;
-	background-clip: padding-box;
-	font-size: clamp(11px, var(--reps-years-month) * 0.3, 17px);
-	cursor: pointer;
+/* Gives way under the finger, and lifts once the hold is recognized. */
+.reps-years-year:active:not(.is-held) > span {
+	opacity: 0.55;
+	transform: scale(0.97);
 }
 
-.reps-years-month:hover {
-	background-color: var(--background-modifier-hover);
+.reps-years-year.is-held > span {
+	transform: scale(1.07);
 }
 
-.reps-years-month.has-tasks {
-	background-color: color-mix(in srgb, var(--reps-accent) calc(10% + 40% * var(--reps-load)), var(--reps-card));
-	font-weight: 600;
-}
-
-.reps-years-month.has-tasks:hover {
-	border-color: var(--reps-accent);
-}
-
-.reps-years-month.is-current {
-	background-color: var(--reps-accent);
-	color: var(--text-on-accent);
-	font-weight: 700;
-}
-
-.reps-years-month.is-picked {
-	outline: 2px solid var(--reps-accent);
-	outline-offset: 1px;
+.reps-years-grid.is-holding > .reps-years-year:not(.is-held) > span {
+	opacity: 0.18;
 }
 
 /*
- * The month selector, open while a finger is held down: a pane of glass with
- * straight sides, a little taller in the middle, and three months in it.
+ * The month chooser, open while a year is held: a clear glass lens with straight
+ * sides, a little taller in the middle, and three months in it.
  */
 .reps-dial {
 	--reps-dial-month: 108px;
@@ -1379,40 +1342,54 @@
 	align-items: center;
 	justify-content: center;
 	box-sizing: border-box;
-	width: min(440px, 100% - 24px);
-	height: 158px;
-	border: 1.5px solid color-mix(in srgb, var(--reps-accent) 35%, var(--background-modifier-border));
+	width: min(420px, 100% - 24px);
+	height: 150px;
 	border-radius: 50% / 20%;
-	background-color: color-mix(in srgb, var(--reps-card) 45%, transparent);
-	-webkit-backdrop-filter: blur(4px);
-	backdrop-filter: blur(4px);
-	box-shadow: 0 10px 30px rgba(0, 0, 0, 0.14);
+	background-color: color-mix(in srgb, var(--reps-card) 38%, transparent);
+	-webkit-backdrop-filter: blur(5px) saturate(1.8);
+	backdrop-filter: blur(5px) saturate(1.8);
+	/* Light caught along the rim, then a hairline and the shadow below. */
+	box-shadow:
+		inset 0 1.5px 1px rgba(255, 255, 255, 0.95),
+		inset 0 -1.5px 1px rgba(255, 255, 255, 0.6),
+		inset 0 0 18px rgba(255, 255, 255, 0.55),
+		0 0 0 0.75px rgba(0, 0, 0, 0.1),
+		0 14px 40px rgba(0, 0, 0, 0.18);
 	transform: translateX(-50%);
 	pointer-events: none;
 	-webkit-user-select: none;
 	user-select: none;
 }
 
+.theme-dark .reps-dial {
+	box-shadow:
+		inset 0 1px 1px rgba(255, 255, 255, 0.3),
+		inset 0 0 18px rgba(255, 255, 255, 0.07),
+		0 0 0 0.75px rgba(255, 255, 255, 0.12),
+		0 14px 40px rgba(0, 0, 0, 0.5);
+}
+
 .reps-dial-title {
-	font-size: var(--font-ui-medium);
+	font-size: 15px;
 	font-weight: 600;
+	letter-spacing: -0.01em;
 	line-height: 20px;
 }
 
 .reps-dial-note {
 	order: 1;
-	font-size: var(--font-ui-smaller);
-	line-height: 18px;
+	font-size: 12px;
+	line-height: 16px;
 	color: var(--text-muted);
 }
 
 .reps-dial-window {
 	position: relative;
 	width: 100%;
-	height: 68px;
+	height: 66px;
 	overflow: hidden;
-	-webkit-mask-image: linear-gradient(90deg, transparent 3%, #000 24%, #000 76%, transparent 97%);
-	mask-image: linear-gradient(90deg, transparent 3%, #000 24%, #000 76%, transparent 97%);
+	-webkit-mask-image: linear-gradient(90deg, transparent 4%, #000 34%, #000 66%, transparent 96%);
+	mask-image: linear-gradient(90deg, transparent 4%, #000 34%, #000 66%, transparent 96%);
 }
 
 .reps-dial-row {
@@ -1427,15 +1404,17 @@
 	align-items: center;
 	justify-content: center;
 	width: var(--reps-dial-month);
-	height: 68px;
-	font-size: 32px;
-	font-weight: 700;
+	height: 66px;
+	font-size: 30px;
+	font-weight: 600;
+	letter-spacing: -0.02em;
 	color: var(--text-muted);
 }
 
 .reps-dial-month.is-picked {
+	font-weight: 700;
 	color: var(--reps-accent);
-	transform: scale(1.35);
+	transform: scale(1.5);
 }
 
 .reps-dial.is-leaving :is(.reps-dial-title, .reps-dial-window) {
@@ -1443,9 +1422,26 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
+	.reps-years-year > span {
+		transition:
+			transform 320ms cubic-bezier(0.34, 1.5, 0.64, 1),
+			opacity 220ms ease;
+	}
+
+	.reps-dial {
+		animation: reps-dial-open 340ms cubic-bezier(0.34, 1.45, 0.64, 1);
+	}
+
 	.reps-dial-row,
 	.reps-dial-month {
-		transition: transform 90ms ease-out;
+		transition: transform 160ms cubic-bezier(0.2, 0.9, 0.3, 1.1);
+	}
+}
+
+@keyframes reps-dial-open {
+	from {
+		opacity: 0;
+		transform: translateX(-50%) scale(0.8);
 	}
 }
 

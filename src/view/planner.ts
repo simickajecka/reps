@@ -127,6 +127,12 @@ export class PlannerView extends ItemView {
 			this.selectDays([]);
 			return false;
 		});
+		// Clicking beside the month lets go of the picked days.
+		this.contentEl.addEventListener("click", (event) => {
+			const target = event.target as HTMLElement;
+			if (!this.selectedDays.size || target.closest(".reps-month-grid, .reps-select-bar, button, select")) return;
+			this.selectDays([]);
+		});
 		this.registerEvent(this.plugin.store.on("changed", () => this.scheduleRefresh()));
 		this.registerEvent(this.plugin.habits.on("changed", () => this.scheduleRefresh()));
 		// Keep "today" and the now line current.

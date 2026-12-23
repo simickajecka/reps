@@ -8,8 +8,10 @@ select{font:inherit;border:1px solid var(--background-modifier-border);backgroun
 .clickable-icon{background:transparent;border:none;padding:4px 6px;color:var(--text-muted);font-size:16px}
 #stage{width:var(--w,1100px);height:var(--h,760px);border:1px solid #ddd}
 .workspace-leaf-content,.view-content{height:100%}
-.modal-container{position:fixed;inset:0;z-index:50;display:flex;justify-content:center;align-items:center;background:rgba(0,0,0,.35);box-sizing:border-box}
-.modal{background:#fff;box-shadow:0 10px 40px rgba(0,0,0,.2)}
+.modal-container{position:fixed;inset:0;z-index:50;display:flex;justify-content:center;align-items:center}
+.modal-bg{position:absolute;inset:0;background:rgba(0,0,0,.35)}
+.modal-header-button{position:absolute;top:6px;right:6px}
+.modal{position:relative;box-sizing:border-box;background:#fff;box-shadow:0 10px 40px rgba(0,0,0,.2)}
 </style>
 <link rel="stylesheet" href="/styles.css">
 </head><body><div id="stage"></div>

@@ -2,6 +2,53 @@ import { App, Menu, Modal, setIcon } from "obsidian";
 import { addDays, daysLabel, todayISO } from "./dates";
 import { type Priority, type TaskDefaults, parseTask, setPriorityToken, tasksToAdd } from "./parser";
 
+export const PRIORITY_CHOICES: [Priority | null, string][] = [
+	["high", "High"],
+	["medium", "Medium"],
+	["low", "Low"],
+	[null, "None"],
+];
+
+/**
+ * Closes a box when both the press and the release are outside it. Selecting
+ * text and letting go past the edge doesn't count.
+ */
+export function closeOnOutsideClick(modal: Modal): void {
+	const { containerEl, modalEl } = modal;
+	const isOutside = (event: Event) => !modalEl.contains(event.target as Node);
+	let pressedOutside = false;
+	containerEl.addEventListener("pointerdown", (event) => (pressedOutside = isOutside(event)));
+	containerEl.addEventListener("click", (event) => {
+		if (pressedOutside && isOutside(event)) modal.close();
+	});
+}
+
+/** The first row of a task box: the text, and a button to cancel. */
+export function createTaskInput(modal: Modal, value: string, onEnter: () => void): HTMLInputElement {
+	const row = modal.contentEl.createDiv({ cls: "reps-qa-row" });
+	const input = row.createEl("input", {
+		type: "text",
+		cls: "reps-qa-input",
+		attr: {
+			placeholder: "What would you like to do?",
+			"aria-label": "Task",
+			enterkeyhint: "send",
+			autocapitalize: "off",
+		},
+	});
+	input.value = value;
+	input.addEventListener("keydown", (event) => {
+		if (event.key === "Enter" && !event.isComposing) {
+			event.preventDefault();
+			onEnter();
+		}
+	});
+	const cancel = row.createEl("button", { cls: "clickable-icon reps-qa-icon", attr: { "aria-label": "Cancel" } });
+	setIcon(cancel, "x");
+	cancel.addEventListener("click", () => modal.close());
+	return input;
+}
+
 export class QuickAddModal extends Modal {
 	private inputEl!: HTMLInputElement;
 	private dateEl!: HTMLButtonElement;
@@ -24,22 +71,9 @@ export class QuickAddModal extends Modal {
 	onOpen(): void {
 		this.modalEl.addClass("reps-modal");
 		this.containerEl.addClass("reps-modal-container");
+		closeOnOutsideClick(this);
 
-		const row = this.contentEl.createDiv({ cls: "reps-qa-row" });
-		this.inputEl = row.createEl("input", {
-			type: "text",
-			cls: "reps-qa-input",
-			attr: {
-				placeholder: "What would you like to do?",
-				"aria-label": "Task",
-				enterkeyhint: "send",
-				autocapitalize: "off",
-			},
-		});
-		this.inputEl.value = this.initialText;
-		const cancel = row.createEl("button", { cls: "clickable-icon reps-qa-icon", attr: { "aria-label": "Cancel" } });
-		setIcon(cancel, "x");
-		cancel.addEventListener("click", () => this.close());
+		this.inputEl = createTaskInput(this, this.initialText, () => void this.submit());
 		this.errorEl = this.contentEl.createDiv({ cls: "reps-error" });
 
 		const bar = this.contentEl.createDiv({ cls: "reps-qa-bar" });
@@ -69,12 +103,6 @@ export class QuickAddModal extends Modal {
 		this.inputEl.addEventListener("input", () => {
 			this.errorEl.setText("");
 			this.update();
-		});
-		this.inputEl.addEventListener("keydown", (event) => {
-			if (event.key === "Enter" && !event.isComposing) {
-				event.preventDefault();
-				void this.submit();
-			}
 		});
 
 		this.update();
@@ -126,13 +154,7 @@ export class QuickAddModal extends Modal {
 
 	private showPriorityMenu(event: MouseEvent): void {
 		const menu = new Menu();
-		const options: [Priority | null, string][] = [
-			["high", "High"],
-			["medium", "Medium"],
-			["low", "Low"],
-			[null, "None"],
-		];
-		for (const [priority, title] of options) {
+		for (const [priority, title] of PRIORITY_CHOICES) {
 			menu.addItem((item) =>
 				item
 					.setTitle(title)

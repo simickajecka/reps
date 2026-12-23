@@ -38,7 +38,10 @@
 	border-radius: 16px;
 }
 
-.reps-modal .modal-close-button {
+/* Obsidian's own × and empty title; the task box has its own cancel button. */
+.reps-modal .modal-close-button,
+.reps-modal .modal-header-button,
+.reps-modal .modal-header {
 	display: none;
 }
 

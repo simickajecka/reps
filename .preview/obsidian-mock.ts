@@ -19,6 +19,7 @@ proto.setText = function (t: string) { this.textContent = t; };
 proto.addClass = function (...c: string[]) { this.classList.add(...c.join(" ").split(" ").filter(Boolean)); };
 proto.removeClass = function (...c: string[]) { this.classList.remove(...c); };
 proto.toggleClass = function (c: string, on: boolean) { this.classList.toggle(c, on); };
+proto.hasClass = function (c: string) { return this.classList.contains(c); };
 proto.setAttr = function (k: string, v: string) { this.setAttribute(k, v); };
 proto.getAttr = function (k: string) { return this.getAttribute(k); };
 Object.defineProperty(Node.prototype, "win", { get() { return window; } });
@@ -26,7 +27,7 @@ Object.defineProperty(Node.prototype, "win", { get() { return window; } });
 const GLYPHS: Record<string, string> = {
 	"chevron-left": "‹", "chevron-right": "›", plus: "+", check: "✓", "check-check": "✓✓",
 	"layout-grid": "▦", "columns-3": "▥", flag: "⚑", tag: "#", inbox: "▭", send: "➤", calendar: "▦",
-	target: "◎", timer: "⏲", x: "×", "circle-dot": "◉", "arrow-left": "←", "file-text": "▤", "more-horizontal": "⋯",
+	"trash-2": "🗑", target: "◎", timer: "⏲", x: "×", "circle-dot": "◉", "arrow-left": "←", "file-text": "▤", "more-horizontal": "⋯",
 };
 export function setIcon(el: HTMLElement, name: string) { el.textContent = GLYPHS[name] ?? "•"; }
 
@@ -95,21 +96,38 @@ export class ItemView {
 }
 export class Modal {
 	containerEl = document.createElement("div");
+	bgEl = document.createElement("div");
 	modalEl = document.createElement("div");
 	contentEl = document.createElement("div");
 	titleEl = document.createElement("div");
 	constructor(public app: any) {
 		this.containerEl.className = "modal-container";
 		this.modalEl.className = "modal";
-		this.modalEl.append(this.titleEl, this.contentEl);
-		this.containerEl.append(this.modalEl);
+		this.bgEl.className = "modal-bg";
+		this.contentEl.className = "modal-content";
+		this.titleEl.className = "modal-title";
+		// Same parts as Obsidian's own dialog, with its × and clickable background.
+		const header = document.createElement("div");
+		header.className = "modal-header";
+		header.append(this.titleEl);
+		const button = document.createElement("div");
+		button.className = "modal-header-button clickable-icon";
+		button.textContent = "×";
+		button.addEventListener("click", () => this.close());
+		this.bgEl.addEventListener("click", (e) => e.defaultPrevented || this.close());
+		this.modalEl.append(button, header, this.contentEl);
+		this.containerEl.append(this.bgEl, this.modalEl);
 	}
+	private isOpen = false;
 	open() {
+		this.isOpen = true;
 		document.getElementById("stage")!.append(this.containerEl);
 		this.containerEl.addEventListener("keydown", (e) => e.key === "Escape" && this.close());
 		(this as any).onOpen();
 	}
 	close() {
+		if (!this.isOpen) return;
+		this.isOpen = false;
 		this.containerEl.remove();
 		(this as any).onClose();
 	}

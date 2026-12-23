@@ -92,8 +92,15 @@ export class Modal {
 		this.modalEl.append(this.titleEl, this.contentEl);
 		this.containerEl.append(this.modalEl);
 	}
-	open() { (this as any).onOpen(); }
-	close() {}
+	open() {
+		document.getElementById("stage")!.append(this.containerEl);
+		this.containerEl.addEventListener("keydown", (e) => e.key === "Escape" && this.close());
+		(this as any).onOpen();
+	}
+	close() {
+		this.containerEl.remove();
+		(this as any).onClose();
+	}
 }
 export class WorkspaceLeaf {}
 

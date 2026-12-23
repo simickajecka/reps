@@ -1,10 +1,11 @@
-import { TFile } from "obsidian";
+import { Events, TFile } from "obsidian";
 import { PlannerView } from "../src/view/planner";
 import { QuickAddModal } from "../src/modal";
 import { FocusController } from "../src/focus/controller";
 import { FocusView } from "../src/focus/view";
 import { HabitStore } from "../src/habits/store";
 import { HabitsView } from "../src/habits/view";
+import { formatTask, parseTask, tasksToAdd, type TaskDefaults } from "../src/parser";
 import { DEFAULT_SETTINGS } from "../src/settings";
 import { parseTaskLine } from "../src/tasks/line";
 import { addDays, todayISO } from "../src/dates";
@@ -27,7 +28,9 @@ const lines = [
 	`- [ ] 16:00 - 17:00 Gym: legs ⏳ ${d(4)}`,
 	`- [ ] 12:00 - 13:00 Read MCP spec #learn 🔼 ⏳ ${d(5)}`,
 ];
-const refs = lines.map((raw, line) => ({ id: `Inbox.md:${line}`, path: "Inbox.md", line, raw, task: parseTaskLine(raw)! }));
+const toRef = (raw: string, line: number) => ({ id: `Inbox.md:${line}`, path: "Inbox.md", line, raw, task: parseTaskLine(raw)! });
+const refs = lines.map(toRef);
+const storeEvents = new Events();
 
 // A tiny in-memory vault with habit notes and a focus log.
 const files = new Map<string, { content: string; fm: Record<string, unknown> }>();
@@ -70,8 +73,18 @@ const app: any = {
 const q = new URLSearchParams(location.search);
 const plugin: any = {
 	settings: { ...DEFAULT_SETTINGS, defaultView: q.get("mode") ?? "week", focusMinutes: Number(q.get("focus") ?? 25) },
-	store: { all: () => refs, on: () => ({}), tasksApi: () => undefined, updateLine: async (ref: any, transform: (l: string) => string) => { (window as any).__writes.push([ref.raw, transform(ref.raw)]); } },
-	openQuickAdd: (text: string, defaults: unknown) => (window as any).__adds.push([text, defaults]),
+	store: { all: () => refs, on: (name: string, fn: () => void) => storeEvents.on(name, fn), tasksApi: () => undefined, updateLine: async (ref: any, transform: (l: string) => string) => { (window as any).__writes.push([ref.raw, transform(ref.raw)]); } },
+	openQuickAdd: (text: string, defaults: TaskDefaults, onClosed?: (added: boolean) => void) => {
+		const add = async (typed: string, chosen: TaskDefaults) => {
+			for (const task of tasksToAdd(parseTask(typed), chosen)) {
+				const raw = formatTask(task);
+				(window as any).__adds.push(raw);
+				refs.push(toRef(raw, refs.length));
+			}
+			storeEvents.trigger("changed");
+		};
+		new QuickAddModal(app, text, defaults, "Inbox", add, onClosed).open();
+	},
 	saveSettings: async () => {},
 	focusLogFile: () => "Focus log.md",
 	appendFocusRecord: async (line: string) => {
@@ -101,7 +114,6 @@ void plugin.habits.rebuild().then(() => {
 	const which = q.get("view") ?? "planner";
 	if (q.get("modal")) {
 		const modal = new QuickAddModal(app, q.get("modal") ?? "", { date: t, startTime: "10:00", endTime: "12:00" }, "Inbox", async () => {});
-		stage.append(modal.containerEl);
 		modal.open();
 	} else if (which === "focus") {
 		const view = new FocusView({ app } as any, plugin);

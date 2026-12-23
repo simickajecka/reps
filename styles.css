@@ -1407,12 +1407,6 @@
 	stroke-width: 1.5px;
 }
 
-.reps-dial .reps-dial-cast {
-	fill: rgba(0, 0, 0, 0.13);
-	filter: blur(14px);
-	transform: translateY(12px);
-}
-
 .theme-dark .reps-dial-glass {
 	--reps-dial-stroke: rgba(255, 255, 255, 0.07);
 	background-color: rgba(255, 255, 255, 0.05);
@@ -1424,10 +1418,6 @@
 
 .theme-dark .reps-dial-edge {
 	stroke: rgba(255, 255, 255, 0.16);
-}
-
-.theme-dark .reps-dial .reps-dial-cast {
-	fill: rgba(0, 0, 0, 0.6);
 }
 
 .reps-dial-window {

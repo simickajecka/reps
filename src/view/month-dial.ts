@@ -133,7 +133,7 @@ function spring(t: number): number {
 
 export class MonthDial {
 	private readonly el: HTMLElement;
-	private readonly shadow: HTMLElement;
+	private readonly outside: HTMLElement;
 	private readonly glass: HTMLElement;
 	private readonly outlines: SVGPathElement[];
 	private readonly gleams: SVGPathElement;
@@ -151,12 +151,11 @@ export class MonthDial {
 	/** Opens in the middle of `area`. */
 	constructor(parent: HTMLElement, area: HTMLElement, numerals: string[]) {
 		this.el = parent.createDiv("reps-dial");
-		// The shadow and the edge lie outside the glass, so that they don't show through it.
-		this.shadow = this.el.createDiv("reps-dial-shadow");
+		// The edge lies outside the glass, so that it doesn't show through it.
+		this.outside = this.el.createDiv();
 		this.glass = this.el.createDiv("reps-dial-glass");
 		this.outlines = [
-			outline(this.shadow, "reps-dial-cast"),
-			outline(this.shadow, "reps-dial-edge"),
+			outline(this.outside, "reps-dial-edge"),
 			outline(this.glass, "reps-dial-rim"),
 		];
 		this.gleams = outline(this.glass, "reps-dial-gleams");
@@ -230,7 +229,7 @@ export class MonthDial {
 		for (const el of this.outlines) el.setAttribute("d", path);
 		this.gleams.setAttribute("d", tire.gleams());
 		clip(this.glass, `path("${path}")`);
-		clip(this.shadow, `path(evenodd, "M-90 -90H${this.width + 90}V${this.middle * 2 + 90}H-90Z${path}")`);
+		clip(this.outside, `path(evenodd, "M-9 -9H${this.width + 9}V${this.middle * 2 + 9}H-9Z${path}")`);
 	}
 }
 

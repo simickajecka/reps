@@ -1025,6 +1025,8 @@
 .reps-month {
 	display: flex;
 	flex-direction: column;
+	padding: clamp(8px, 3%, 32px);
+	padding-top: clamp(4px, 1.5%, 16px);
 }
 
 .reps-month-names {
@@ -1064,6 +1066,10 @@
 
 .reps-cell:nth-child(7n) {
 	border-right: none;
+}
+
+.reps-cell:nth-last-child(-n + 7) {
+	border-bottom: none;
 }
 
 .reps-cell:hover {

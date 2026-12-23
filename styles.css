@@ -162,6 +162,7 @@
 }
 
 .reps-planner {
+	position: relative;
 	display: flex;
 	flex-direction: column;
 	height: 100%;
@@ -572,6 +573,9 @@
 		transparent var(--reps-hour)
 	);
 	cursor: copy;
+	-webkit-user-select: none;
+	user-select: none;
+	-webkit-touch-callout: none;
 }
 
 .reps-tl-col.is-today {
@@ -584,6 +588,27 @@
 
 .reps-tl-col.is-drop-target {
 	background-color: var(--reps-accent-soft);
+}
+
+/* The time being picked, until its task is written. */
+.reps-slot {
+	position: absolute;
+	left: 2px;
+	right: 2px;
+	z-index: 5;
+	box-sizing: border-box;
+	overflow: hidden;
+	padding: 2px 6px;
+	border: 1.5px solid var(--reps-accent);
+	border-radius: 6px;
+	background-color: color-mix(in srgb, var(--reps-accent) 20%, var(--reps-card));
+	color: color-mix(in srgb, var(--reps-accent) 70%, var(--text-normal));
+	font-size: 11px;
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+	line-height: 1.2;
+	white-space: nowrap;
+	pointer-events: none;
 }
 
 .reps-now {
@@ -869,6 +894,9 @@
 	border-right: 1px solid var(--reps-line);
 	border-bottom: 1px solid var(--reps-line);
 	cursor: pointer;
+	-webkit-user-select: none;
+	user-select: none;
+	-webkit-touch-callout: none;
 }
 
 .reps-cell:nth-child(7n) {
@@ -885,6 +913,46 @@
 
 .reps-cell.is-drop-target {
 	background-color: var(--reps-accent-soft);
+}
+
+.reps-cell.is-selected {
+	background-color: var(--reps-accent-soft);
+	box-shadow: inset 0 0 0 1.5px var(--reps-accent);
+}
+
+/* What to do with the picked days; floats over the bottom of the month. */
+.reps-select-bar {
+	position: absolute;
+	left: 50%;
+	bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+	z-index: 7;
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	padding: 6px 8px 6px 16px;
+	border: 1px solid var(--background-modifier-border);
+	border-radius: 999px;
+	background-color: var(--reps-card);
+	box-shadow: 0 6px 22px rgba(0, 0, 0, 0.14);
+	font-size: 13px;
+	white-space: nowrap;
+	transform: translateX(-50%);
+}
+
+.reps-select-label {
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+}
+
+.reps-planner .reps-select-add {
+	height: 30px;
+	padding: 0 14px;
+	border: none;
+	border-radius: 999px;
+	background-color: var(--reps-accent);
+	box-shadow: none;
+	color: var(--text-on-accent);
+	cursor: pointer;
 }
 
 .reps-cell-date {

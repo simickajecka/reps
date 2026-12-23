@@ -48,7 +48,8 @@ Press Enter. Reps adds it to your `Inbox` note with the date and time filled in.
 Run **Open planner**. Your task is on tomorrow at 18:00.
 
 - Switch between **Day**, **3 days**, **Week** and **Month** with the buttons on top.
-- Click an empty hour to add a task at that time.
+- Drag over empty hours, say from 10 to 12, and write what you'll do then. On a phone, hold first and then drag.
+- In **Month**, drag through days or Ctrl-click them (Cmd-click on a Mac) to put the same task on all of them.
 - On desktop, drag a task to move it, or drag its bottom edge to make it longer.
 - Tick the box on a task when it's done.
 - Right-click a task (long-press on a phone) to move it to today or tomorrow, change its priority or start a focus session on it.
@@ -117,7 +118,9 @@ While you type, the date chip shows the day and time it found, so you can check 
 - **Week** can also be a **grid**: a mini month and one box per day, like a paper week planner. Switch with the button left of the title.
 - **Month** shows each day's tasks as bars, or as colored dots on a phone.
 - A task sits on its scheduled date, or on its due date if it has no scheduled date.
-- Click an empty slot to add a task at that time.
+- Drag over empty hours to pick a time from start to end, then write the task for it. A click picks one slot of the default length.
+- In **Month**, drag through days to pick them, or Ctrl-click (Cmd-click on a Mac) days that aren't next to each other. Then write a task and it's added once on each day. A time you type, like `gym at 18h`, goes on every day.
+- On a phone, hold for a moment and then drag to pick hours or days. While days are picked, tap to add or remove more.
 - On desktop, drag a block to another time or day, or drag its bottom edge to change how long it lasts (15 minute steps). Drag a task into the All day row to remove its time.
 - Check tasks off on the bar. With the Tasks plugin installed, Reps uses it to do this, so repeating tasks get their next date and your Tasks settings apply.
 - Right-click or long-press a task for Today, Tomorrow, Next week, Make all-day, priority and Open note.

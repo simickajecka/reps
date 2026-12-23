@@ -1,5 +1,16 @@
 import { ItemView, Menu, Notice, Platform, TFile, WorkspaceLeaf, setIcon, type ViewStateResult } from "obsidian";
-import { addDays, daysInView, fromISODate, monthGrid, sameMonth, stepAnchor, todayISO, type ViewMode } from "../dates";
+import {
+	addDays,
+	dateSpan,
+	daysInView,
+	daysLabel,
+	fromISODate,
+	monthGrid,
+	sameMonth,
+	stepAnchor,
+	todayISO,
+	type ViewMode,
+} from "../dates";
 import type RepsPlugin from "../main";
 import type { Priority } from "../parser";
 import { setDateField, setPriority, setTime, toggleDone } from "../tasks/line";
@@ -7,7 +18,18 @@ import type { TaskRef } from "../tasks/store";
 import { displayText } from "../text";
 import { dayState } from "../habits/schedule";
 import { checkButton, habitIcon } from "../habits/view";
-import { type PlacedItem, fromMinutes, layoutDay, snap, toMinutes } from "./layout";
+import { onDragSelect } from "./drag-select";
+import {
+	DAY_MINUTES,
+	DRAG_SNAP,
+	type PlacedItem,
+	SLOT_SNAP,
+	draggedRange,
+	fromMinutes,
+	layoutDay,
+	snap,
+	toMinutes,
+} from "./layout";
 
 export const PLANNER_VIEW = "reps-planner";
 
@@ -15,9 +37,6 @@ type WeekLayout = "timeline" | "grid";
 
 /** Pixels per hour in the time grid. Keep in step with --reps-hour in styles.css. */
 const HOUR_HEIGHT = 48;
-const DAY_MINUTES = 24 * 60;
-const DRAG_SNAP = 15;
-const SLOT_SNAP = 30;
 const MONTH_CELL_LIMIT = 3;
 const MORNING = 8 * 60;
 
@@ -53,6 +72,9 @@ export class PlannerView extends ItemView {
 	private weekLayout: WeekLayout = "timeline";
 	private draggedId: string | null = null;
 	private suppressClick = false;
+	private selecting = false;
+	/** Days picked in the month view, waiting for a task. */
+	private selectedDays = new Set<string>();
 	private renderTimer: number | undefined;
 	private lastLayout = "";
 
@@ -131,6 +153,7 @@ export class PlannerView extends ItemView {
 		if (this.mode === "month") this.renderMonth(root, days, tasks, today);
 		else if (layout === "week-grid") this.renderGridWeek(root, days, tasks, today);
 		else this.renderTimeline(root, days, tasks, today);
+		this.showSelection();
 
 		const body = root.querySelector(".reps-body");
 		if (body && scroll && layout === this.lastLayout) {
@@ -144,11 +167,16 @@ export class PlannerView extends ItemView {
 
 	private scheduleRefresh(): void {
 		window.clearTimeout(this.renderTimer);
-		this.renderTimer = window.setTimeout(() => this.refresh(), 80);
+		this.renderTimer = window.setTimeout(() => {
+			// Redrawing would drop the selection being dragged.
+			if (this.selecting) this.scheduleRefresh();
+			else this.refresh();
+		}, 80);
 	}
 
 	private setMode(mode: ViewMode): void {
 		this.mode = mode;
+		this.selectedDays.clear();
 		this.refresh();
 		this.app.workspace.requestSaveLayout();
 	}
@@ -216,6 +244,10 @@ export class PlannerView extends ItemView {
 		const add = tools.createEl("button", { cls: "reps-add-btn", attr: { "aria-label": "Add task" } });
 		setIcon(add, "plus");
 		add.addEventListener("click", () => {
+			if (this.selectedDays.size) {
+				this.writeOnSelectedDays();
+				return;
+			}
 			const today = todayISO();
 			this.plugin.openQuickAdd("", { date: days.includes(today) || this.mode === "month" ? today : days[0] });
 		});
@@ -357,13 +389,59 @@ export class PlannerView extends ItemView {
 
 			col.addEventListener("click", (event) => {
 				if (event.target !== col || this.suppressClick) return;
-				const rect = col.getBoundingClientRect();
-				const start = Math.floor(pxToMinutes(event.clientY - rect.top) / SLOT_SNAP) * SLOT_SNAP;
-				const end = Math.min(start + this.plugin.settings.defaultDuration, DAY_MINUTES - 1);
-				this.plugin.openQuickAdd("", { date: day, startTime: fromMinutes(start), endTime: fromMinutes(end) });
+				const start = Math.floor(minutesAt(col, event) / SLOT_SNAP) * SLOT_SNAP;
+				const end = Math.min(start + this.plugin.settings.defaultDuration, DAY_MINUTES);
+				this.writeInSlot(this.addSlot(col, start, end), day, start, end);
 			});
+			this.makeHourSelect(col, day, body);
 			this.makeTimeDropTarget(col, day);
 		}
+	}
+
+	/** Drag over empty hours to pick a time, then write the task for it. */
+	private makeHourSelect(col: HTMLElement, day: string, body: HTMLElement): void {
+		let pressed = 0;
+		let range = { start: 0, end: 0 };
+		let slot: HTMLElement;
+		onDragSelect(col, {
+			scroller: body,
+			accepts: (press) => press.target === col,
+			start: (press) => {
+				this.selecting = true;
+				pressed = minutesAt(col, press);
+				range = draggedRange(pressed, pressed);
+				slot = this.addSlot(col, range.start, range.end);
+			},
+			move: (event) => {
+				range = draggedRange(pressed, minutesAt(col, event));
+				positionBlock(slot, range.start, range.end);
+				slot.setText(rangeLabel(range.start, range.end));
+			},
+			end: (event) => {
+				this.selecting = false;
+				this.muteClick();
+				if (event.type === "pointercancel") slot.remove();
+				else this.writeInSlot(slot, day, range.start, range.end);
+			},
+		});
+	}
+
+	private addSlot(col: HTMLElement, start: number, end: number): HTMLElement {
+		const slot = col.createDiv({ cls: "reps-slot", text: rangeLabel(start, end) });
+		positionBlock(slot, start, end);
+		return slot;
+	}
+
+	/** Opens the task box for a picked time. The slot stays marked until it closes. */
+	private writeInSlot(slot: HTMLElement, day: string, start: number, end: number): void {
+		const picked = { date: day, startTime: fromMinutes(start), endTime: fromMinutes(end) };
+		this.plugin.openQuickAdd("", picked, () => slot.remove());
+	}
+
+	/** Swallows the click the browser sends right after a drag. */
+	private muteClick(): void {
+		this.suppressClick = true;
+		window.setTimeout(() => (this.suppressClick = false), 0);
 	}
 
 	private span(ref: TaskRef): { id: string; start: number; end: number } {
@@ -546,6 +624,7 @@ export class PlannerView extends ItemView {
 		const grid = body.createDiv("reps-month-grid");
 		for (const day of days) {
 			const cell = grid.createDiv("reps-cell");
+			cell.setAttr("data-day", day);
 			cell.toggleClass("is-other", !sameMonth(day, this.anchor));
 			cell.toggleClass("is-today", day === today);
 			cell.createDiv({ cls: "reps-cell-date", text: String(fromISODate(day).getDate()) });
@@ -563,6 +642,98 @@ export class PlannerView extends ItemView {
 				this.setMode("day");
 			});
 		}
+		this.makeDaySelect(grid, body);
+	}
+
+	/**
+	 * Picks days for one task: drag through them, or Ctrl/Cmd-click them one by
+	 * one. While any are picked, a plain click or tap adds and removes days too.
+	 */
+	private makeDaySelect(grid: HTMLElement, body: HTMLElement): void {
+		const cells = Array.from(grid.querySelectorAll<HTMLElement>(".reps-cell"));
+		const dayAt = (event: PointerEvent) =>
+			cells
+				.find((cell) => {
+					const r = cell.getBoundingClientRect();
+					return event.clientX >= r.left && event.clientX < r.right && event.clientY >= r.top && event.clientY < r.bottom;
+				})
+				?.getAttr("data-day");
+
+		let before: string[] = [];
+		let first = "";
+		let adding = false;
+		let picking = false;
+		onDragSelect(grid, {
+			scroller: body,
+			accepts: (press) => cellDay(press.target) !== null && !(press.target as HTMLElement).closest(".reps-bar"),
+			start: (press) => {
+				this.selecting = true;
+				before = Array.from(this.selectedDays);
+				first = cellDay(press.target) ?? "";
+				const touch = press.pointerType === "touch";
+				adding = press.ctrlKey || press.metaKey || (touch && before.length > 0);
+				// A mouse that slips a little inside one day is still a click.
+				picking = touch;
+			},
+			move: (event) => {
+				const day = dayAt(event);
+				if (!day) return;
+				if (day !== first) picking = true;
+				if (picking) this.selectDays([...(adding ? before : []), ...dateSpan(first, day)]);
+			},
+			end: (event) => {
+				this.selecting = false;
+				if (!picking) return;
+				this.muteClick();
+				if (event.type === "pointercancel") this.selectDays(before);
+				else if (!adding && this.selectedDays.size > 1) this.writeOnSelectedDays();
+			},
+		});
+
+		// Runs before the click handlers of the days and the tasks in them.
+		grid.addEventListener(
+			"click",
+			(event) => {
+				const day = cellDay(event.target);
+				if (!day) return;
+				if (!this.suppressClick) {
+					if (!event.ctrlKey && !event.metaKey && !this.selectedDays.size) return;
+					const days = new Set(this.selectedDays);
+					if (!days.delete(day)) days.add(day);
+					this.selectDays(days);
+				}
+				event.stopPropagation();
+			},
+			true,
+		);
+	}
+
+	private selectDays(days: Iterable<string>): void {
+		this.selectedDays = new Set(Array.from(days).sort());
+		this.showSelection();
+	}
+
+	/** Marks the picked days and shows what can be done with them. */
+	private showSelection(): void {
+		const root = this.contentEl;
+		for (const cell of Array.from(root.querySelectorAll<HTMLElement>(".reps-cell"))) {
+			cell.toggleClass("is-selected", this.selectedDays.has(cell.getAttr("data-day") ?? ""));
+		}
+
+		root.querySelector(".reps-select-bar")?.remove();
+		if (!this.selectedDays.size) return;
+		const bar = root.createDiv("reps-select-bar");
+		bar.createSpan({ cls: "reps-select-label", text: daysLabel(Array.from(this.selectedDays)) });
+		bar
+			.createEl("button", { cls: "reps-select-add", text: "Add task" })
+			.addEventListener("click", () => this.writeOnSelectedDays());
+		iconButton(bar, "x", "Clear selection", () => this.selectDays([]));
+	}
+
+	private writeOnSelectedDays(): void {
+		this.plugin.openQuickAdd("", { dates: Array.from(this.selectedDays) }, (added) => {
+			if (added) this.selectDays([]);
+		});
 	}
 
 	// ------------------------------------------------------------------ bars
@@ -842,6 +1013,15 @@ function minutesToPx(minutes: number): number {
 
 function pxToMinutes(px: number): number {
 	return (px / HOUR_HEIGHT) * 60;
+}
+
+function minutesAt(col: HTMLElement, event: MouseEvent): number {
+	return pxToMinutes(event.clientY - col.getBoundingClientRect().top);
+}
+
+/** The month day an event landed in, if any. */
+function cellDay(target: EventTarget | null): string | null {
+	return (target as HTMLElement | null)?.closest?.(".reps-cell")?.getAttribute("data-day") ?? null;
 }
 
 function positionBlock(block: HTMLElement, start: number, end: number): void {

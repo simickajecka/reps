@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fromMinutes, layoutDay, snap, toMinutes } from "../src/view/layout";
+import { draggedRange, fromMinutes, layoutDay, snap, toMinutes } from "../src/view/layout";
 
 const lanes = (items: ReturnType<typeof layoutDay>) =>
 	Object.fromEntries(items.map((i) => [i.id, [i.lane, i.lanes]]));
@@ -42,5 +42,30 @@ describe("time helpers", () => {
 		expect(fromMinutes(24 * 60 + 5)).toBe("23:59");
 		expect(snap(577, 15)).toBe(570);
 		expect(snap(583, 15)).toBe(585);
+	});
+});
+
+describe("draggedRange", () => {
+	const range = (from: string, to: string) => {
+		const { start, end } = draggedRange(toMinutes(from), toMinutes(to));
+		return [fromMinutes(start), fromMinutes(end)];
+	};
+
+	it("starts on the pressed half hour and snaps the end to 15 minutes", () => {
+		expect(range("10:05", "12:02")).toEqual(["10:00", "12:00"]);
+		expect(range("10:40", "11:50")).toEqual(["10:30", "11:45"]);
+	});
+
+	it("covers at least the pressed half hour", () => {
+		expect(range("10:05", "10:08")).toEqual(["10:00", "10:30"]);
+	});
+
+	it("works when dragged upwards", () => {
+		expect(range("12:10", "09:58")).toEqual(["10:00", "12:30"]);
+	});
+
+	it("stays inside the day", () => {
+		expect(draggedRange(23 * 60 + 50, 2000)).toEqual({ start: 1410, end: 1440 });
+		expect(draggedRange(60, -200)).toEqual({ start: 0, end: 90 });
 	});
 });

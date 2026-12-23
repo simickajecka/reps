@@ -15,6 +15,22 @@ export interface PlacedItem extends TimedItem {
 	lanes: number;
 }
 
+export const DAY_MINUTES = 24 * 60;
+/** Dragged edges land on quarter hours. */
+export const DRAG_SNAP = 15;
+/** Clicks and presses land on half hours. */
+export const SLOT_SNAP = 30;
+
+/**
+ * The time range between where a drag was pressed and where it is now, in
+ * minutes. The pressed half hour is always in it, whichever way the drag goes.
+ */
+export function draggedRange(pressed: number, current: number): { start: number; end: number } {
+	const slot = Math.min(Math.floor(Math.max(pressed, 0) / SLOT_SNAP) * SLOT_SNAP, DAY_MINUTES - SLOT_SNAP);
+	const edge = Math.max(0, Math.min(DAY_MINUTES, snap(current, DRAG_SNAP)));
+	return { start: Math.min(slot, edge), end: Math.max(slot + SLOT_SNAP, edge) };
+}
+
 export function layoutDay(items: TimedItem[]): PlacedItem[] {
 	const sorted = [...items].sort((a, b) => a.start - b.start || b.end - a.end);
 	const placed: PlacedItem[] = [];

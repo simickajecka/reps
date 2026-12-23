@@ -1,0 +1,96 @@
+// Press-and-drag selection, used for hours in the time grid and days in the
+// month. A mouse selects as soon as it moves. A finger has to hold first, so
+// that swiping still scrolls.
+
+const HOLD_MS = 350;
+const MOVE_PX = 8;
+const EDGE_PX = 28;
+const SCROLL_STEP = 8;
+
+export interface DragSelect {
+	/** Scrolls when the pointer is held at its top or bottom edge. */
+	scroller: HTMLElement;
+	/** Whether a press here may start a selection. */
+	accepts(press: PointerEvent): boolean;
+	start(press: PointerEvent): void;
+	move(event: PointerEvent): void;
+	/** Only called after `start`. */
+	end(event: PointerEvent): void;
+}
+
+export function onDragSelect(el: HTMLElement, select: DragSelect): void {
+	let active = false;
+	let held = false;
+
+	el.addEventListener("pointerdown", (press) => {
+		held = false;
+		if (press.button !== 0 || !press.isPrimary || !select.accepts(press)) return;
+		const win = el.win;
+		const touch = press.pointerType === "touch";
+		let last = press;
+		let scrolling: number | undefined;
+
+		const begin = () => {
+			active = true;
+			held = touch;
+			select.start(press);
+			select.move(last);
+			scrolling = win.setInterval(scrollAtEdge, 30);
+		};
+		const scrollAtEdge = () => {
+			const { top, bottom } = select.scroller.getBoundingClientRect();
+			const step = last.clientY > bottom - EDGE_PX ? SCROLL_STEP : last.clientY < top + EDGE_PX ? -SCROLL_STEP : 0;
+			const before = select.scroller.scrollTop;
+			select.scroller.scrollTop += step;
+			if (select.scroller.scrollTop !== before) select.move(last);
+		};
+		const onMove = (event: PointerEvent) => {
+			if (event.pointerId !== press.pointerId) return;
+			last = event;
+			if (!active) {
+				if (Math.hypot(event.clientX - press.clientX, event.clientY - press.clientY) < MOVE_PX) return;
+				if (touch) stop();
+				else begin();
+				return;
+			}
+			select.move(event);
+		};
+		const onUp = (event: PointerEvent) => {
+			if (event.pointerId !== press.pointerId) return;
+			stop();
+			if (!active) return;
+			active = false;
+			select.end(event);
+		};
+		const stop = () => {
+			win.clearTimeout(hold);
+			win.clearInterval(scrolling);
+			win.removeEventListener("pointermove", onMove);
+			win.removeEventListener("pointerup", onUp);
+			win.removeEventListener("pointercancel", onUp);
+		};
+
+		const hold = touch ? win.setTimeout(begin, HOLD_MS) : undefined;
+		win.addEventListener("pointermove", onMove);
+		win.addEventListener("pointerup", onUp);
+		win.addEventListener("pointercancel", onUp);
+	});
+
+	// While a finger selects, the page must not scroll, swipe or open a menu.
+	el.addEventListener(
+		"touchmove",
+		(event) => {
+			if (!active) return;
+			event.preventDefault();
+			event.stopPropagation();
+		},
+		{ passive: false },
+	);
+	// No click after a hold: it would land on whatever the selection just opened.
+	el.addEventListener("touchend", (event) => {
+		if (held && event.cancelable) event.preventDefault();
+	});
+	el.addEventListener("contextmenu", (event) => {
+		if (active) event.preventDefault();
+	});
+}

@@ -1,14 +1,17 @@
-// Digits in the handwriting of a car mechanic: quick, slanted strokes of a wide marker,
-// the way they write on tires. Drawn here, so they look the same on every device.
+// Digits and Roman numerals in the handwriting of a car mechanic: quick, slanted strokes
+// of a wide marker, the way they write on tires. Drawn here, so they look the same on
+// every device.
+
+const SVG_NS = "http://www.w3.org/2000/svg";
 
 type Point = [number, number];
 type Curve = [Point, Point, Point, Point];
 
 /**
- * How the hand moves for each digit, on a field 100 high. A new stroke starts where
+ * How the hand moves for each character, on a field 100 high. A new stroke starts where
  * the marker turns sharply or is lifted.
  */
-const DIGITS: Record<string, { width: number; strokes: Point[][] }> = {
+const CHARACTERS: Record<string, { width: number; strokes: Point[][] }> = {
 	"0": {
 		width: 62,
 		strokes: [[[40, 5], [21, 13], [6, 40], [4, 72], [16, 96], [35, 92], [51, 66], [56, 34], [47, 9], [32, 2], [22, 13]]],
@@ -74,17 +77,36 @@ const DIGITS: Record<string, { width: number; strokes: Point[][] }> = {
 			[[49, 7], [44, 40], [36, 73], [25, 106]],
 		],
 	},
+	I: {
+		width: 35,
+		strokes: [[[18, 0], [16, 48], [14, 101]]],
+	},
+	V: {
+		width: 66,
+		strokes: [
+			[[0, 3], [13, 48], [27, 98]],
+			[[27, 98], [42, 50], [61, -2]],
+		],
+	},
+	X: {
+		width: 64,
+		strokes: [
+			[[5, 2], [28, 47], [54, 100]],
+			[[56, -1], [29, 48], [0, 102]],
+		],
+	},
 };
 
 /** The marker's worn tip: thin lines side by side, spread over a slightly flat, tilted circle. */
 const TIP = { long: 5.6, short: 3.6, tilt: -0.6 };
 const LINES = 16;
-export const LINE_WIDTH = 2.7;
+const LINE_WIDTH = 2.7;
 
-/** How far the digits lean, and how unsteady the hand is. */
+/** How far digits and numerals lean, and how unsteady the hand is. More, and VIII looks like a tally. */
 const SLANT = 0.24;
+const NUMERAL_SLANT = 0.1;
 const UNSTEADY = 1.7;
-/** Room around the digits for the tip, the slant and swings above and below. */
+/** Room around them for the tip, the slant and swings above and below. */
 const MARGIN = 14;
 
 export interface Writing {
@@ -93,21 +115,22 @@ export interface Writing {
 	height: number;
 }
 
-/** Writes digits. The same ones always come out the same, but no two 2s in a row do. */
-export function writeDigits(digits: string): Writing {
-	const random = randomFrom(Number(digits) || 1);
+/** Writes digits or a Roman numeral. The same text always comes out the same, but no two 2s in a row do. */
+export function write(text: string): Writing {
+	const random = randomFrom(Number(text) || seedOf(text));
+	const slant = Number(text) ? SLANT : NUMERAL_SLANT;
 	const about = (size: number) => (random() * 2 - 1) * size;
 	const lines: string[] = [];
 	let x = MARGIN;
-	for (const digit of digits) {
-		const { width, strokes } = DIGITS[digit];
+	for (const character of text) {
+		const { width, strokes } = CHARACTERS[character];
 		const size = 1 + about(0.05);
 		const turn = about(0.045);
 		const drop = about(3.5);
 		const place = ([px, py]: Point): Point => {
 			const [sx, sy] = [px * size, (py - 50) * size];
 			const [tx, ty] = [sx - sy * turn, sy + sx * turn + 50 + drop];
-			return [x + tx + (100 - ty) * SLANT, MARGIN + ty];
+			return [x + tx + (100 - ty) * slant, MARGIN + ty];
 		};
 		for (const stroke of strokes) {
 			// Ends stay where they are, so that strokes that touch still do.
@@ -122,7 +145,25 @@ export function writeDigits(digits: string): Writing {
 		}
 		x += width * size + about(2);
 	}
-	return { path: lines.join(""), width: Math.ceil(x + 100 * SLANT + MARGIN), height: 100 + 2 * MARGIN };
+	return { path: lines.join(""), width: Math.ceil(x + 100 * slant + MARGIN), height: 100 + 2 * MARGIN };
+}
+
+/** The writing as a picture in the color of the text around it. */
+export function handwriting(text: string): SVGElement {
+	const { path, width, height } = write(text);
+	const svg = document.createElementNS(SVG_NS, "svg");
+	svg.setAttribute("class", "reps-handwriting");
+	svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+	svg.setAttribute("aria-hidden", "true");
+	const lines = document.createElementNS(SVG_NS, "path");
+	lines.setAttribute("d", path);
+	lines.setAttribute("stroke-width", String(LINE_WIDTH));
+	svg.appendChild(lines);
+	return svg;
+}
+
+function seedOf(text: string): number {
+	return Array.from(text).reduce((seed, character) => seed * 31 + character.charCodeAt(0), 7);
 }
 
 /** Where a line runs on the tip: most of them around its edge, the rest inside. */

@@ -1298,12 +1298,15 @@
 	cursor: pointer;
 }
 
-.reps-years-year > svg {
-	height: clamp(50px, min(15cqh, 24cqw), 122px);
+.reps-handwriting {
 	fill: none;
 	stroke: currentColor;
 	stroke-linecap: round;
 	stroke-linejoin: round;
+}
+
+.reps-years-year > svg {
+	height: clamp(50px, min(15cqh, 24cqw), 122px);
 }
 
 .reps-years-year > span {
@@ -1443,16 +1446,18 @@
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	font-size: 28px;
-	font-weight: 500;
-	letter-spacing: -0.02em;
 	color: var(--text-normal);
 	backface-visibility: hidden;
 }
 
 .reps-dial-month.is-picked {
-	font-weight: 600;
 	color: var(--reps-accent);
+}
+
+.reps-dial .reps-dial-month > svg {
+	position: static;
+	width: auto;
+	height: 40px;
 }
 
 @media (prefers-reduced-motion: no-preference) {

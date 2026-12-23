@@ -2,6 +2,8 @@
 // seen from above: it turns in place with the finger, and the months on it roll
 // by. The part right in front is the closest, so the biggest.
 
+import { handwriting } from "./marker";
+
 const SVG_NS = "http://www.w3.org/2000/svg";
 
 /** How much of a step it takes. More than half, so that resting between two months doesn't flicker. */
@@ -160,7 +162,11 @@ export class MonthDial {
 		this.gleams = outline(this.glass, "reps-dial-gleams");
 
 		this.wheel = this.el.createDiv("reps-dial-window").createDiv("reps-dial-wheel");
-		this.months = numerals.map((text) => this.wheel.createDiv({ cls: "reps-dial-month", text }));
+		this.months = numerals.map((numeral) => {
+			const month = this.wheel.createDiv("reps-dial-month");
+			month.appendChild(handwriting(numeral));
+			return month;
+		});
 
 		const { top, height } = area.getBoundingClientRect();
 		this.el.style.top = `${top + height / 2 - parent.getBoundingClientRect().top}px`;

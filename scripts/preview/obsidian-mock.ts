@@ -26,6 +26,7 @@ proto.isShown = function () { return !!this.offsetParent; };
 proto.setAttr = function (k: string, v: string) { this.setAttribute(k, v); };
 proto.getAttr = function (k: string) { return this.getAttribute(k); };
 Object.defineProperty(Node.prototype, "win", { get() { return window; } });
+Object.defineProperty(Node.prototype, "doc", { get() { return document; } });
 (window as any).activeDocument = document;
 
 const SVG_NS = "http://www.w3.org/2000/svg";
@@ -134,6 +135,7 @@ export class ItemView {
 	register(_: unknown) {}
 	registerEvent() {}
 	registerInterval(id: number) { return id; }
+	registerDomEvent(el: EventTarget, type: string, callback: (event: any) => void) { el.addEventListener(type, callback); }
 	getState() { return {}; }
 	async setState() {}
 }

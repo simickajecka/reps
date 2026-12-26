@@ -1,5 +1,6 @@
 import { App, Events, TAbstractFile, TFile } from "obsidian";
 import { appendLine } from "../inbox";
+import { lineEnding } from "../text";
 import { type TaskLine, parseTaskLine, removeTask, taskBlock } from "./line";
 
 export interface TaskRef {
@@ -111,8 +112,8 @@ export class TaskStore extends Events {
 		change: (lines: string[], index: number, eol: string) => string[],
 	): Promise<void> {
 		await this.app.vault.process(this.fileOf(ref), (data) => {
-			const eol = data.includes("\r\n") ? "\r\n" : "\n";
-			const lines = data.split(eol);
+			const eol = lineEnding(data);
+			const lines = data.split(/\r?\n/);
 			return change(lines, findLine(lines, ref), eol).join(eol);
 		});
 	}
@@ -131,6 +132,6 @@ export class TaskStore extends Events {
 /** Where the task is now: its line may have moved since it was read. */
 function findLine(lines: string[], ref: TaskRef): number {
 	const index = lines[ref.line] === ref.raw ? ref.line : lines.indexOf(ref.raw);
-	if (index < 0) throw new Error("The task changed since it was loaded. Try again.");
+	if (index < 0) throw new Error("This task was changed in its note, so nothing was saved.");
 	return index;
 }

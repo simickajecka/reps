@@ -1,4 +1,5 @@
 import * as chrono from "chrono-node";
+import { tagsIn } from "./text";
 import { toISODate } from "./dates";
 
 export { toISODate };
@@ -62,7 +63,6 @@ const PRIORITY_ALIASES: Record<string, Priority> = {
 
 const PRIORITY_RE = /(^|\s)!(highest|high|medium|med|lowest|low|h|m|l)(?=\s|$)/gi;
 const CHECKBOX_RE = /^\s*(?:[-*+]\s+)?\[[ xX]?\]\s*/;
-const TAG_RE = /(^|\s)(#[^\s#]+)/g;
 // Spans the date parser must not read from: tags, wikilinks, markdown links, URLs.
 const PROTECTED_RE = /#[^\s#]+|\[\[[^\]]*\]\]|\[[^\]]*\]\([^)]*\)|https?:\/\/\S+/g;
 
@@ -71,6 +71,8 @@ const PROTECTED_RE = /#[^\s#]+|\[\[[^\]]*\]\]|\[[^\]]*\]\([^)]*\)|https?:\/\/\S+
 const SHORT_WEEKDAY_RE = /^(sun|mon|tue|tues|wed|thu|thur|thurs|fri|sat)\.?$/i;
 const SHORT_WEEKDAY_LEAD_RE = /\b(on|by|due|next|this|until|till|before)\s+$/i;
 
+// "every monday" isn't one day. The words stay in the text.
+const EVERY_LEAD_RE = /\b(?:every|each)(?:\s+other)?\s+$/i;
 const DUE_LEAD_RE = /\b(?:due|by|deadline)(?:\s+on)?\s*$/i;
 const ON_LEAD_RE = /\bon\s*$/i;
 const TIME_LEAD_RE = /\b(?:at|from)\s*$/i;
@@ -86,6 +88,8 @@ const HOUR_RANGE_RE = /^\s+(?:at\s+|from\s+)?(\d{1,2})(?::([0-5]\d))?\s*[-–]\s
 const HOUR_SUFFIX_RE = /^(\d{1,2})h$/i;
 // "tomorrow 18h": chrono reads the date and leaves the hour behind.
 const HOUR_AFTER_DATE_RE = /^\s+(?:at\s+)?(\d{1,2})h(?=\s|$)/i;
+
+const DAY_END = "23:59";
 
 export function parseTask(input: string, now: Date = new Date()): ParsedTask {
 	let text = input.replace(CHECKBOX_RE, "");
@@ -106,7 +110,7 @@ export function parseTask(input: string, now: Date = new Date()): ParsedTask {
 	let description = text.replace(/\s+/g, " ").trim();
 	if (plan && deadline?.startTime) description = withDueTime(description, deadline.startTime);
 	const date = plan ?? deadline;
-	const tags = Array.from(description.matchAll(TAG_RE), (m) => m[2]);
+	const tags = tagsIn(description);
 
 	return {
 		description,
@@ -204,6 +208,8 @@ function findDates(text: string, now: Date): FoundDate[] {
 			continue;
 		}
 
+		if (EVERY_LEAD_RE.test(text.slice(0, start))) continue;
+
 		const dayKnown = result.start.isCertain("day") || result.start.isCertain("weekday");
 		const hourKnown = result.start.isCertain("hour");
 		// "March" or "next month" alone gives no real day to put on a task.
@@ -224,7 +230,7 @@ function findDates(text: string, now: Date): FoundDate[] {
 			const rest = text.slice(end);
 			const range = HOUR_RANGE_RE.exec(rest);
 			const from = range && toClock(range[1], range[2]);
-			const to = range && toClock(range[3], range[4]);
+			const to = range && (toClock(range[3], range[4]) ?? (/^24(?::00)?$/.test(`${range[3]}:${range[4] ?? "00"}`) ? DAY_END : undefined));
 			const hour = HOUR_AFTER_DATE_RE.exec(rest);
 			const hourTime = hour && toClock(hour[1], undefined);
 			if (range && from && to) {
@@ -236,7 +242,10 @@ function findDates(text: string, now: Date): FoundDate[] {
 				matched = text.slice(start, end + hour[0].length);
 			}
 		}
-		if (startTime && endTime && endTime <= startTime) endTime = undefined;
+		if (startTime && endTime && endTime <= startTime) {
+			// "22-1" runs past midnight, and a task ends with its day.
+			endTime = startTime >= "12:00" && endTime < "12:00" ? DAY_END : undefined;
+		}
 
 		found.push({
 			index: start,
@@ -266,9 +275,7 @@ function toClock(hour: string, minute: string | undefined): string | undefined {
 }
 
 function hasTag(description: string, tag: string): boolean {
-	return Array.from(description.matchAll(TAG_RE), (m) => m[2].toLowerCase()).includes(
-		tag.toLowerCase(),
-	);
+	return tagsIn(description).some((each) => each.toLowerCase() === tag.toLowerCase());
 }
 
 /** Fills in the date (and slot time) from `defaults` when the text gave no day to do it. */

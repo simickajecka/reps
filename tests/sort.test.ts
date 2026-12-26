@@ -21,6 +21,7 @@ describe("sorting the inbox", () => {
 			"- [-] Dropped",
 			"- [/] Started #work",
 			"\t- [ ] Subtask",
+			"> - [ ] In a callout",
 		]);
 		const elsewhere = refs("Trip.md", ["- [ ] Pack"]);
 		const names = unsorted([...elsewhere, ...inbox].reverse(), "Inbox.md").map((ref) => ref.task.text);
@@ -54,6 +55,13 @@ describe("a task with lines under it", () => {
 		expect(taskBlock(lines, 0)).toEqual(["- [ ] Trip", "\t- [ ] Trains", "", "\tnote"]);
 		expect(taskBlock(lines, 1)).toEqual(["\t- [ ] Trains"]);
 		expect(taskBlock(lines, 5)).toEqual(["- [ ] Next"]);
+	});
+
+	it("works in a callout too", () => {
+		const callout = ["> [!todo]", "> - [ ] Trip ⏳ 2026-12-27", ">   - [ ] Trains", ">", "> Text", "- [ ] Next"];
+		expect(parseTaskLine(callout[1])).toMatchObject({ text: "Trip", scheduled: "2026-12-27" });
+		expect(taskBlock(callout, 1)).toEqual(callout.slice(1, 3));
+		expect(() => removeTask(callout, 1)).toThrow("lines under it");
 	});
 
 	it("can't be deleted from outside its note", () => {

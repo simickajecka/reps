@@ -1,4 +1,5 @@
 import { App, TFile, normalizePath } from "obsidian";
+import { withLines } from "./text";
 
 /** A vault path to a note: normalized, with `.md` added if missing. */
 export function notePath(path: string, fallback: string): string {
@@ -15,15 +16,14 @@ export async function appendToInbox(app: App, path: string, line: string): Promi
 	return appendLine(app, inboxFilePath(path), line);
 }
 
-/** Appends one line to a note, creating the note and its folder if needed. */
-export async function appendLine(app: App, filePath: string, line: string): Promise<TFile> {
+/** Appends one line to a note, creating the note and its folder if needed. With `once`, not if the note has it already. */
+export async function appendLine(app: App, filePath: string, line: string, once = false): Promise<TFile> {
 	const existing = app.vault.getAbstractFileByPath(filePath);
 
 	if (existing instanceof TFile) {
-		await app.vault.process(existing, (data) => {
-			const separator = data.length > 0 && !data.endsWith("\n") ? "\n" : "";
-			return `${data}${separator}${line}\n`;
-		});
+		await app.vault.process(existing, (data) =>
+			once && data.split(/\r?\n/).includes(line) ? data : withLines(data, line),
+		);
 		return existing;
 	}
 	if (existing) {

@@ -747,7 +747,8 @@ export class PlannerView extends ItemView {
 	private span(ref: TaskRef): { id: string; start: number; end: number } {
 		const start = toMinutes(ref.task.startTime ?? "00:00");
 		let end = ref.task.endTime ? toMinutes(ref.task.endTime) : start + this.plugin.settings.defaultDuration;
-		if (end <= start) end = start + this.plugin.settings.defaultDuration;
+		// "23:00 - 01:00" runs past midnight.
+		if (end <= start) end = DAY_MINUTES;
 		return { id: ref.id, start, end: Math.min(end, DAY_MINUTES) };
 	}
 

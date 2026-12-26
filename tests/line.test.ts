@@ -88,6 +88,11 @@ describe("times", () => {
 		expect(call?.endTime).toBeUndefined();
 	});
 
+	it("reads a task that ends at midnight or after it", () => {
+		expect(parseTaskLine("- [ ] 22:00 - 24:00 party")).toMatchObject({ text: "party", startTime: "22:00", endTime: "23:59" });
+		expect(parseTaskLine("- [ ] 23:00 - 01:00 party")).toMatchObject({ text: "party", startTime: "23:00", endTime: "01:00" });
+	});
+
 	it("leaves numbers that aren't times alone", () => {
 		const rounds = parseTaskLine("- [ ] 25:00 rounds");
 		expect(rounds?.text).toBe("25:00 rounds");

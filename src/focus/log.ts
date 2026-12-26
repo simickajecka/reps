@@ -1,4 +1,5 @@
 import { addDays, toISODate } from "../dates";
+import { tagsIn } from "../text";
 import type { FocusMode } from "./session";
 
 // One line per finished session, in a plain note:
@@ -19,7 +20,6 @@ export interface FocusRecord {
 export const MIN_LOGGED_MINUTES = 5;
 
 const RECORD_RE = /^\s*[-*+]\s+(\d{4}-\d{2}-\d{2})\s+(\d{1,2}:\d{2})\s*-\s*(\d{1,2}:\d{2})\s+(🍅|⏱️?)\s*(\d+)m\b\s*(.*)$/u;
-const TAG_RE = /(^|\s)(#[^\s#]+)/g;
 
 function clock(date: Date): string {
 	return `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
@@ -61,7 +61,7 @@ export function parseRecords(content: string): FocusRecord[] {
 }
 
 export function recordTags(record: FocusRecord): string[] {
-	return Array.from(record.text.matchAll(TAG_RE), (m) => m[2].toLowerCase());
+	return tagsIn(record.text).map((tag) => tag.toLowerCase());
 }
 
 export interface FocusSummary {

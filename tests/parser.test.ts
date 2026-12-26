@@ -104,12 +104,21 @@ describe("parseTask", () => {
 		});
 	});
 
+	it("leaves repeats in the text instead of taking one of their days", () => {
+		expect(parse("gym every monday")).toMatchObject({ description: "gym every monday", scheduled: undefined });
+		expect(parse("pay rent every other friday")).toMatchObject({ description: "pay rent every other friday", scheduled: undefined });
+	});
+
 	describe("times", () => {
 		it.each([
 			["study PPO tomorrow 10:00-12:00", "study PPO", "2026-12-16", "10:00", "12:00"],
 			["monthly meeting today 10-12", "monthly meeting", "2026-12-15", "10:00", "12:00"],
 			["lecture friday from 14 to 16", "lecture", "2026-12-18", "14:00", "16:00"],
 			["read paper friday at 9", "read paper", "2026-12-18", "09:00", undefined],
+			["party tomorrow 22-24", "party", "2026-12-16", "22:00", "23:59"],
+			["party tomorrow 22:00-00:00", "party", "2026-12-16", "22:00", "23:59"],
+			["party tomorrow 23-1", "party", "2026-12-16", "23:00", "23:59"],
+			["read tomorrow 10-9", "read", "2026-12-16", "10:00", undefined],
 			["standup 10am-10:30am", "standup", "2026-12-15", "10:00", "10:30"],
 			["exam prep 9:30", "exam prep", "2026-12-15", "09:30", undefined],
 			["review at 18h", "review", "2026-12-15", "18:00", undefined],

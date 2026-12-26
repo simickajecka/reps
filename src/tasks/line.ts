@@ -1,4 +1,5 @@
 import type { Priority } from "../parser";
+import { tagsIn } from "../text";
 
 // Reads and edits single lines in the Tasks plugin emoji format, e.g.
 //   - [ ] read GRPO paper #learn ⏫ ⏳ 2026-12-16 📅 2026-12-20
@@ -24,7 +25,8 @@ export interface TaskLine {
 	endTime?: string;
 }
 
-const TASK_RE = /^(\s*(?:[-*+]|\d+[.)])\s+\[)(.)(\]\s?)(.*)$/;
+// Tasks in quotes and callouts have a > in front.
+const TASK_RE = /^([\s>]*(?:[-*+]|\d+[.)])\s+\[)(.)(\]\s?)(.*)$/;
 
 const DATE = "(\\d{4}-\\d{2}-\\d{2})";
 const VS = "\\uFE0F?"; // emoji variation selector some editors add
@@ -60,7 +62,6 @@ const FIELD_START = "🔺⏫🔼🔽⏬⏳⌛📅📆🗓🛫✅➕❌🔁🆔�
 const RECURRENCE_RE = new RegExp(`🔁${VS}\\s*([^${FIELD_START}^]+?)\\s*(?=[${FIELD_START}^]|$)`, "u");
 const OTHER_FIELDS_RE = new RegExp(`(?:🆔|⛔|🏁)${VS}\\s*[^\\s${FIELD_START}]*`, "gu");
 const BLOCK_ID_RE = /\s\^[\w-]+\s*$/;
-const TAG_RE = /(^|\s)(#[^\s#]+)/g;
 const ALL_FIELDS_RE = new RegExp(
 	[
 		`(?:${Object.values(DATE_MARKERS).join("|")})${VS}\\s*\\d{4}-\\d{2}-\\d{2}`,
@@ -70,7 +71,7 @@ const ALL_FIELDS_RE = new RegExp(
 	].join("|"),
 	"gu",
 );
-const TIME_PREFIX_RE = /^([01]?\d|2[0-3]):([0-5]\d)(?:\s*-\s*([01]?\d|2[0-3]):([0-5]\d))?(?=\s|$)\s*/;
+const TIME_PREFIX_RE = /^([01]?\d|2[0-3]):([0-5]\d)(?:\s*-\s*(?:([01]?\d|2[0-3]):([0-5]\d)|(24:00)))?(?=\s|$)\s*/;
 
 function fieldRegex(field: DateField, flags = "u"): RegExp {
 	return new RegExp(`\\s*${DATE_MARKERS[field]}${VS}\\s*${DATE}`, flags);
@@ -117,10 +118,11 @@ export function parseTaskLine(line: string): TaskLine | null {
 	if (time) {
 		task.startTime = `${time[1].padStart(2, "0")}:${time[2]}`;
 		if (time[3]) task.endTime = `${time[3].padStart(2, "0")}:${time[4]}`;
+		else if (time[5]) task.endTime = "23:59";
 		body = body.slice(time[0].length);
 	}
 	task.text = body;
-	task.tags = Array.from(task.text.matchAll(TAG_RE), (m) => m[2]);
+	task.tags = tagsIn(task.text);
 	return task;
 }
 
@@ -199,7 +201,7 @@ export function applyEdit(line: string, edit: TaskEdit): string {
 }
 
 function indent(line: string): number {
-	return line.length - line.trimStart().length;
+	return line.length - line.replace(/^[\s>]+/, "").length;
 }
 
 /** The task at `index` with the subtasks and notes under it. */
@@ -207,7 +209,7 @@ export function taskBlock(lines: string[], index: number): string[] {
 	let end = index + 1;
 	for (let i = end; i < lines.length; i++) {
 		// A blank line belongs to the task only when more of it follows.
-		if (!lines[i].trim()) continue;
+		if (/^[\s>]*$/.test(lines[i])) continue;
 		if (indent(lines[i]) <= indent(lines[index])) break;
 		end = i + 1;
 	}

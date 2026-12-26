@@ -7,10 +7,10 @@ export function laterNote(inboxPath: string): string {
 	return `${inboxPath.slice(0, inboxPath.lastIndexOf("/") + 1)}Later.md`;
 }
 
-/** A note's open tasks that have no day yet, oldest first. Subtasks go with the task they're under. */
+/** A note's open tasks that have no day yet, oldest first. Subtasks go with the task they're under, and tasks in a callout stay there. */
 export function unsorted(refs: TaskRef[], path: string): TaskRef[] {
 	return refs
-		.filter((ref) => ref.path === path && isOpen(ref) && !dayOf(ref) && !/^\s/.test(ref.raw))
+		.filter((ref) => ref.path === path && isOpen(ref) && !dayOf(ref) && !/^[\s>]/.test(ref.raw))
 		.sort((a, b) => a.line - b.line);
 }
 

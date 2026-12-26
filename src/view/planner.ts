@@ -631,7 +631,7 @@ export class PlannerView extends ItemView {
 			cell.setAttr("data-day", day);
 			this.makeDayDropTarget(cell, day, true);
 			for (const ref of sortTasks((byDay.get(day) ?? []).filter((r) => !r.task.startTime))) {
-				this.renderBar(cell, ref, { check: roomy });
+				this.renderBar(cell, ref, { check: true });
 			}
 		}
 
@@ -745,6 +745,7 @@ export class PlannerView extends ItemView {
 		block.style.width = `calc(${100 / placed.lanes}% - 4px)`;
 		if (placed.end - placed.start <= 30) block.addClass("is-short");
 
+		this.addCheck(block, ref);
 		block.createDiv({ cls: "reps-block-title", text: displayText(ref.task.text) });
 		const time = block.createDiv({ cls: "reps-block-time", text: rangeLabel(placed.start, placed.end) });
 		addDue(block, ref);
@@ -1239,18 +1240,7 @@ export class PlannerView extends ItemView {
 		const bar = parent.createDiv({ cls: `reps-bar reps-prio-${task.priority ?? "none"}` });
 		bar.toggleClass("is-done", done);
 
-		if (options.check) {
-			const check = bar.createDiv({
-				cls: "reps-check",
-				attr: { role: "checkbox", "aria-checked": String(done), "aria-label": done ? "Reopen" : "Complete" },
-			});
-			if (done) setIcon(check, "check");
-			check.addEventListener("click", (event) => {
-				event.stopPropagation();
-				bar.toggleClass("is-done", !done);
-				void this.toggle(ref);
-			});
-		}
+		if (options.check) this.addCheck(bar, ref);
 		if (goalYear(ref.path)) {
 			bar.addClass("is-goal");
 			setIcon(bar.createSpan("reps-bar-goal"), "flag");
@@ -1269,6 +1259,22 @@ export class PlannerView extends ItemView {
 		});
 		bar.addEventListener("contextmenu", (event) => this.showTaskMenu(event, ref));
 		this.makeDraggable(bar, ref);
+	}
+
+	private addCheck(parent: HTMLElement, ref: TaskRef): void {
+		const done = isDone(ref);
+		const check = parent.createDiv({
+			cls: "reps-check",
+			attr: { role: "checkbox", "aria-checked": String(done), "aria-label": done ? "Reopen" : "Complete" },
+		});
+		if (done) setIcon(check, "check");
+		// Pressing it on a block must not start a drag.
+		check.addEventListener("pointerdown", (event) => event.stopPropagation());
+		check.addEventListener("click", (event) => {
+			event.stopPropagation();
+			parent.toggleClass("is-done", !done);
+			void this.toggle(ref);
+		});
 	}
 
 	// ----------------------------------------------------------- drag & drop

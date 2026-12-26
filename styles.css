@@ -1025,8 +1025,20 @@
 	cursor: pointer;
 }
 
-.reps-bar.is-done .reps-check {
+.reps-bar.is-done .reps-check,
+.reps-block.is-done .reps-check {
 	background-color: var(--reps-ink);
+}
+
+/* A bigger place to tap than the box itself. */
+.is-mobile .reps-planner .reps-check {
+	position: relative;
+}
+
+.is-mobile .reps-planner .reps-check::after {
+	content: "";
+	position: absolute;
+	inset: -6px -9px;
 }
 
 .reps-check svg {
@@ -1301,6 +1313,11 @@
 	position: absolute;
 	z-index: 1;
 	container: reps-block / inline-size;
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr);
+	/* Lines that don't fit are cut off at the end instead of all getting smaller. */
+	grid-auto-rows: max-content;
+	align-content: start;
 	box-sizing: border-box;
 	overflow: hidden;
 	padding: 4px 6px;
@@ -1324,6 +1341,39 @@
 	opacity: 0.9;
 	box-shadow: 0 6px 18px rgba(0, 0, 0, 0.14);
 	cursor: grabbing;
+}
+
+/* The box is in the first column, so without it the words start at the edge. */
+.reps-block-title,
+.reps-block-time,
+.reps-block .reps-due {
+	grid-column: 2;
+}
+
+.reps-block .reps-check {
+	display: none;
+	margin-right: 5px;
+}
+
+@container reps-block (min-width: 76px) {
+	.reps-block .reps-check {
+		display: flex;
+	}
+}
+
+.reps-block.is-short .reps-check {
+	margin-right: 0;
+}
+
+/* The days of a week are too narrow for it on a phone or in a small pane. */
+.reps-days-7 .reps-tl-allday .reps-check {
+	display: none;
+}
+
+@container reps (min-width: 800px) {
+	.reps-days-7 .reps-tl-allday .reps-check {
+		display: flex;
+	}
 }
 
 .reps-block-title {
@@ -1381,6 +1431,7 @@
 
 @container reps-block (max-width: 130px) {
 	.reps-block .reps-due {
+		grid-column: auto;
 		position: absolute;
 		top: 4px;
 		right: 4px;

@@ -57,6 +57,7 @@ export class QuickAddModal extends Modal {
 	private tagEl!: HTMLButtonElement;
 	private errorEl!: HTMLElement;
 	private added = false;
+	private adding = false;
 
 	constructor(
 		app: App,
@@ -209,13 +210,23 @@ export class QuickAddModal extends Modal {
 	}
 
 	private async submit(): Promise<void> {
+		// A second Enter comes before the first one is written.
+		if (this.adding) return;
 		const text = this.inputEl.value.trim();
 		if (!parseTask(text).description) {
 			this.errorEl.setText("Type a task first.");
 			this.inputEl.focus();
 			return;
 		}
-		await this.onSubmit(text, this.defaults);
+		this.adding = true;
+		try {
+			await this.onSubmit(text, this.defaults);
+		} catch (error) {
+			this.errorEl.setText(error instanceof Error ? error.message : String(error));
+			return;
+		} finally {
+			this.adding = false;
+		}
 		this.added = true;
 		this.close();
 	}

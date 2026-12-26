@@ -152,12 +152,13 @@ export default class RepsPlugin extends Plugin {
 
 		// obsidian://reps-add?text=... adds straight away; without text it opens the box.
 		this.registerObsidianProtocolHandler("reps-add", async (params) => {
-			const text = params.text?.trim();
-			if (text) {
-				await this.addTask(text);
-			} else {
-				this.openQuickAdd();
+			const text = params.text?.trim() ?? "";
+			try {
+				if (text) return await this.addTask(text);
+			} catch (error) {
+				new Notice(error instanceof Error ? error.message : String(error));
 			}
+			this.openQuickAdd(text);
 		});
 
 		// obsidian://reps-planner, reps-habits and reps-focus open a view, e.g. from the Home Screen of a phone.
@@ -246,7 +247,8 @@ export default class RepsPlugin extends Plugin {
 	}
 
 	async appendFocusRecord(line: string): Promise<void> {
-		await appendLine(this.app, this.focusLogFile(), line);
+		// Synced settings can carry a session to a second device, which then finishes it as well.
+		await appendLine(this.app, this.focusLogFile(), line, true);
 	}
 
 	/** Desktop status bar: time left, or time so far on the stopwatch. Phones have no status bar. */
@@ -290,13 +292,11 @@ export default class RepsPlugin extends Plugin {
 		this.openQuickAdd(`${link} `);
 	}
 
+	/** Throws when the task can't be added, so that its text isn't lost. */
 	async addTask(text: string, defaults: TaskDefaults = {}): Promise<void> {
 		const now = new Date();
 		const task = parseTask(text, now);
-		if (!task.description) {
-			new Notice("Nothing to add: the task is empty.");
-			return;
-		}
+		if (!task.description) throw new Error("Nothing to add: the task is empty.");
 
 		const options = {
 			taskTag: this.settings.taskTag,
@@ -309,7 +309,7 @@ export default class RepsPlugin extends Plugin {
 			new Notice(lines.length > 1 ? `Added ${lines.length} tasks to ${file.basename}` : `Added to ${file.basename}`);
 		} catch (error) {
 			const message = error instanceof Error ? error.message : String(error);
-			new Notice(`Couldn't add the task: ${message}`);
+			throw new Error(`Couldn't add the task: ${message}`);
 		}
 	}
 
@@ -321,6 +321,13 @@ export default class RepsPlugin extends Plugin {
 	async openInbox(): Promise<void> {
 		const path = inboxFilePath(this.settings.inboxPath);
 		await this.app.workspace.openLinkText(path, "", false);
+	}
+
+	/** The settings were changed by sync. */
+	async onExternalSettingsChange(): Promise<void> {
+		await this.loadSettings();
+		await Promise.all([this.store.rebuild(), this.habits.rebuild()]);
+		this.refreshPlanners();
 	}
 
 	async loadSettings(): Promise<void> {

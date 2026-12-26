@@ -25,6 +25,7 @@ export class EditTaskModal extends Modal {
 	private flagEl!: HTMLButtonElement;
 	private errorEl!: HTMLElement;
 	private priority: Priority | null;
+	private saving = false;
 	/** Minutes from start to end, kept when the start moves. */
 	private length = 0;
 
@@ -159,6 +160,7 @@ export class EditTaskModal extends Modal {
 	}
 
 	private async submit(): Promise<void> {
+		if (this.saving) return;
 		const text = this.inputEl.value.replace(/\s+/g, " ").trim();
 		const scheduled = this.dateEl.value || null;
 		const due = this.dueEl.value || null;
@@ -168,9 +170,18 @@ export class EditTaskModal extends Modal {
 
 		if (!text) return this.fail("Type a task first.", this.inputEl);
 		if (endTime && !startTime) return this.fail("Set a start time too.", this.startEl);
-		if (startTime && endTime && endTime <= startTime) return this.fail("The end must be after the start.", this.endEl);
+		// Hours written in the note as 23:00 - 01:00 may stay like that.
+		const sameHours = startTime === (this.task.startTime ?? null) && endTime === (this.task.endTime ?? null);
+		if (startTime && endTime && endTime <= startTime && !sameHours) return this.fail("The end must be after the start.", this.endEl);
 
-		await this.actions.save({ text, scheduled, due, startTime, endTime, priority: this.priority });
+		this.saving = true;
+		try {
+			await this.actions.save({ text, scheduled, due, startTime, endTime, priority: this.priority });
+		} catch (error) {
+			return this.fail(error instanceof Error ? error.message : String(error), this.inputEl);
+		} finally {
+			this.saving = false;
+		}
 		this.close();
 	}
 

@@ -1455,7 +1455,7 @@ export class PlannerView extends ItemView {
 		new EditTaskModal(this.app, ref.task, {
 			save: (edit) => {
 				const text = edit.text === ref.task.text ? edit.text : withTaskTag(edit.text, this.plugin.settings.taskTag);
-				return this.write(ref, (line) => applyEdit(line, { ...edit, text }));
+				return this.plugin.store.updateLine(ref, (line) => applyEdit(line, { ...edit, text }));
 			},
 			remove: () => this.attempt(() => this.plugin.store.removeLine(ref)),
 			openNote: () => void this.openTask(ref),

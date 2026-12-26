@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.3.1
+
+Fixes from testing on large and unusual vaults.
+
+- A focus session that ended while Obsidian was closed is now in the focus log.
+- Tasks stay in the planner when you rename or move their note or folder.
+- Tasks in notes with Windows line endings can be ticked and edited, and tasks inside callouts and quotes show up.
+- The planner and habits move on to the new day at midnight, and a day you picked stays picked.
+- Pressing Enter twice adds a task once. If a task can't be saved, the box stays open with your text.
+- Late hours are kept: `22-24` and `23-1` end at midnight. `every monday` stays in the text, and `#3` is no longer taken for a tag.
+- Esc puts a task back while you drag it to another time.
+- **Move all to today** asks first with more than 20 tasks. The Overdue box shows the first 100, so the planner stays fast.
+- The rows of deadlines, habits and overdue tasks stay where you scrolled them when you tick something.
+- Settings changed on another device are picked up while Obsidian is open.
+
 ## 0.3.0
 
 - **Plan this note**, a command and an item in a note's menu. It opens the task box with a link to the note, so the note's backlinks show the tasks and focus sessions you spent on it.

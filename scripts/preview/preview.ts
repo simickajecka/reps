@@ -1,16 +1,16 @@
 import { TFile } from "obsidian";
-import { PlannerView } from "../src/view/planner";
-import { QuickAddModal } from "../src/modal";
-import { FocusController } from "../src/focus/controller";
-import { FocusView } from "../src/focus/view";
-import { HabitStore } from "../src/habits/store";
-import { HabitsView } from "../src/habits/view";
-import { formatTask, parseTask, tasksToAdd, type TaskDefaults } from "../src/parser";
-import { DEFAULT_SETTINGS } from "../src/settings";
-import { appendToInbox } from "../src/inbox";
-import { SortInboxModal } from "../src/sort-modal";
-import { TaskStore } from "../src/tasks/store";
-import { addDays, todayISO } from "../src/dates";
+import { PlannerView } from "../../src/view/planner";
+import { QuickAddModal } from "../../src/modal";
+import { FocusController } from "../../src/focus/controller";
+import { FocusView } from "../../src/focus/view";
+import { HabitStore } from "../../src/habits/store";
+import { HabitsView } from "../../src/habits/view";
+import { formatTask, parseTask, tasksToAdd, type TaskDefaults } from "../../src/parser";
+import { DEFAULT_SETTINGS } from "../../src/settings";
+import { appendToInbox } from "../../src/inbox";
+import { SortInboxModal } from "../../src/sort-modal";
+import { TaskStore } from "../../src/tasks/store";
+import { addDays, todayISO } from "../../src/dates";
 
 const t = todayISO();
 const d = (n: number) => addDays(t, n);

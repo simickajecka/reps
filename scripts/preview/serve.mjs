@@ -6,7 +6,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css" };
 http.createServer(async (req, res) => {
 	const url = new URL(req.url, "http://x");
-	const file = url.pathname === "/styles.css" ? path.join(here, "..", "styles.css") : path.join(here, url.pathname === "/" ? "index.html" : url.pathname);
+	const file = url.pathname === "/styles.css" ? path.join(here, "../..", "styles.css") : path.join(here, url.pathname === "/" ? "index.html" : url.pathname);
 	try {
 		const body = await readFile(file);
 		res.writeHead(200, { "content-type": types[path.extname(file)] ?? "text/plain", "cache-control": "no-store" });

@@ -25,6 +25,7 @@ proto.hasClass = function (c: string) { return this.classList.contains(c); };
 proto.setAttr = function (k: string, v: string) { this.setAttribute(k, v); };
 proto.getAttr = function (k: string) { return this.getAttribute(k); };
 Object.defineProperty(Node.prototype, "win", { get() { return window; } });
+(window as any).activeDocument = document;
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 export function setIcon(el: HTMLElement, name: string) {

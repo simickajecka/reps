@@ -7,7 +7,7 @@
 	"scripts": {
 		"dev": "node esbuild.config.mjs",
 		"build": "tsc --noEmit && node esbuild.config.mjs production",
-		"preview": "esbuild .preview/preview.ts --bundle --alias:obsidian=./.preview/obsidian-mock.ts --outfile=.preview/preview.js && node .preview/serve.mjs",
+		"preview": "esbuild scripts/preview/preview.ts --bundle --alias:obsidian=./scripts/preview/obsidian-mock.ts --outfile=scripts/preview/preview.js && node scripts/preview/serve.mjs",
 		"typecheck": "tsc --noEmit",
 		"test": "vitest run",
 		"test:watch": "vitest",

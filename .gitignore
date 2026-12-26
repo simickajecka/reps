@@ -1,6 +1,6 @@
 node_modules/
 main.js
-.preview/preview.js
+scripts/preview/preview.js
 *.map
 data.json
 coverage/

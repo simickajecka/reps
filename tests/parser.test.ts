@@ -69,6 +69,10 @@ describe("parseTask", () => {
 		it("ignores dates inside tags and links", () => {
 			expect(parse("notes #monday-review").scheduled).toBeUndefined();
 			expect(parse("read [[Friday meeting]]").scheduled).toBeUndefined();
+			const planned = parse("[[Week 3 due friday]] tomorrow 10-12");
+			expect(planned.description).toBe("[[Week 3 due friday]]");
+			expect([planned.startTime, planned.endTime, planned.due]).toEqual(["10:00", "12:00", undefined]);
+			expect(parse("[May notes](AI/May%20notes.md) in 3 days").description).toBe("[May notes](AI/May%20notes.md)");
 			expect(parse("see https://example.com/tomorrow").scheduled).toBeUndefined();
 		});
 	});

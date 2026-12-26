@@ -1,4 +1,4 @@
-import { type ItemView, Notice, Platform, Plugin, TFile, type WorkspaceLeaf } from "obsidian";
+import { FileView, type ItemView, Notice, Platform, Plugin, TFile, type WorkspaceLeaf } from "obsidian";
 import { FocusController } from "./focus/controller";
 import { type FocusSession, type FocusTask, formatClock, elapsedMs, isRunning, isWaiting, remainingMs } from "./focus/session";
 import { FOCUS_VIEW, FocusView } from "./focus/view";
@@ -72,6 +72,30 @@ export default class RepsPlugin extends Plugin {
 			name: "Add task",
 			callback: () => this.openQuickAdd(),
 		});
+
+		this.addCommand({
+			id: "plan-note",
+			name: "Plan this note",
+			checkCallback: (checking) => {
+				const file = this.app.workspace.getActiveViewOfType(FileView)?.file;
+				if (!file) return false;
+				if (!checking) this.planNote(file);
+				return true;
+			},
+		});
+		// The same in a note's own menu, which is easier to reach on a phone.
+		this.registerEvent(
+			this.app.workspace.on("file-menu", (menu, file) => {
+				if (!(file instanceof TFile)) return;
+				menu.addItem((item) =>
+					item
+						.setSection("action")
+						.setTitle("Plan this note")
+						.setIcon("calendar-plus")
+						.onClick(() => this.planNote(file)),
+				);
+			}),
+		);
 
 		this.addCommand({
 			id: "open-habits",
@@ -174,6 +198,8 @@ export default class RepsPlugin extends Plugin {
 			workspace.rightSplit.collapse();
 		}
 		await workspace.revealLeaf(leaf);
+		// Revealing alone leaves the note behind it as the one that commands work on.
+		workspace.setActiveLeaf(leaf, { focus: true });
 	}
 
 	async openPlanner(): Promise<void> {
@@ -198,8 +224,6 @@ export default class RepsPlugin extends Plugin {
 
 	async openFocus(): Promise<FocusView | undefined> {
 		const { workspace } = this.app;
-		// Revealing alone leaves the note behind it as the one that commands work on.
-		workspace.setActiveLeaf(leaf, { focus: true });
 		let leaf = workspace.getLeavesOfType(FOCUS_VIEW)[0];
 		if (!leaf) {
 			leaf = workspace.getRightLeaf(false) ?? workspace.getLeaf("tab");
@@ -254,6 +278,14 @@ export default class RepsPlugin extends Plugin {
 		const name = inbox.slice(inbox.lastIndexOf("/") + 1).replace(/\.md$/i, "");
 		const submit = (text: string, chosen: TaskDefaults) => this.addTask(text, chosen);
 		new QuickAddModal(this.app, initialText, defaults, name, submit, onClosed).open();
+	}
+
+	/** Opens the quick add box with a link to a note, so the task shows up in the note's backlinks. */
+	planNote(file: TFile): void {
+		const inbox = inboxFilePath(this.settings.inboxPath);
+		// Links to files like PDFs come as embeds.
+		const link = this.app.fileManager.generateMarkdownLink(file, inbox).replace(/^!/, "");
+		this.openQuickAdd(`${link} `);
 	}
 
 	async addTask(text: string, defaults: TaskDefaults = {}): Promise<void> {

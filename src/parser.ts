@@ -17,7 +17,7 @@ export interface ParsedTask {
 	startTime?: string;
 	/** HH:mm, 24-hour; only with startTime */
 	endTime?: string;
-	/** The text gave a time but no day ("at 10"), so the day is the next such time. */
+	/** The text gave a time but no day to do it ("at 10"), so the day is the next such time. */
 	dayGuessed?: boolean;
 	tags: string[];
 }
@@ -29,6 +29,8 @@ export interface TaskDefaults {
 	dates?: string[];
 	startTime?: string;
 	endTime?: string;
+	/** The day was chosen on purpose, so a task with only a deadline is planned on it too. */
+	picked?: boolean;
 }
 
 export interface FormatOptions {
@@ -69,9 +71,13 @@ const PROTECTED_RE = /#[^\s#]+|\[\[[^\]]*\]\]|\[[^\]]*\]\([^)]*\)|https?:\/\/\S+
 const SHORT_WEEKDAY_RE = /^(sun|mon|tue|tues|wed|thu|thur|thurs|fri|sat)\.?$/i;
 const SHORT_WEEKDAY_LEAD_RE = /\b(on|by|due|next|this|until|till|before)\s+$/i;
 
-const DUE_LEAD_RE = /\b(?:due|by)(?:\s+on)?\s*$/i;
+const DUE_LEAD_RE = /\b(?:due|by|deadline)(?:\s+on)?\s*$/i;
 const ON_LEAD_RE = /\bon\s*$/i;
 const TIME_LEAD_RE = /\b(?:at|from)\s*$/i;
+// chrono makes one date of "due friday tomorrow" and drops the Friday.
+const TWO_DAYS_RE = /\b((?:due|by|deadline)\s+(?:on\s+)?\w+day)\s(?=(?:today|tomorrow)\b)/gi;
+/** What can stand between a deadline and the day to do it: "due friday, on monday". */
+const NEXT_TO_RE = /^\s*(?:,|and)?\s*(?:on)?\s*$/i;
 
 // chrono skips bare hour ranges, so "today 10-12" is read here, but only
 // right after a date: on its own "chapters 1-3" is not a time.
@@ -90,31 +96,23 @@ export function parseTask(input: string, now: Date = new Date()): ParsedTask {
 		return lead;
 	});
 
-	let scheduled: string | undefined;
-	let due: string | undefined;
-	const date = findDate(text, now);
-	if (date) {
-		let before = text.slice(0, date.index);
-		const after = text.slice(date.index + date.text.length);
-		if (date.startTime) before = before.replace(TIME_LEAD_RE, "");
-		if (DUE_LEAD_RE.test(before)) {
-			due = date.value;
-			before = before.replace(DUE_LEAD_RE, "");
-		} else {
-			scheduled = date.value;
-			before = before.replace(ON_LEAD_RE, "");
-		}
-		text = `${before} ${after}`;
+	const { plan, deadline } = pickDates(text, now);
+	// The one further back goes first, so that the other one stays where it was found.
+	for (const date of [plan, deadline].filter((d) => d !== undefined).sort((a, b) => b.index - a.index)) {
+		text = cutDate(text, date, date === deadline);
 	}
+	if (plan ?? deadline) text = text.replace(/\s+,/g, ",").replace(/[\s,]+$/, "");
 
-	const description = text.replace(/\s+/g, " ").trim();
+	let description = text.replace(/\s+/g, " ").trim();
+	if (plan && deadline?.startTime) description = withDueTime(description, deadline.startTime);
+	const date = plan ?? deadline;
 	const tags = Array.from(description.matchAll(TAG_RE), (m) => m[2]);
 
 	return {
 		description,
 		priority,
-		scheduled,
-		due,
+		scheduled: plan?.value,
+		due: deadline?.value,
 		startTime: date?.startTime,
 		endTime: date?.endTime,
 		dayGuessed: date?.dayGuessed,
@@ -149,22 +147,61 @@ interface FoundDate {
 	dayGuessed?: boolean;
 }
 
-function findDate(text: string, now: Date): FoundDate | undefined {
+/** The day to do it, and the deadline that comes after "due", "by" or "deadline". */
+function pickDates(text: string, now: Date): { plan?: FoundDate; deadline?: FoundDate } {
+	const [first, ...rest] = findDates(text, now);
+	if (!first) return {};
+	const isDue = (date: FoundDate) => DUE_LEAD_RE.test(textBefore(text, date));
+	// A second time without a day is part of the text.
+	const others = rest.filter((date) => !date.dayGuessed);
+	if (!isDue(first)) return { plan: first, deadline: others.find(isDue) };
+
+	// "report due friday about the monday meeting" only has a deadline.
+	const end = first.index + first.text.length;
+	const plan = others.find((date) => !isDue(date) && NEXT_TO_RE.test(text.slice(end, date.index)));
+	return { plan, deadline: first };
+}
+
+/** The text in front of a date, without an "at" that belongs to its time. */
+function textBefore(text: string, date: FoundDate): string {
+	const before = text.slice(0, date.index);
+	return date.startTime ? before.replace(TIME_LEAD_RE, "") : before;
+}
+
+function cutDate(text: string, date: FoundDate, isDeadline: boolean): string {
+	const before = textBefore(text, date).replace(isDeadline ? DUE_LEAD_RE : ON_LEAD_RE, "");
+	return `${before} ${text.slice(date.index + date.text.length)}`;
+}
+
+/** The time in front of a task is when you do it, so the hour of a deadline stays in the text. */
+function withDueTime(description: string, time: string): string {
+	return `${description} by ${time}`.trim();
+}
+
+/** Every date in the text, in order. */
+function findDates(text: string, now: Date): FoundDate[] {
+	const found: FoundDate[] = [];
 	const protectedSpans = Array.from(text.matchAll(PROTECTED_RE), (m) => [
 		m.index ?? 0,
 		(m.index ?? 0) + m[0].length,
 	]);
 
-	for (const result of chrono.casual.parse(text, now, { forwardDate: true })) {
+	// Same length, so the positions still fit the text.
+	const apart = text.replace(TWO_DAYS_RE, "$1;");
+	for (const result of chrono.casual.parse(apart, now, { forwardDate: true })) {
 		const start = result.index;
 		const end = start + result.text.length;
+		// Already read as the hours of the date before it.
+		const last = found[found.length - 1];
+		if (last && start < last.index + last.text.length) continue;
 		if (protectedSpans.some(([s, e]) => start < e && end > s)) continue;
 
 		const hourWord = HOUR_SUFFIX_RE.exec(result.text.trim());
 		if (hourWord) {
 			const hour = Number(hourWord[1]);
 			if (hour > 23) continue;
-			return { index: start, text: result.text, value: toISODate(now), startTime: `${pad(hour)}:00`, dayGuessed: true };
+			found.push({ index: start, text: result.text, value: toISODate(now), startTime: `${pad(hour)}:00`, dayGuessed: true });
+			continue;
 		}
 
 		const dayKnown = result.start.isCertain("day") || result.start.isCertain("weekday");
@@ -201,16 +238,16 @@ function findDate(text: string, now: Date): FoundDate | undefined {
 		}
 		if (startTime && endTime && endTime <= startTime) endTime = undefined;
 
-		return {
+		found.push({
 			index: start,
 			text: matched,
 			value: toISODate(result.start.date()),
 			startTime,
 			endTime,
 			dayGuessed: dayKnown ? undefined : true,
-		};
+		});
 	}
-	return undefined;
+	return found;
 }
 
 function pad(n: number): string {
@@ -234,31 +271,62 @@ function hasTag(description: string, tag: string): boolean {
 	);
 }
 
-/** Fills in the date (and slot time) from `defaults` when the text gave no date. */
+/** Fills in the date (and slot time) from `defaults` when the text gave no day to do it. */
 export function applyDefaults(task: ParsedTask, defaults: TaskDefaults = {}): ParsedTask {
-	const day = task.scheduled ?? task.due;
-	if (!defaults.date || (day && !task.dayGuessed)) return task;
+	if (!defaults.date || namesDay(task)) return task;
+	if (namesDeadline(task)) {
+		// The day the box opens with is only a suggestion. A deadline is a better place than that.
+		return defaults.picked || defaults.startTime ? onDay(task, defaults.date, defaults) : task;
+	}
+	const guess = task.scheduled ?? task.due;
 	// "at 10" on today's date after 10:00 was read as tomorrow; keep that.
-	if (day && day > defaults.date) return task;
+	if (guess && guess > defaults.date) return task;
 	return onDay(task, defaults.date, defaults);
 }
 
 /** The tasks to add: one for each selected day, unless the text names its own day. */
 export function tasksToAdd(task: ParsedTask, defaults: TaskDefaults = {}): ParsedTask[] {
-	const namesDay = Boolean(task.scheduled ?? task.due) && !task.dayGuessed;
-	if (namesDay || !defaults.dates?.length) return [applyDefaults(task, defaults)];
+	if (namesDay(task) || !defaults.dates?.length) return [applyDefaults(task, defaults)];
 	return defaults.dates.map((date) => onDay(task, date, defaults));
 }
 
+/** The text says which day to do it. */
+function namesDay(task: ParsedTask): boolean {
+	return Boolean(task.scheduled) && !task.dayGuessed;
+}
+
+/** The text says when it's due, but not when to do it. */
+function namesDeadline(task: ParsedTask): boolean {
+	return Boolean(task.due) && !task.scheduled && !task.dayGuessed;
+}
+
 function onDay(task: ParsedTask, date: string, slot: TaskDefaults): ParsedTask {
+	if (namesDeadline(task)) {
+		return {
+			...task,
+			description: task.startTime ? withDueTime(task.description, task.startTime) : task.description,
+			scheduled: date,
+			startTime: slot.startTime,
+			endTime: slot.endTime,
+		};
+	}
+	// "due at 10" is a deadline on the day itself.
+	const dueThatDay = Boolean(task.due) && !task.scheduled;
 	return {
 		...task,
-		scheduled: task.due ? undefined : date,
-		due: task.due ? date : undefined,
+		scheduled: dueThatDay ? undefined : date,
+		due: dueThatDay ? date : task.due,
 		startTime: task.startTime ?? slot.startTime,
 		endTime: task.startTime ? task.endTime : slot.endTime,
 		dayGuessed: undefined,
 	};
+}
+
+/** Replaces the deadline in quick add text, e.g. with "in 3 days", or (with null) removes it. */
+export function setDeadlineWords(text: string, words: string | null, now: Date = new Date()): string {
+	const { deadline } = pickDates(text, now);
+	const rest = (deadline ? cutDate(text, deadline, true) : text).replace(/\s+/g, " ").trim();
+	return words === null ? rest : `${rest} due ${words}`.trim();
 }
 
 /** Replaces any !priority word in quick add text with the given one. */

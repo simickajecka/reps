@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyDefaults, formatTask, parseTask, setPriorityToken, tasksToAdd } from "../src/parser";
+import { applyDefaults, formatTask, parseTask, setDeadlineWords, setPriorityToken, tasksToAdd } from "../src/parser";
 
 // Tuesday 15 December 2026, 09:00 local time.
 const NOW = new Date(2026, 11, 15, 9, 0);
@@ -42,6 +42,8 @@ describe("parseTask", () => {
 			["stats hw by dec 20", "stats hw", "2026-12-20"],
 			["essay due on jan 5", "essay", "2027-01-05"],
 			["pay rent by sat", "pay rent", "2026-12-19"],
+			["ML project deadline jan 5", "ML project", "2027-01-05"],
+			["report due friday about the monday meeting", "report about the monday meeting", "2026-12-18"],
 		])("%s -> due", (input, description, due) => {
 			expect(parse(input)).toMatchObject({ description, due, scheduled: undefined });
 		});
@@ -68,6 +70,33 @@ describe("parseTask", () => {
 			expect(parse("notes #monday-review").scheduled).toBeUndefined();
 			expect(parse("read [[Friday meeting]]").scheduled).toBeUndefined();
 			expect(parse("see https://example.com/tomorrow").scheduled).toBeUndefined();
+		});
+	});
+
+	describe("a day and a deadline", () => {
+		const both = (input: string) => formatTask(parse(input));
+
+		it.each([
+			["write essay tomorrow due friday", "- [ ] write essay ⏳ 2026-12-16 📅 2026-12-18"],
+			["write essay due friday tomorrow", "- [ ] write essay ⏳ 2026-12-16 📅 2026-12-18"],
+			["write essay due friday, on thursday #uni", "- [ ] write essay #uni ⏳ 2026-12-17 📅 2026-12-18"],
+			["tomorrow write essay by dec 20", "- [ ] write essay ⏳ 2026-12-16 📅 2026-12-20"],
+			["write essay tomorrow 10-12 due friday !high", "- [ ] 10:00 - 12:00 write essay ⏫ ⏳ 2026-12-16 📅 2026-12-18"],
+			["write essay tomorrow at 18h due in 3 days", "- [ ] 18:00 write essay ⏳ 2026-12-16 📅 2026-12-18"],
+			["write essay at 10 due friday", "- [ ] 10:00 write essay ⏳ 2026-12-15 📅 2026-12-18"],
+		])("%s", (input, line) => {
+			expect(both(input)).toBe(line);
+		});
+
+		it("keeps the hour of a deadline in the text, because the time in front is when you do it", () => {
+			expect(both("write essay tomorrow 10-12 due friday 18:00")).toBe(
+				"- [ ] 10:00 - 12:00 write essay by 18:00 ⏳ 2026-12-16 📅 2026-12-18",
+			);
+			expect(both("write essay due friday 18:00")).toBe("- [ ] 18:00 write essay 📅 2026-12-18");
+		});
+
+		it("leaves a second day in the text when neither is a deadline", () => {
+			expect(both("gym on friday, not on sunday")).toBe("- [ ] gym not on sunday ⏳ 2026-12-18");
 		});
 	});
 
@@ -184,6 +213,33 @@ describe("applyDefaults", () => {
 		});
 	});
 
+	it("plans a task with a deadline only on a day that was picked", () => {
+		const essay = parse("essay due friday");
+		expect(applyDefaults(essay, { date: "2026-12-15" })).toMatchObject({ scheduled: undefined, due: "2026-12-18" });
+		expect(applyDefaults(essay, { date: "2026-12-15", picked: true })).toMatchObject({
+			scheduled: "2026-12-15",
+			due: "2026-12-18",
+		});
+		const timed = applyDefaults(parse("essay due friday 18:00"), {
+			date: "2026-12-16",
+			startTime: "10:00",
+			endTime: "12:00",
+		});
+		expect(formatTask(timed)).toBe("- [ ] 10:00 - 12:00 essay by 18:00 ⏳ 2026-12-16 📅 2026-12-18");
+	});
+
+	it("keeps the deadline when only a time was given for the day", () => {
+		expect(applyDefaults(parse("essay at 10 due friday"), { date: "2026-12-17" })).toMatchObject({
+			scheduled: "2026-12-17",
+			startTime: "10:00",
+			due: "2026-12-18",
+		});
+		expect(applyDefaults(parse("call the bank, due at 10"), { date: "2026-12-17" })).toMatchObject({
+			scheduled: undefined,
+			due: "2026-12-17",
+		});
+	});
+
 	it("still moves a time that has passed today to tomorrow", () => {
 		expect(applyDefaults(parse("gym at 8:00"), { date: "2026-12-15" })).toMatchObject({
 			scheduled: "2026-12-16",
@@ -216,9 +272,36 @@ describe("tasksToAdd", () => {
 		expect(lines("gym tomorrow")).toEqual(["- [ ] gym ⏳ 2026-12-16"]);
 	});
 
+	it("puts the deadline on each of the selected days", () => {
+		expect(lines("revise due dec 24")).toEqual([
+			"- [ ] revise ⏳ 2026-12-15 📅 2026-12-24",
+			"- [ ] revise ⏳ 2026-12-18 📅 2026-12-24",
+			"- [ ] revise ⏳ 2026-12-21 📅 2026-12-24",
+		]);
+	});
+
 	it("adds one task when no days are selected", () => {
 		expect(tasksToAdd(parse("gym"), { date: "2026-12-18" })).toHaveLength(1);
 		expect(tasksToAdd(parse("gym"))[0].scheduled).toBeUndefined();
+	});
+});
+
+describe("setDeadlineWords", () => {
+	const set = (text: string, words: string | null) => setDeadlineWords(text, words, NOW);
+
+	it("adds, replaces and removes the deadline", () => {
+		expect(set("essay tomorrow #uni", "in 3 days")).toBe("essay tomorrow #uni due in 3 days");
+		expect(set("essay due friday #uni", "tomorrow")).toBe("essay #uni due tomorrow");
+		expect(set("essay tomorrow due friday", null)).toBe("essay tomorrow");
+		expect(set("", "tomorrow")).toBe("due tomorrow");
+	});
+
+	it("is read back the same way", () => {
+		expect(parse(set("essay tomorrow", "in 7 days"))).toMatchObject({
+			description: "essay",
+			scheduled: "2026-12-16",
+			due: "2026-12-22",
+		});
 	});
 });
 

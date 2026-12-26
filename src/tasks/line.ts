@@ -173,9 +173,10 @@ export function setText(line: string, text: string): string {
 
 export interface TaskEdit {
 	text: string;
-	/** Which date `date` is: the one that puts the task on the calendar. */
-	dateField: "scheduled" | "due";
-	date: string | null;
+	/** The day it's planned for. */
+	scheduled: string | null;
+	/** The deadline. */
+	due: string | null;
 	startTime: string | null;
 	endTime: string | null;
 	priority: Priority | null;
@@ -190,7 +191,9 @@ export function applyEdit(line: string, edit: TaskEdit): string {
 	if (edit.startTime !== (task.startTime ?? null) || edit.endTime !== (task.endTime ?? null)) {
 		next = setTime(next, edit.startTime, edit.endTime);
 	}
-	if (edit.date !== (task[edit.dateField] ?? null)) next = setDateField(next, edit.dateField, edit.date);
+	for (const field of ["scheduled", "due"] as const) {
+		if (edit[field] !== (task[field] ?? null)) next = setDateField(next, field, edit[field]);
+	}
 	if (edit.priority !== (task.priority ?? null)) next = setPriority(next, edit.priority);
 	return next;
 }

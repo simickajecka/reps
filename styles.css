@@ -184,6 +184,39 @@
 	font-size: var(--font-ui-small);
 }
 
+/* Keeps the day and the deadline in one column. */
+.reps-edit-name {
+	flex: none;
+	min-width: 4.4em;
+}
+
+.reps-edit-due {
+	flex-wrap: nowrap;
+}
+
+.reps-edit-due > :nth-child(3) {
+	flex: 0 1 auto;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.reps-modal .reps-edit-due > button {
+	flex: none;
+	padding-inline: 2px;
+}
+
+/* In the box for a new task the deadline is only an icon until there is one. */
+.reps-modal .reps-qa-due:not(.has-date) {
+	padding: 0 7px;
+}
+
+.reps-modal .reps-qa-due .reps-qa-date-icon svg {
+	width: 16px;
+	height: 16px;
+}
+
 .reps-modal .reps-link-btn {
 	height: auto;
 	padding: 2px 6px;
@@ -797,6 +830,59 @@
 	font-weight: 600;
 }
 
+/* deadlines in the next days, and how close they are */
+
+.reps-deadlines {
+	display: flex;
+	align-items: center;
+	gap: var(--size-4-2);
+	margin: 0 var(--size-4-3) var(--size-4-2);
+	padding: 6px var(--size-4-2);
+	border-radius: 12px;
+	background-color: var(--reps-card);
+}
+
+.reps-deadlines-label {
+	display: flex;
+	flex: none;
+	gap: 6px;
+	padding: 2px 6px;
+	color: var(--reps-accent);
+	font-size: var(--font-ui-small);
+	font-weight: 600;
+}
+
+.reps-deadlines-list {
+	display: flex;
+	gap: 6px;
+	min-width: 0;
+	overflow-x: auto;
+	scrollbar-width: none;
+}
+
+.reps-deadlines-list .reps-bar {
+	flex: none;
+	max-width: 300px;
+}
+
+.reps-due {
+	--reps-due: var(--color-red);
+	flex: none;
+	color: color-mix(in srgb, var(--reps-due) 80%, var(--text-normal));
+	font-size: var(--font-ui-smaller);
+	font-weight: 600;
+	white-space: nowrap;
+}
+
+.reps-due.is-soon {
+	--reps-due: var(--color-orange);
+}
+
+.reps-block .reps-due {
+	display: block;
+	font-size: 10.5px;
+}
+
 /* overdue */
 
 .reps-overdue {
@@ -1280,6 +1366,29 @@
 @container reps-block (max-width: 130px) {
 	.reps-block.is-short .reps-block-time {
 		display: none;
+	}
+}
+
+/* No room for the words, so a dot says that the deadline is close. */
+.reps-days-7 .reps-tl-allday .reps-due,
+.reps-cell-list .reps-due {
+	width: 6px;
+	height: 6px;
+	border-radius: 999px;
+	background-color: var(--reps-due);
+	font-size: 0;
+}
+
+@container reps-block (max-width: 130px) {
+	.reps-block .reps-due {
+		position: absolute;
+		top: 4px;
+		right: 4px;
+		width: 6px;
+		height: 6px;
+		border-radius: 999px;
+		background-color: var(--reps-due);
+		font-size: 0;
 	}
 }
 
@@ -2107,8 +2216,17 @@
 		background-color: var(--reps-tone);
 	}
 
+	.reps-gw-list .reps-due {
+		width: 6px;
+		height: 6px;
+		border-radius: 999px;
+		background-color: var(--reps-due);
+		font-size: 0;
+	}
+
 	.reps-cell-list .reps-bar-goal,
 	.reps-cell-list .reps-bar-text,
+	.reps-cell-list .reps-due,
 	.reps-more {
 		display: none;
 	}
@@ -2166,6 +2284,28 @@
 }
 
 /* ---------------------------------------------------------------- focus */
+
+/* The timer button in the header of the planner and the habits. */
+.view-action.reps-focus-action.is-active {
+	color: var(--interactive-accent);
+}
+
+/* On a phone the running time takes the place of the icon. */
+.view-action.reps-focus-action.has-time {
+	width: auto;
+	padding-inline: 10px;
+	border-radius: 999px;
+}
+
+.reps-focus-action.has-time > svg {
+	display: none;
+}
+
+.reps-focus-action-time {
+	font-size: var(--font-ui-small);
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+}
 
 .workspace-leaf-content[data-type="reps-focus"] .view-content {
 	padding: 0;
@@ -2285,28 +2425,6 @@
 }
 
 .reps-ring {
-/* The timer button in the header of the planner and the habits. */
-.view-action.reps-focus-action.is-active {
-	color: var(--interactive-accent);
-}
-
-/* On a phone the running time takes the place of the icon. */
-.view-action.reps-focus-action.has-time {
-	width: auto;
-	padding-inline: 10px;
-	border-radius: 999px;
-}
-
-.reps-focus-action.has-time > svg {
-	display: none;
-}
-
-.reps-focus-action-time {
-	font-size: var(--font-ui-small);
-	font-weight: 600;
-	font-variant-numeric: tabular-nums;
-}
-
 	position: relative;
 	width: min(250px, 72cqi);
 	aspect-ratio: 1;

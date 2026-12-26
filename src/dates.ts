@@ -27,6 +27,12 @@ export function addDays(iso: string, days: number): string {
 	return toISODate(date);
 }
 
+/** Whole days from one date to another; below zero when the second one is earlier. */
+export function daysBetween(from: string, to: string): number {
+	// Rounded, because a day with a clock change isn't 24 hours.
+	return Math.round((fromISODate(to).getTime() - fromISODate(from).getTime()) / 86_400_000);
+}
+
 export function startOfWeek(iso: string, weekStart: WeekStart): string {
 	const offset = (fromISODate(iso).getDay() - weekStart + 7) % 7;
 	return addDays(iso, -offset);

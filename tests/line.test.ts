@@ -142,8 +142,8 @@ describe("applyEdit", () => {
 	const line = "- [ ] 10:00 - 12:00 read about Friday #learn ⏫ 📅 2026-12-20 ⏳ 2026-12-16 ^id";
 	const same: TaskEdit = {
 		text: "read about Friday #learn",
-		dateField: "scheduled",
-		date: "2026-12-16",
+		scheduled: "2026-12-16",
+		due: "2026-12-20",
 		startTime: "10:00",
 		endTime: "12:00",
 		priority: "high",
@@ -156,8 +156,8 @@ describe("applyEdit", () => {
 		expect(
 			applyEdit(odd, {
 				text: task?.text ?? "",
-				dateField: "scheduled",
-				date: "2026-12-16",
+				scheduled: "2026-12-16",
+				due: null,
 				startTime: null,
 				endTime: null,
 				priority: null,
@@ -169,7 +169,7 @@ describe("applyEdit", () => {
 		const edited = applyEdit(line, {
 			...same,
 			text: "read tomorrow",
-			date: "2026-12-18",
+			scheduled: "2026-12-18",
 			startTime: "14:00",
 			endTime: null,
 			priority: "low",
@@ -178,8 +178,28 @@ describe("applyEdit", () => {
 	});
 
 	it("removes the day and time", () => {
-		const edited = applyEdit(line, { ...same, date: null, startTime: null, endTime: null, priority: null });
+		const edited = applyEdit(line, { ...same, scheduled: null, startTime: null, endTime: null, priority: null });
 		expect(edited).toBe("- [ ] read about Friday #learn 📅 2026-12-20 ^id");
+	});
+});
+
+describe("applyEdit with a deadline", () => {
+	const edit: TaskEdit = {
+		text: "essay",
+		scheduled: null,
+		due: null,
+		startTime: null,
+		endTime: null,
+		priority: null,
+	};
+
+	it("changes the day and the deadline on their own", () => {
+		const line = "- [ ] essay 📅 2026-12-20";
+		expect(applyEdit(line, { ...edit, scheduled: "2026-12-18", due: "2026-12-20" })).toBe(
+			"- [ ] essay 📅 2026-12-20 ⏳ 2026-12-18",
+		);
+		expect(applyEdit(line, { ...edit, due: "2026-12-22" })).toBe("- [ ] essay 📅 2026-12-22");
+		expect(applyEdit(line, edit)).toBe("- [ ] essay");
 	});
 });
 

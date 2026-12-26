@@ -1,4 +1,4 @@
-import { fromISODate } from "./dates";
+import { daysBetween } from "./dates";
 import { type FocusRecord, formatMinutes, recordTags } from "./focus/log";
 import type { TaskLine } from "./tasks/line";
 import type { TaskRef } from "./tasks/store";
@@ -99,8 +99,7 @@ export function workLabel({ tasks, done, minutes }: GoalWork): string {
 
 /** "12 weeks left", or days when it gets close. */
 export function timeLeft(from: string, to: string): string {
-	// Rounded, because a day with a clock change isn't 24 hours.
-	const days = Math.round((fromISODate(to).getTime() - fromISODate(from).getTime()) / 86_400_000);
+	const days = daysBetween(from, to);
 	const count = (n: number, unit: string) => `${n} ${unit}${n === 1 ? "" : "s"}`;
 	if (days < 0) return `${count(-days, "day")} late`;
 	if (days === 0) return "Last day";

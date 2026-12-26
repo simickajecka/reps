@@ -156,12 +156,14 @@ export class YearGoalsModal extends Modal {
 			} else if (!goal.text) {
 				await this.store.removeLine(ref);
 			} else {
-				const { due, scheduled, startTime = null, endTime = null, priority = null } = ref.task;
+				const { due, scheduled = null, startTime = null, endTime = null, priority = null } = ref.task;
+				// A goal written by hand can have ⏳ for its deadline.
+				const byDue = due !== undefined || !scheduled;
 				await this.store.updateLine(ref, (line) =>
 					applyEdit(line, {
 						text: withTaskTag(text, this.format.taskTag),
-						dateField: scheduled && !due ? "scheduled" : "due",
-						date: goal.deadline,
+						scheduled: byDue ? scheduled : goal.deadline,
+						due: byDue ? goal.deadline : null,
 						startTime,
 						endTime,
 						priority,

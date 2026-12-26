@@ -14,6 +14,7 @@ import {
 	type Place,
 	type ViewMode,
 } from "../dates";
+import { byDeadline, closeDeadlines, dueLabel, urgency } from "../deadlines";
 import type RepsPlugin from "../main";
 import { EditTaskModal } from "../edit-modal";
 import { type FocusRecord, parseRecords } from "../focus/log";
@@ -166,9 +167,9 @@ export class PlannerView extends ItemView {
 	async onOpen(): Promise<void> {
 		this.contentEl.addClass("reps-planner");
 		this.register(() => this.shown.stop());
-		this.scope = new Scope(this.app.scope);
 		this.addAction("target", "Open habits", () => void this.plugin.openHabits());
 		this.plugin.addFocusAction(this);
+		this.scope = new Scope(this.app.scope);
 		this.scope.register([], "Escape", () => {
 			// A drag in progress handles Escape itself.
 			if (this.selecting || !this.selectedDays.size) return;
@@ -235,6 +236,7 @@ export class PlannerView extends ItemView {
 		this.renderHeader(root, days);
 		if (this.mode === "week") this.renderGoals(root, days, today);
 		if (!this.isOverview() && days.includes(today)) {
+			this.renderDeadlines(root, tasks, today);
 			if (this.plugin.settings.showHabitsInPlanner) this.renderHabits(root, today);
 			this.renderOverdue(root, tasks, today);
 		}
@@ -536,6 +538,22 @@ export class PlannerView extends ItemView {
 		new YearGoalsModal(this.app, this.plugin.store, year, { taskTag, created }).open();
 	}
 
+	// ------------------------------------------------------------- deadlines
+
+	/** What's due in the next days, wherever it's planned. */
+	private renderDeadlines(root: HTMLElement, tasks: TaskRef[], today: string): void {
+		// In the week the year's goals already have their own strip.
+		const close = closeDeadlines(tasks, today).filter((ref) => this.mode !== "week" || !goalYear(ref.path));
+		if (!close.length) return;
+
+		const strip = root.createDiv("reps-deadlines");
+		const head = strip.createDiv("reps-deadlines-label");
+		head.createSpan({ text: "Deadlines" });
+		head.createSpan({ cls: "reps-count", text: String(close.length) });
+		const list = strip.createDiv("reps-deadlines-list");
+		for (const ref of close) this.renderBar(list, ref, { check: true, plan: true });
+	}
+
 	// ---------------------------------------------------------------- habits
 
 	private renderHabits(root: HTMLElement, today: string): void {
@@ -728,6 +746,7 @@ export class PlannerView extends ItemView {
 
 		block.createDiv({ cls: "reps-block-title", text: displayText(ref.task.text) });
 		const time = block.createDiv({ cls: "reps-block-time", text: rangeLabel(placed.start, placed.end) });
+		addDue(block, ref);
 
 		block.addEventListener("click", (event) => {
 			event.stopPropagation();
@@ -812,7 +831,7 @@ export class PlannerView extends ItemView {
 			const keepEnd = kind === "resize" || ref.task.endTime !== undefined;
 			void this.write(ref, (line) => {
 				let next = setTime(line, fromMinutes(start), keepEnd ? fromMinutes(end) : null);
-				if (day && day !== oldDay) next = setDateField(next, dateField(ref), day);
+				if (day && day !== oldDay) next = setDateField(next, "scheduled", day);
 				return next;
 			});
 		};
@@ -838,7 +857,7 @@ export class PlannerView extends ItemView {
 			this.makeDayDropTarget(cell, day, false);
 
 			const head = cell.createDiv("reps-gw-head");
-			iconButton(head, "plus", "Add task", () => this.plugin.openQuickAdd("", { date: day })).addClass("reps-gw-add");
+			iconButton(head, "plus", "Add task", () => this.plugin.openQuickAdd("", { date: day, picked: true })).addClass("reps-gw-add");
 			const label = head.createDiv("reps-gw-label");
 			markSunday(label.createSpan({ cls: "reps-gw-wd", text: relativeDay(day, today) ?? weekday(day) }), day);
 			markSunday(label.createSpan({ cls: "reps-gw-num", text: String(fromISODate(day).getDate()) }), day);
@@ -1212,7 +1231,7 @@ export class PlannerView extends ItemView {
 	private renderBar(
 		parent: HTMLElement,
 		ref: TaskRef,
-		options: { check?: boolean; time?: boolean; date?: boolean },
+		options: { check?: boolean; time?: boolean; date?: boolean; plan?: boolean },
 	): void {
 		const { task } = ref;
 		const done = isDone(ref);
@@ -1237,10 +1256,11 @@ export class PlannerView extends ItemView {
 		}
 		if (options.time && task.startTime) bar.createSpan({ cls: "reps-bar-time", text: task.startTime });
 		bar.createSpan({ cls: "reps-bar-text", text: displayText(task.text) });
-		if (options.date) {
-			const date = placeDate(ref);
-			if (date) bar.createSpan({ cls: "reps-bar-date", text: shortDate(date, todayISO()) });
-		}
+		const today = todayISO();
+		const { scheduled, due } = task;
+		if (options.date && scheduled) bar.createSpan({ cls: "reps-bar-date", text: shortDate(scheduled, today) });
+		addDue(bar, ref);
+		if (options.plan && !scheduled && due !== today) bar.createSpan({ cls: "reps-bar-date", text: "Not planned" });
 
 		bar.addEventListener("click", (event) => {
 			event.stopPropagation();
@@ -1313,7 +1333,7 @@ export class PlannerView extends ItemView {
 			const end = Math.min(start + this.plugin.settings.defaultDuration, DAY_MINUTES - 1);
 			void this.write(ref, (line) => {
 				const timed = setTime(line, fromMinutes(start), fromMinutes(end));
-				return placeDate(ref) === day ? timed : setDateField(timed, dateField(ref), day);
+				return placeDate(ref) === day ? timed : setDateField(timed, "scheduled", day);
 			});
 		});
 	}
@@ -1354,7 +1374,7 @@ export class PlannerView extends ItemView {
 		if (ref.task.scheduled) {
 			menu.addItem((item) =>
 				item
-					.setTitle("Remove date")
+					.setTitle(ref.task.due ? "Remove planned day" : "Remove date")
 					.setIcon("calendar-x")
 					.onClick(() => this.write(ref, (line) => setTime(setDateField(line, "scheduled", null), null))),
 			);
@@ -1388,10 +1408,11 @@ export class PlannerView extends ItemView {
 		menu.showAtMouseEvent(event);
 	}
 
+	/** Plans a task for a day. Its deadline, if it has one, stays where it is. */
 	private async moveToDay(ref: TaskRef, day: string, clearTime: boolean): Promise<void> {
 		if (placeDate(ref) === day && !(clearTime && ref.task.startTime)) return;
 		await this.write(ref, (line) => {
-			const moved = setDateField(line, dateField(ref), day);
+			const moved = setDateField(line, "scheduled", day);
 			return clearTime ? setTime(moved, null) : moved;
 		});
 	}
@@ -1409,7 +1430,7 @@ export class PlannerView extends ItemView {
 	}
 
 	private editTask(ref: TaskRef): void {
-		new EditTaskModal(this.app, ref.task, dateField(ref), {
+		new EditTaskModal(this.app, ref.task, {
 			save: (edit) => {
 				const text = edit.text === ref.task.text ? edit.text : withTaskTag(edit.text, this.plugin.settings.taskTag);
 				return this.write(ref, (line) => applyEdit(line, { ...edit, text }));
@@ -1470,9 +1491,11 @@ function placeDate(ref: TaskRef): string | undefined {
 	return ref.task.scheduled ?? ref.task.due;
 }
 
-/** The date field that put the task on the calendar; undated tasks get scheduled. */
-function dateField(ref: TaskRef): "scheduled" | "due" {
-	return ref.task.scheduled || !ref.task.due ? "scheduled" : "due";
+/** Says how long there is until a close deadline. Where there's no room for the words it's a dot. */
+function addDue(parent: HTMLElement, { task }: TaskRef): void {
+	const today = todayISO();
+	const level = urgency(task, today);
+	if (level && task.due) parent.createSpan({ cls: `reps-due is-${level}`, text: dueLabel(task.due, today) });
 }
 
 function groupByDay(refs: TaskRef[]): Map<string, TaskRef[]> {
@@ -1487,12 +1510,14 @@ function groupByDay(refs: TaskRef[]): Map<string, TaskRef[]> {
 	return byDay;
 }
 
-/** Done last, then timed tasks by time, then by priority and name. */
+/** Done last, then timed tasks by time, then close deadlines, then by priority and name. */
 function sortTasks(refs: TaskRef[]): TaskRef[] {
+	const today = todayISO();
 	return [...refs].sort(
 		(a, b) =>
 			Number(isDone(a)) - Number(isDone(b)) ||
 			(a.task.startTime ?? "99").localeCompare(b.task.startTime ?? "99") ||
+			byDeadline(a.task, b.task, today) ||
 			PRIORITY_RANK[a.task.priority ?? "none"] - PRIORITY_RANK[b.task.priority ?? "none"] ||
 			a.task.text.localeCompare(b.task.text),
 	);

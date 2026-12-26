@@ -18,7 +18,7 @@ const lines = [
 	`- [ ] 09:00 - 11:00 Read GRPO paper #learn ⏫ ⏳ ${d(0)}`,
 	`- [ ] 10:00 - 11:30 Stats lecture #study ⏳ ${d(0)}`,
 	`- [ ] 13:00 - 14:00 Gym: push 🔽 ⏳ ${d(0)}`,
-	`- [ ] 15:00 - 17:00 Feature pipeline #work 🔼 ⏳ ${d(1)}`,
+	`- [ ] 15:00 - 17:00 Feature pipeline #work 🔼 ⏳ ${d(1)} 📅 ${d(6)}`,
 	`- [ ] 09:30 - 10:00 Standup #work ⏳ ${d(1)}`,
 	`- [ ] 14:00 - 16:30 Exam revision #study ⏫ ⏳ ${d(2)}`,
 	`- [ ] 10:00 - 12:00 PPO notes #learn ⏳ ${d(-1)}`,
@@ -139,6 +139,7 @@ const plugin: any = {
 	},
 	startFocusOn: async (task: unknown) => (window as any).__adds.push(["focus", task]),
 	openHabits: async () => {},
+	addFocusAction: () => {},
 	refreshPlanners() {},
 };
 plugin.habits = new HabitStore(app, () => plugin.settings.habitsFolder);

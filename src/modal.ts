@@ -1,6 +1,6 @@
 import { App, Menu, Modal, setIcon } from "obsidian";
-import { addDays, daysLabel, todayISO } from "./dates";
-import { type Priority, type TaskDefaults, parseTask, setPriorityToken, tasksToAdd } from "./parser";
+import { addDays, dayLabel, daysLabel, todayISO } from "./dates";
+import { type Priority, type TaskDefaults, parseTask, setDeadlineWords, setPriorityToken, tasksToAdd } from "./parser";
 
 export const PRIORITY_CHOICES: [Priority | null, string][] = [
 	["high", "High"],
@@ -52,6 +52,7 @@ export function createTaskInput(modal: Modal, value: string, onEnter: () => void
 export class QuickAddModal extends Modal {
 	private inputEl!: HTMLInputElement;
 	private dateEl!: HTMLButtonElement;
+	private dueEl!: HTMLButtonElement;
 	private flagEl!: HTMLButtonElement;
 	private tagEl!: HTMLButtonElement;
 	private errorEl!: HTMLElement;
@@ -80,6 +81,9 @@ export class QuickAddModal extends Modal {
 
 		this.dateEl = bar.createEl("button", { cls: "reps-qa-date" });
 		this.dateEl.addEventListener("click", (event) => this.showDateMenu(event));
+
+		this.dueEl = bar.createEl("button", { cls: "reps-qa-date reps-qa-due", attr: { "aria-label": "Deadline" } });
+		this.dueEl.addEventListener("click", (event) => this.showDeadlineMenu(event));
 
 		this.flagEl = bar.createEl("button", { cls: "clickable-icon reps-qa-icon", attr: { "aria-label": "Priority" } });
 		setIcon(this.flagEl, "flag");
@@ -120,15 +124,17 @@ export class QuickAddModal extends Modal {
 
 		this.dateEl.empty();
 		setIcon(this.dateEl.createSpan({ cls: "reps-qa-date-icon" }), "calendar");
-		const day = task.scheduled ?? task.due;
-		let label = "Date";
-		if (day) {
-			const days = tasks.map((t) => t.scheduled ?? t.due ?? day);
-			label = `${task.due && !task.scheduled ? "Due " : ""}${daysLabel(days)}`;
-			if (task.startTime) label += `, ${task.startTime}${task.endTime ? `–${task.endTime}` : ""}`;
-		}
-		this.dateEl.createSpan({ text: label });
-		this.dateEl.toggleClass("has-date", Boolean(day));
+		const time = task.startTime ? `, ${task.startTime}${task.endTime ? `–${task.endTime}` : ""}` : "";
+		const { scheduled, due } = task;
+		const planned = scheduled && `${daysLabel(tasks.map((t) => t.scheduled ?? scheduled))}${time}`;
+		this.dateEl.createSpan({ text: planned ?? "Date" });
+		this.dateEl.toggleClass("has-date", Boolean(scheduled));
+
+		this.dueEl.empty();
+		setIcon(this.dueEl.createSpan({ cls: "reps-qa-date-icon" }), "alarm-clock");
+		// The hours belong to the day it's planned for, if there is one.
+		if (due) this.dueEl.createSpan({ text: `Due ${dayLabel(due)}${scheduled ? "" : time}` });
+		this.dueEl.toggleClass("has-date", Boolean(due));
 
 		for (const p of ["highest", "high", "medium", "low", "lowest"]) this.flagEl.removeClass(`reps-prio-${p}`);
 		this.flagEl.toggleClass("is-set", Boolean(task.priority));
@@ -141,7 +147,7 @@ export class QuickAddModal extends Modal {
 		const menu = new Menu();
 		const pick = (date: string | undefined) => {
 			// Another day keeps the hours picked in the planner.
-			this.defaults = date ? { ...this.defaults, date, dates: undefined } : {};
+			this.defaults = date ? { ...this.defaults, date, dates: undefined, picked: true } : {};
 			this.update();
 			this.focusEnd();
 		};
@@ -149,6 +155,33 @@ export class QuickAddModal extends Modal {
 		menu.addItem((item) => item.setTitle("Tomorrow").setIcon("sunrise").onClick(() => pick(addDays(today, 1))));
 		menu.addItem((item) => item.setTitle("Next week").setIcon("calendar-plus").onClick(() => pick(addDays(today, 7))));
 		menu.addItem((item) => item.setTitle("No date").setIcon("calendar-x").onClick(() => pick(undefined)));
+		menu.showAtMouseEvent(event);
+	}
+
+	private showDeadlineMenu(event: MouseEvent): void {
+		const menu = new Menu();
+		const choices: [string, string, string | null][] = [
+			["Tomorrow", "sunrise", "tomorrow"],
+			["In 3 days", "calendar-plus", "in 3 days"],
+			["In a week", "calendar-plus", "in 7 days"],
+			["In 2 weeks", "calendar-plus", "in 14 days"],
+			["Write a day", "pencil", ""],
+			["No deadline", "calendar-x", null],
+		];
+		for (const [title, icon, words] of choices) {
+			menu.addItem((item) =>
+				item
+					.setTitle(title)
+					.setIcon(icon)
+					.onClick(() => {
+						const text = setDeadlineWords(this.inputEl.value, words);
+						// "due " is left for the day to be written after it.
+						this.inputEl.value = words === "" ? `${text} `.trimStart() : text;
+						this.update();
+						this.focusEnd();
+					}),
+			);
+		}
 		menu.showAtMouseEvent(event);
 	}
 

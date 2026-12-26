@@ -109,7 +109,9 @@ export class FocusController extends Events {
 		const session = this.session;
 		if (!session) return;
 		const now = Date.now();
-		if (!isFinished(session, now) || this.completing) {
+		// The log can't be read or written until Obsidian has loaded the vault.
+		const ready = this.plugin.app.workspace.layoutReady;
+		if (!isFinished(session, now) || this.completing || !ready) {
 			this.trigger("tick");
 			return;
 		}

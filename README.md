@@ -20,6 +20,8 @@ Type a task the way you'd say it. Reps finds the day, the time, the priority and
 
 ![The box for a new task, showing that it read tomorrow at 18:00](images/add-task.png)
 
+No time to think about the day? Add the task without one. **Sort inbox** goes through those one at a time, and one tap puts each on **Today**, **Tomorrow** or **Later**.
+
 ### See your days, weeks and months
 
 The planner has **Day**, **3 days**, **Week**, **Month** and **Year** views. Drag over empty hours to plan something there, drag a task to move it, and tick it when it's done. Tasks you didn't get to wait in an **Overdue** box, and one click moves them all to today.
@@ -79,7 +81,6 @@ The [guide](docs/guide.md) covers the rest: every view, habit goals, timer lengt
 
 ## What's next
 
-- [ ] An inbox view to sort new tasks with one tap (today, tomorrow, later)
 - [ ] Sending tasks to a note by tag, like `#learn` to a learning note
 - [ ] Repeating tasks from plain words (`every monday`)
 - [ ] A place in Obsidian's plugin list

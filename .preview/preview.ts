@@ -8,6 +8,7 @@ import { HabitsView } from "../src/habits/view";
 import { formatTask, parseTask, tasksToAdd, type TaskDefaults } from "../src/parser";
 import { DEFAULT_SETTINGS } from "../src/settings";
 import { appendToInbox } from "../src/inbox";
+import { SortInboxModal } from "../src/sort-modal";
 import { TaskStore } from "../src/tasks/store";
 import { addDays, todayISO } from "../src/dates";
 
@@ -39,6 +40,13 @@ const lines = [
 	...["Thesis draft", "Book the room"].map((text) => `- [ ] ${text} #study ⏳ ${d(520)}`),
 	`- [ ] Hand in thesis #study ⏫ 📅 ${d(560)}`,
 	`- [ ] Renew driving licence ⏳ ${d(1290)}`,
+	// Without a day, so they wait in the inbox.
+	"- [ ] Buy creatine",
+	"- [ ] Ask about the thesis topic #study ⏫",
+	"- [ ] Cancel the old phone plan",
+	"- [ ] Read about vector databases #learn 🔼",
+	"- [ ] Plan the trip with friends",
+	"\t- [ ] Compare trains",
 ];
 
 // A tiny in-memory vault with tasks, habit notes and a focus log. ?goals adds goals for next year.
@@ -58,6 +66,7 @@ const log = [
 	`- ${d(-1)} 10:00 - 10:25 🍅 25m GRPO #learn`, `- ${d(0)} 08:10 - 08:35 🍅 25m Read GRPO paper #learn`, `- ${d(0)} 08:40 - 09:05 🍅 25m Read GRPO paper #learn`,
 ];
 files.set("Focus log.md", { fm: {}, content: log.join("\n") + "\n" });
+files.set("Later.md", { fm: {}, content: "- [ ] Learn to cook ramen\n- [ ] Try the climbing gym #gym\n" });
 files.set("Inbox.md", { fm: {}, content: lines.join("\n") + "\n" });
 const q = new URLSearchParams(location.search);
 const nextYear = Number(t.slice(0, 4)) + 1;
@@ -79,6 +88,7 @@ const app: any = {
 		on: (name: string, fn: Function) => ((handlers[name] ??= []).push(fn), {}),
 		getAbstractFileByPath: (p: string) => (files.has(p) ? new TFile(p) : null),
 		getMarkdownFiles: () => Array.from(files.keys()).map((p) => new TFile(p)),
+		read: async (f: TFile) => files.get(f.path)!.content,
 		cachedRead: async (f: TFile) => files.get(f.path)!.content,
 		process: async (f: TFile, fn: (s: string) => string) => {
 			const entry = files.get(f.path)!;
@@ -120,6 +130,7 @@ const plugin: any = {
 		};
 		new QuickAddModal(app, text, defaults, "Inbox", add, onClosed).open();
 	},
+	openSortInbox: () => new SortInboxModal(app, plugin.store, "Inbox.md", "").open(),
 	saveSettings: async () => {},
 	focusLogFile: () => "Focus log.md",
 	appendFocusRecord: async (line: string) => {

@@ -1,4 +1,6 @@
 // Minimal stand-in for the parts of the Obsidian API the planner and quick add use.
+import { ICONS } from "./icons";
+
 const proto = HTMLElement.prototype as any;
 function make(this: HTMLElement, tag: string, o: any = {}) {
 	const el = document.createElement(tag);
@@ -24,12 +26,19 @@ proto.setAttr = function (k: string, v: string) { this.setAttribute(k, v); };
 proto.getAttr = function (k: string) { return this.getAttribute(k); };
 Object.defineProperty(Node.prototype, "win", { get() { return window; } });
 
-const GLYPHS: Record<string, string> = {
-	"chevron-left": "‹", "chevron-right": "›", plus: "+", check: "✓", "check-check": "✓✓",
-	"layout-grid": "▦", "columns-3": "▥", flag: "⚑", tag: "#", inbox: "▭", send: "➤", calendar: "▦",
-	"trash-2": "🗑", target: "◎", timer: "⏲", x: "×", "circle-dot": "◉", "arrow-left": "←", "file-text": "▤", "more-horizontal": "⋯",
-};
-export function setIcon(el: HTMLElement, name: string) { el.textContent = GLYPHS[name] ?? "•"; }
+const SVG_NS = "http://www.w3.org/2000/svg";
+export function setIcon(el: HTMLElement, name: string) {
+	const svg = document.createElementNS(SVG_NS, "svg");
+	const attrs = { class: `svg-icon lucide-${name}`, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" };
+	for (const [key, value] of Object.entries(attrs)) svg.setAttribute(key, value);
+	if (!ICONS[name]) console.warn(`No icon ${name} in the preview`);
+	for (const [tag, parts] of ICONS[name] ?? []) {
+		const part = document.createElementNS(SVG_NS, tag);
+		for (const [key, value] of Object.entries(parts)) part.setAttribute(key, value);
+		svg.append(part);
+	}
+	el.replaceChildren(svg);
+}
 
 export const Platform = { isMobile: false, isDesktopApp: true, isIosApp: false };
 export function normalizePath(p: string) { return p.replace(/\\/g, "/").replace(/\/+/g, "/").replace(/^\/|\/$/g, ""); }

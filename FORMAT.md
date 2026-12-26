@@ -57,6 +57,8 @@ Reps writes a due date only when the input says `due` or `by`.
 
 New tasks go to the end of one inbox note (`Inbox.md` by default). The inbox holds tasks that aren't sorted yet. Sorting a task means giving it a date or priority, or moving it into the note it belongs to.
 
+Tasks in the inbox without a scheduled or due date still have to be sorted. Sorting gives them a scheduled date, or moves them, with the lines under them, to the end of `Later.md` in the same folder. Open tasks there have no date on purpose.
+
 ## Goals
 
 The goals of a year are tasks in a note named after it in the `Years` folder, like `Years/2027.md`, with a tag and a due date:

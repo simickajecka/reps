@@ -19,7 +19,9 @@ import { EditTaskModal } from "../edit-modal";
 import { type FocusRecord, parseRecords } from "../focus/log";
 import { currentGoals, goalYear, goalsOf, readGoal, timeLeft, workLabel, workOn } from "../goals";
 import { YearGoalsModal } from "../goals-modal";
+import { inboxFilePath } from "../inbox";
 import { type Priority, withTaskTag } from "../parser";
+import { unsorted } from "../sort";
 import { applyEdit, setDateField, setPriority, setTime, toggleDone } from "../tasks/line";
 import type { TaskRef } from "../tasks/store";
 import { displayText } from "../text";
@@ -364,6 +366,14 @@ export class PlannerView extends ItemView {
 				this.refresh();
 				this.app.workspace.requestSaveLayout();
 			});
+		}
+
+		const waiting = unsorted(this.plugin.store.all(), inboxFilePath(this.plugin.settings.inboxPath)).length;
+		if (waiting) {
+			const label = `Sort inbox: ${waiting} ${waiting === 1 ? "task" : "tasks"} without a day`;
+			const sort = iconButton(left, "inbox", label, () => this.plugin.openSortInbox());
+			sort.addClass("reps-inbox-btn");
+			sort.createSpan({ cls: "reps-inbox-count", text: String(waiting) });
 		}
 
 		const title = top.createDiv("reps-title");

@@ -4,6 +4,7 @@ Everything Reps can do, in detail. For a quick look at what it is and how to ins
 
 - [Getting started](#getting-started)
 - [Adding tasks](#adding-tasks) and [writing them in plain words](#writing-tasks)
+- [Sorting the inbox](#sorting-the-inbox)
 - [Planner](#planner) and [goals for a year](#goals-for-a-year)
 - [Habits](#habits)
 - [Focus timer](#focus-timer)
@@ -26,6 +27,7 @@ Everything in Reps opens from the command palette. Press **Ctrl+P** (**Cmd+P** o
 | Command | What it does |
 |---|---|
 | **Reps: Add task** | Opens the box for a new task |
+| **Reps: Sort inbox** | Goes through the tasks that don't have a day yet |
 | **Reps: Open planner** | Opens your calendar |
 | **Reps: Open habits** | Opens today's habits |
 | **Reps: New habit** | Opens the form for a new habit |
@@ -81,12 +83,12 @@ Choose **Stopwatch** instead of **Pomo** when you don't want a set length. Each 
 
 Reps keeps everything as plain notes in your vault, so you can read and edit them yourself, and they sync like any other note.
 
-- **Tasks:** the `Inbox` note, and any other note where you write tasks
+- **Tasks:** the `Inbox` note, and any other note where you write tasks. Tasks you put off are in the `Later` note next to it.
 - **Habits:** one note per habit in the `Habits` folder
 - **Focus sessions:** the `Focus log` note
 - **Goals for a year:** one note per year in the `Years` folder, like `Years/2027`
 
-You can rename the first three in Settings → Reps.
+You can rename the inbox, the habits folder and the focus log in Settings → Reps.
 
 ### On iPhone and iPad
 
@@ -116,6 +118,20 @@ While you type, the date chip shows the day and time it found, so you can check 
 - **Add task** command and ribbon button, on desktop and mobile
 - **A link that adds tasks** (`obsidian://reps-add?text=...`) for shortcuts and launchers on any platform
 - **Open inbox** command
+
+## Sorting the inbox
+
+A task you add without a day, like `buy creatine`, isn't on the calendar. The planner shows how many of them wait: the inbox icon with a number, at the top left. Click it, or run **Sort inbox**, and decide on them one at a time:
+
+- **Today** or **Tomorrow** puts the task on that day. Each button shows how many tasks the day already has.
+- **Later** is for tasks that can wait. It moves them to a `Later` note next to your inbox, out of sight but not deleted.
+- **Another day** lets you pick a date.
+- **Delete** removes the task. A task with lines under it can only be deleted in its note.
+- **Undo** takes back the last decision, as many times as you need.
+
+On a keyboard, press **1**, **2** or **3** for Today, Tomorrow or Later. You can close the box any time and go on later.
+
+When the inbox is empty, **Look through Later** goes through the tasks you put off before, in the same way.
 
 ## Planner
 

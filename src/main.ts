@@ -8,6 +8,7 @@ import { appendLine, appendToInbox, inboxFilePath, notePath } from "./inbox";
 import { QuickAddModal } from "./modal";
 import { type TaskDefaults, formatTask, parseTask, tasksToAdd, toISODate } from "./parser";
 import { DEFAULT_SETTINGS, RepsSettingTab, type RepsSettings } from "./settings";
+import { SortInboxModal } from "./sort-modal";
 import { TaskStore } from "./tasks/store";
 import { PLANNER_VIEW, PlannerView } from "./view/planner";
 
@@ -104,6 +105,12 @@ export default class RepsPlugin extends Plugin {
 				if (!checking) void this.focus.stop();
 				return true;
 			},
+		});
+
+		this.addCommand({
+			id: "sort-inbox",
+			name: "Sort inbox",
+			callback: () => this.openSortInbox(),
 		});
 
 		this.addCommand({
@@ -231,6 +238,11 @@ export default class RepsPlugin extends Plugin {
 			const message = error instanceof Error ? error.message : String(error);
 			new Notice(`Couldn't add the task: ${message}`);
 		}
+	}
+
+	/** Goes through the inbox tasks without a day, one at a time. */
+	openSortInbox(): void {
+		new SortInboxModal(this.app, this.store, inboxFilePath(this.settings.inboxPath), this.settings.taskTag).open();
 	}
 
 	async openInbox(): Promise<void> {

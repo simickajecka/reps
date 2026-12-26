@@ -1,5 +1,6 @@
 import { App, Events, TAbstractFile, TFile } from "obsidian";
-import { type TaskLine, parseTaskLine, removeTask } from "./line";
+import { appendLine } from "../inbox";
+import { type TaskLine, parseTaskLine, removeTask, taskBlock } from "./line";
 
 export interface TaskRef {
 	/** path:line; changes when lines above the task move. */
@@ -85,22 +86,34 @@ export class TaskStore extends Events {
 		await this.editFile(ref, removeTask);
 	}
 
+	/** Moves a task, with the lines under it, to the end of another note. Returns the task there. */
+	async moveTask(ref: TaskRef, path: string, transform = (line: string) => line): Promise<TaskRef> {
+		const lines = (await this.app.vault.read(this.fileOf(ref))).split(/\r?\n/);
+		const [line, ...under] = taskBlock(lines, findLine(lines, ref));
+		const raw = transform(line);
+		// It's written there before it's removed here, so it can't get lost.
+		await appendLine(this.app, path, [raw, ...under].join("\n"));
+		await this.editFile(ref, (all, index) => {
+			all.splice(index, taskBlock(all, index).length);
+			return all;
+		});
+		return { ...ref, id: `${path}:moved`, path, line: -1, raw };
+	}
+
+	private fileOf(ref: TaskRef): TFile {
+		const file = this.app.vault.getAbstractFileByPath(ref.path);
+		if (!(file instanceof TFile)) throw new Error(`${ref.path} no longer exists`);
+		return file;
+	}
+
 	private async editFile(
 		ref: TaskRef,
 		change: (lines: string[], index: number, eol: string) => string[],
 	): Promise<void> {
-		const file = this.app.vault.getAbstractFileByPath(ref.path);
-		if (!(file instanceof TFile)) throw new Error(`${ref.path} no longer exists`);
-
-		await this.app.vault.process(file, (data) => {
+		await this.app.vault.process(this.fileOf(ref), (data) => {
 			const eol = data.includes("\r\n") ? "\r\n" : "\n";
 			const lines = data.split(eol);
-			let index = ref.line;
-			if (lines[index] !== ref.raw) {
-				index = lines.indexOf(ref.raw);
-				if (index < 0) throw new Error("The task changed since it was loaded. Try again.");
-			}
-			return change(lines, index, eol).join(eol);
+			return change(lines, findLine(lines, ref), eol).join(eol);
 		});
 	}
 
@@ -113,4 +126,11 @@ export class TaskStore extends Events {
 		const tasks = plugins?.getPlugin("obsidian-tasks-plugin") as { apiV1?: TasksApiV1 } | null | undefined;
 		return tasks?.apiV1;
 	}
+}
+
+/** Where the task is now: its line may have moved since it was read. */
+function findLine(lines: string[], ref: TaskRef): number {
+	const index = lines[ref.line] === ref.raw ? ref.line : lines.indexOf(ref.raw);
+	if (index < 0) throw new Error("The task changed since it was loaded. Try again.");
+	return index;
 }

@@ -195,11 +195,25 @@ export function applyEdit(line: string, edit: TaskEdit): string {
 	return next;
 }
 
+function indent(line: string): number {
+	return line.length - line.trimStart().length;
+}
+
+/** The task at `index` with the subtasks and notes under it. */
+export function taskBlock(lines: string[], index: number): string[] {
+	let end = index + 1;
+	for (let i = end; i < lines.length; i++) {
+		// A blank line belongs to the task only when more of it follows.
+		if (!lines[i].trim()) continue;
+		if (indent(lines[i]) <= indent(lines[index])) break;
+		end = i + 1;
+	}
+	return lines.slice(index, end);
+}
+
 /** The lines without the task at `index`. Throws if subtasks or notes hang under it. */
 export function removeTask(lines: string[], index: number): string[] {
-	const indent = (line: string) => line.length - line.trimStart().length;
-	const next = lines[index + 1] ?? "";
-	if (next.trim() && indent(next) > indent(lines[index])) {
+	if (taskBlock(lines, index).length > 1) {
 		throw new Error("This task has lines under it. Open its note to delete it.");
 	}
 	return lines.filter((_line, i) => i !== index);

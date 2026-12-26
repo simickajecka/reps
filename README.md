@@ -70,7 +70,7 @@ Does your vault already sync to your phone? See [Installing on a phone](docs/gui
 
 ## Your first five minutes
 
-1. Press **Ctrl+P** (**Cmd+P** on a Mac, or pull down on an open note on a phone) and type `reps`. Everything Reps does is in that list.
+1. Press **Ctrl+P** (**Cmd+P** on a Mac, or pull down on an open note on a phone) and type `reps`. Everything Reps does is in that list. On a phone, the **≡** button at the bottom right opens the main parts too.
 2. Pick **Add task**, write `buy milk tomorrow at 17h` and press Enter.
 3. Pick **Open planner**. Your task is on tomorrow. Drag over a few empty hours to plan something else (on a phone, hold first, then drag).
 4. Add a task without a day, like `buy a notebook`. An inbox icon with a number shows up at the top left of the planner. Click it and choose a day.

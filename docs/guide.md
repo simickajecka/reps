@@ -94,6 +94,7 @@ You can rename the inbox, the habits folder and the focus log in Settings → Re
 
 Reps works the same on a phone or tablet. [Installing on a phone](#installing-on-a-phone) has the steps for putting it there.
 
+- On a phone, tap the **≡** button at the bottom right for the planner, a new task, habits and the focus timer. The timer opens as a panel from the right.
 - Pull down on an open note to get the command palette.
 - Long-press a task or habit where desktop uses right-click.
 - iOS pauses Obsidian when you leave it, so the timer can't ring then. [Focus timer](#focus-timer) explains how a Shortcut can set an alarm instead.

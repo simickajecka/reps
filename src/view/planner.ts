@@ -95,6 +95,7 @@ interface PlannerState {
 export class PlannerView extends ItemView {
 	private mode: ViewMode;
 	private anchor = todayISO();
+	private today = todayISO();
 	/** First day of the week view when it was swiped off the usual start of the week. */
 	private weekFrom: string | undefined;
 	private readonly daySwipe = new SwipeSteps();
@@ -196,6 +197,8 @@ export class PlannerView extends ItemView {
 		this.app.workspace.onLayoutReady(() => void this.loadFocus());
 		// Keep "today" and the now line current.
 		this.registerInterval(window.setInterval(() => this.scheduleRefresh(), 5 * 60 * 1000));
+		// Phones pause Obsidian in the background, so it can be another day when it's back.
+		this.registerDomEvent(this.contentEl.doc, "visibilitychange", () => this.scheduleRefresh());
 		this.refresh();
 	}
 
@@ -230,6 +233,7 @@ export class PlannerView extends ItemView {
 		root.setAttr("data-mode", this.mode);
 
 		const today = todayISO();
+		this.rollDay(today);
 		const days = daysInView(this.mode, this.place(), this.plugin.settings.weekStart);
 		const tasks = this.filtered(this.plugin.store.all());
 		const layout = this.mode === "week" ? `week-${this.weekLayout}` : this.mode;
@@ -261,6 +265,16 @@ export class PlannerView extends ItemView {
 			if (month) body.scrollTop = month.getBoundingClientRect().bottom - body.getBoundingClientRect().bottom;
 		}
 		this.lastLayout = layout;
+	}
+
+	/** Follows midnight when the view was left on today. */
+	private rollDay(today: string): void {
+		if (today === this.today) return;
+		if (this.anchor === this.today) {
+			this.anchor = today;
+			if (this.weekFrom && today > addDays(this.weekFrom, 6)) this.weekFrom = undefined;
+		}
+		this.today = today;
 	}
 
 	/** From Month up it's the calendar alone, without today's habits and overdue tasks. */

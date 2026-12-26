@@ -19,6 +19,7 @@ const NOTE_LIMIT = 8;
 
 export class HabitsView extends ItemView {
 	private date = todayISO();
+	private today = todayISO();
 	private selected?: string;
 	private month = startOfMonth(todayISO());
 	private showArchived = false;
@@ -68,6 +69,8 @@ export class HabitsView extends ItemView {
 			}),
 		);
 		this.registerInterval(window.setInterval(() => this.rollDay(), 60_000));
+		// Phones pause Obsidian in the background, so it can be another day when it's back.
+		this.registerDomEvent(this.contentEl.doc, "visibilitychange", () => this.rollDay());
 		this.render();
 	}
 
@@ -86,10 +89,10 @@ export class HabitsView extends ItemView {
 	/** Follows midnight when the view shows today. */
 	private rollDay(): void {
 		const today = todayISO();
-		if (this.date < today && this.date === addDays(today, -1)) {
-			this.date = today;
-			this.render();
-		}
+		if (today === this.today) return;
+		if (this.date === this.today) this.date = today;
+		this.today = today;
+		this.render();
 	}
 
 	render(): void {

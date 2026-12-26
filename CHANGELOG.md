@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0
+
+- **Plan this note**, a command and an item in a note's menu. It opens the task box with a link to the note, so the note's backlinks show the tasks and focus sessions you spent on it.
+- Fixed: Obsidian kept working on the note behind the planner or habits when they were already open in a tab.
+- Fixed: pressing Esc in the planner with nothing to cancel went to the last note.
+
 ## 0.2.0
 
 The first release.

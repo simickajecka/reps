@@ -48,6 +48,10 @@ A Pomodoro timer and a stopwatch. Tie a session to a task and you'll see how lon
 
 ![The focus timer, with the last seven days and time per tag](images/focus.png)
 
+### Plan the note you're reading
+
+Want to come back to a note? Choose **Plan this note** and add when, like `tomorrow 10-12`. The task links to the note, so Obsidian's backlinks show what you've planned and done on that topic, and each focus session you spent on it.
+
 ### Take it with you
 
 Reps is made for phones and tablets too. The timer and your habits are one tap away in the planner. You can also put them on your Home Screen, or add a task from outside Obsidian with a shortcut or a launcher.

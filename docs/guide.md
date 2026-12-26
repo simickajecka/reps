@@ -27,6 +27,7 @@ Everything in Reps opens from the command palette. Press **Ctrl+P** (**Cmd+P** o
 | Command | What it does |
 |---|---|
 | **Reps: Add task** | Opens the box for a new task |
+| **Reps: Plan this note** | Opens that box with a link to the open note |
 | **Reps: Sort inbox** | Goes through the tasks that don't have a day yet |
 | **Reps: Open planner** | Opens your calendar |
 | **Reps: Open habits** | Opens today's habits |
@@ -121,6 +122,18 @@ While you type, the date chip shows the day and time it found, so you can check 
 - **Add task** command and ribbon button, on desktop and mobile
 - **A link that adds tasks** (`obsidian://reps-add?text=...`) for shortcuts and launchers on any platform
 - **Open inbox** command
+
+### Planning a note
+
+While you read a note you want to come back to, run **Plan this note**. The task box opens with a link to the note, and you add when, and what if you like:
+
+```
+[[Neural networks]] tomorrow 10-12
+```
+
+It's also in the note's own menu: the **⋮** button at the top right, or a right-click (long-press on a phone) on the note in the file list. On a phone, scroll that menu down a little. It works for PDFs and other files too.
+
+The note then remembers the work you did on it. Run **Backlinks: Toggle backlinks in document**, and below the note you see every task that links to it, open and done. If you start a focus session on such a task, the session is there as well, with its minutes. If you rename the note, Obsidian updates the links.
 
 ## Sorting the inbox
 

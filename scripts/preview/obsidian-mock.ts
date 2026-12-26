@@ -22,6 +22,7 @@ proto.addClass = function (...c: string[]) { this.classList.add(...c.join(" ").s
 proto.removeClass = function (...c: string[]) { this.classList.remove(...c); };
 proto.toggleClass = function (c: string, on: boolean) { this.classList.toggle(c, on); };
 proto.hasClass = function (c: string) { return this.classList.contains(c); };
+proto.isShown = function () { return !!this.offsetParent; };
 proto.setAttr = function (k: string, v: string) { this.setAttribute(k, v); };
 proto.getAttr = function (k: string) { return this.getAttribute(k); };
 Object.defineProperty(Node.prototype, "win", { get() { return window; } });
@@ -129,6 +130,7 @@ export class ItemView {
 		window.addEventListener("keydown", (e) => { if (!document.querySelector(".modal-container, .mock-menu")) this.scope?.handle(e); }, true);
 	}
 	onResize() {}
+	register(_: unknown) {}
 	registerEvent() {}
 	registerInterval(id: number) { return id; }
 	getState() { return {}; }

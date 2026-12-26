@@ -1,6 +1,7 @@
 import { ItemView, Menu, Notice, TFile, WorkspaceLeaf, setIcon, type ViewStateResult } from "obsidian";
 import { addDays, fromISODate, monthGrid, sameMonth, startOfMonth, startOfWeek, todayISO } from "../dates";
 import type RepsPlugin from "../main";
+import { WhenShown } from "../view/when-shown";
 import { NewHabitModal, PromptModal } from "./modal";
 import { type Section } from "./note";
 import { type Checkin, checkinValue, dayState, describeRepeat, isDue, monthStats, streaks, totalDone } from "./schedule";
@@ -21,7 +22,9 @@ export class HabitsView extends ItemView {
 	private selected?: string;
 	private month = startOfMonth(todayISO());
 	private showArchived = false;
+	private listScroll = 0;
 	private renderTimer: number | undefined;
+	private readonly shown = new WhenShown(this.contentEl, () => this.render());
 
 	constructor(
 		leaf: WorkspaceLeaf,
@@ -55,6 +58,7 @@ export class HabitsView extends ItemView {
 
 	async onOpen(): Promise<void> {
 		this.contentEl.addClass("reps-habits");
+		this.register(() => this.shown.stop());
 		this.registerEvent(
 			this.plugin.habits.on("changed", () => {
 				window.clearTimeout(this.renderTimer);
@@ -87,9 +91,11 @@ export class HabitsView extends ItemView {
 	}
 
 	render(): void {
+		if (!this.shown.ready()) return;
 		const root = this.contentEl;
 		const list = root.querySelector(".reps-hb-list");
-		const scroll = list?.scrollTop ?? 0;
+		// On a phone the list is hidden while one habit is open.
+		if (list?.clientHeight) this.listScroll = list.scrollTop;
 		root.empty();
 
 		const habits = this.plugin.habits.all();
@@ -106,8 +112,8 @@ export class HabitsView extends ItemView {
 		const listEl = body.createDiv("reps-hb-list");
 		this.renderWeek(listEl, habits);
 		this.renderList(listEl, habits);
-		listEl.scrollTop = scroll;
 		if (selected) this.renderDetail(body.createDiv("reps-hb-detail"), selected);
+		listEl.scrollTop = this.listScroll;
 	}
 
 	// ---------------------------------------------------------------- header

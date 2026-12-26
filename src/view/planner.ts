@@ -44,6 +44,7 @@ import { handwriting } from "./marker";
 import { MonthDial, dialSteps, leavesDial, rubberBand } from "./month-dial";
 import { SwipeSteps } from "./swipe";
 import { Ticker } from "./ticker";
+import { WhenShown } from "./when-shown";
 
 export const PLANNER_VIEW = "reps-planner";
 
@@ -118,6 +119,7 @@ export class PlannerView extends ItemView {
 	private releasedInDrag = false;
 	private renderTimer: number | undefined;
 	private lastLayout = "";
+	private readonly shown = new WhenShown(this.contentEl, () => this.refresh());
 
 	constructor(
 		leaf: WorkspaceLeaf,
@@ -163,6 +165,7 @@ export class PlannerView extends ItemView {
 
 	async onOpen(): Promise<void> {
 		this.contentEl.addClass("reps-planner");
+		this.register(() => this.shown.stop());
 		this.scope = new Scope(this.app.scope);
 		this.scope.register([], "Escape", () => {
 			// A drag in progress handles Escape itself.
@@ -214,6 +217,7 @@ export class PlannerView extends ItemView {
 
 	refresh(): void {
 		if (this.mode === "year" || this.mode === "5year") this.yearMode = this.mode;
+		if (!this.shown.ready()) return;
 		const root = this.contentEl;
 		const oldBody = root.querySelector(".reps-body");
 		const scroll = oldBody ? { top: oldBody.scrollTop, left: oldBody.scrollLeft } : null;

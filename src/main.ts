@@ -1,4 +1,4 @@
-import { Notice, Plugin, TFile } from "obsidian";
+import { Notice, Platform, Plugin, TFile, type WorkspaceLeaf } from "obsidian";
 import { FocusController } from "./focus/controller";
 import { type FocusTask, formatClock, elapsedMs, isRunning, isWaiting, remainingMs } from "./focus/session";
 import { FOCUS_VIEW, FocusView } from "./focus/view";
@@ -137,13 +137,23 @@ export default class RepsPlugin extends Plugin {
 		this.addSettingTab(new RepsSettingTab(this.app, this));
 	}
 
+	/** Side panels cover the whole view on a phone, so they make way for it. */
+	private async showLeaf(leaf: WorkspaceLeaf): Promise<void> {
+		const { workspace } = this.app;
+		if (Platform.isPhone) {
+			workspace.leftSplit.collapse();
+			workspace.rightSplit.collapse();
+		}
+		await workspace.revealLeaf(leaf);
+	}
+
 	async openPlanner(): Promise<void> {
 		const { workspace } = this.app;
 		const leaf = workspace.getLeavesOfType(PLANNER_VIEW)[0] ?? workspace.getLeaf("tab");
 		if (leaf.view.getViewType() !== PLANNER_VIEW) {
 			await leaf.setViewState({ type: PLANNER_VIEW, active: true });
 		}
-		await workspace.revealLeaf(leaf);
+		await this.showLeaf(leaf);
 	}
 
 	/** Opens the habits view, showing one habit when `path` is given. */
@@ -151,7 +161,7 @@ export default class RepsPlugin extends Plugin {
 		const { workspace } = this.app;
 		const leaf = workspace.getLeavesOfType(HABITS_VIEW)[0] ?? workspace.getLeaf("tab");
 		if (leaf.view.getViewType() !== HABITS_VIEW) await leaf.setViewState({ type: HABITS_VIEW, active: true });
-		await workspace.revealLeaf(leaf);
+		await this.showLeaf(leaf);
 		const view = leaf.view instanceof HabitsView ? leaf.view : undefined;
 		if (view && path) view.select(path);
 		return view;

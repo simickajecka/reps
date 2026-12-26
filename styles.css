@@ -137,6 +137,7 @@
 
 .reps-modal .reps-qa-send {
 	display: inline-flex;
+	flex: none;
 	align-items: center;
 	justify-content: center;
 	width: 36px;
@@ -516,13 +517,27 @@
 	margin-left: 0;
 }
 
-.is-phone .reps-modal-container {
-	justify-content: flex-end;
+/* Obsidian gives the content of a box its own padding on phones. */
+.is-phone .reps-modal .modal-content {
+	padding: 0;
 }
 
-.is-phone .reps-modal.modal {
-	width: 100%;
-	border-radius: 16px 16px 0 0;
+/* A long date and time need the room; the message after adding names the note. */
+.is-phone .reps-qa-bar {
+	flex-wrap: wrap;
+}
+
+.is-phone .reps-qa-list {
+	display: none;
+}
+
+.is-phone .reps-modal .reps-qa-send {
+	margin-left: auto;
+}
+
+/* Phones have a bar that floats over the end of the view. */
+.is-phone .mod-root .workspace-leaf-content[data-type^="reps-"] .view-content {
+	padding-bottom: var(--view-bottom-spacing, 0);
 }
 
 /* -------------------------------------------------------------- planner */
@@ -677,6 +692,7 @@
 
 .reps-planner .reps-add-btn {
 	display: inline-flex;
+	flex: none;
 	align-items: center;
 	justify-content: center;
 	width: 30px;
@@ -2131,12 +2147,21 @@
 	}
 
 	.reps-planner .reps-seg button {
-		padding: 4px 5px;
+		padding: 4px 3px;
+		font-size: var(--font-ui-smaller);
 	}
 
 	.reps-tools,
 	.reps-tag-select {
 		min-width: 0;
+	}
+
+	/* No room for the arrows Obsidian adds to its menus. */
+	.reps-planner .reps-tag-select {
+		padding-inline: 8px;
+		background-image: none;
+		font-size: var(--font-ui-smaller);
+		text-overflow: ellipsis;
 	}
 }
 
@@ -2714,6 +2739,7 @@
 
 .reps-habits .reps-add-btn {
 	display: inline-flex;
+	flex: none;
 	align-items: center;
 	justify-content: center;
 	width: 30px;

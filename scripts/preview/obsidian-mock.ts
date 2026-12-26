@@ -130,6 +130,7 @@ export class ItemView {
 		window.addEventListener("keydown", (e) => { if (!document.querySelector(".modal-container, .mock-menu")) this.scope?.handle(e); }, true);
 	}
 	onResize() {}
+	addAction() { return document.createElement("button"); }
 	register(_: unknown) {}
 	registerEvent() {}
 	registerInterval(id: number) { return id; }

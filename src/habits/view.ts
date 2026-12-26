@@ -59,6 +59,8 @@ export class HabitsView extends ItemView {
 	async onOpen(): Promise<void> {
 		this.contentEl.addClass("reps-habits");
 		this.register(() => this.shown.stop());
+		this.addAction("calendar-days", "Open planner", () => void this.plugin.openPlanner());
+		this.plugin.addFocusAction(this);
 		this.registerEvent(
 			this.plugin.habits.on("changed", () => {
 				window.clearTimeout(this.renderTimer);

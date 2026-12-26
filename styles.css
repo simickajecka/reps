@@ -2285,6 +2285,28 @@
 }
 
 .reps-ring {
+/* The timer button in the header of the planner and the habits. */
+.view-action.reps-focus-action.is-active {
+	color: var(--interactive-accent);
+}
+
+/* On a phone the running time takes the place of the icon. */
+.view-action.reps-focus-action.has-time {
+	width: auto;
+	padding-inline: 10px;
+	border-radius: 999px;
+}
+
+.reps-focus-action.has-time > svg {
+	display: none;
+}
+
+.reps-focus-action-time {
+	font-size: var(--font-ui-small);
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+}
+
 	position: relative;
 	width: min(250px, 72cqi);
 	aspect-ratio: 1;

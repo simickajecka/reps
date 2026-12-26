@@ -1,6 +1,6 @@
-import { Notice, Platform, Plugin, TFile, type WorkspaceLeaf } from "obsidian";
+import { type ItemView, Notice, Platform, Plugin, TFile, type WorkspaceLeaf } from "obsidian";
 import { FocusController } from "./focus/controller";
-import { type FocusTask, formatClock, elapsedMs, isRunning, isWaiting, remainingMs } from "./focus/session";
+import { type FocusSession, type FocusTask, formatClock, elapsedMs, isRunning, isWaiting, remainingMs } from "./focus/session";
 import { FOCUS_VIEW, FocusView } from "./focus/view";
 import { HabitStore } from "./habits/store";
 import { HABITS_VIEW, HabitsView } from "./habits/view";
@@ -134,7 +134,36 @@ export default class RepsPlugin extends Plugin {
 			}
 		});
 
+		// obsidian://reps-planner, reps-habits and reps-focus open a view, e.g. from the Home Screen of a phone.
+		const openFrom = (action: string, open: (params: Record<string, string>) => Promise<unknown>) =>
+			this.registerObsidianProtocolHandler(action, (params) => {
+				this.app.workspace.onLayoutReady(() => void open(params));
+			});
+		openFrom("reps-planner", () => this.openPlanner());
+		openFrom("reps-habits", () => this.openHabits());
+		// ?start=pomo or ?start=stopwatch starts it too, unless a session is already going.
+		openFrom("reps-focus", async ({ start }) => {
+			if ((start === "pomo" || start === "stopwatch") && !this.focus.session) await this.focus.start(start);
+			await this.openFocus();
+		});
+
 		this.addSettingTab(new RepsSettingTab(this.app, this));
+	}
+
+	/** The timer button in a view's header. Phones have no status bar, so there it shows the time as well. */
+	addFocusAction(view: ItemView): void {
+		const button = view.addAction("timer", "Open focus timer", () => void this.openFocus());
+		button.addClass("reps-focus-action");
+		const time = button.createSpan("reps-focus-action-time");
+		const update = () => {
+			const { session } = this.focus;
+			button.toggleClass("is-active", session !== undefined);
+			button.toggleClass("has-time", session !== undefined && Platform.isPhone);
+			time.setText(session && Platform.isPhone ? sessionTime(session) : "");
+		};
+		view.registerEvent(this.focus.on("tick", update));
+		view.registerEvent(this.focus.on("changed", update));
+		update();
 	}
 
 	/** Side panels cover the whole view on a phone, so they make way for it. */
@@ -201,11 +230,9 @@ export default class RepsPlugin extends Plugin {
 			const session = this.focus.session;
 			item.toggle(session !== undefined);
 			if (!session) return;
-			const now = Date.now();
 			const icon = !isRunning(session) && !isWaiting(session) ? "⏸" : session.phase === "focus" ? "🍅" : "☕";
-			const time = isWaiting(session)
-				? session.phase === "focus" ? "Focus next" : "Break next"
-				: formatClock(session.mode === "pomo" ? remainingMs(session, now) : elapsedMs(session, now));
+			const next = session.phase === "focus" ? "Focus next" : "Break next";
+			const time = isWaiting(session) ? next : sessionTime(session);
 			item.setText(`${session.mode === "stopwatch" ? "⏱" : icon} ${time}`);
 		};
 		this.registerEvent(this.focus.on("tick", update));
@@ -270,4 +297,10 @@ export default class RepsPlugin extends Plugin {
 	async saveSettings(): Promise<void> {
 		await this.saveData({ ...this.settings, focusSession: this.focus?.session });
 	}
+}
+
+/** The time left, or the time so far on the stopwatch. */
+function sessionTime(session: FocusSession): string {
+	const now = Date.now();
+	return formatClock(session.mode === "pomo" ? remainingMs(session, now) : elapsedMs(session, now));
 }

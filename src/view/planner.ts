@@ -167,6 +167,8 @@ export class PlannerView extends ItemView {
 		this.contentEl.addClass("reps-planner");
 		this.register(() => this.shown.stop());
 		this.scope = new Scope(this.app.scope);
+		this.addAction("target", "Open habits", () => void this.plugin.openHabits());
+		this.plugin.addFocusAction(this);
 		this.scope.register([], "Escape", () => {
 			// A drag in progress handles Escape itself.
 			if (this.selecting || !this.selectedDays.size) return;

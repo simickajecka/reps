@@ -85,6 +85,9 @@ The [guide](docs/guide.md) covers the rest: every view, habit goals, timer lengt
 ## Good to know
 
 - Reps is new, so you may run into rough edges. If something doesn't work, [open an issue](https://github.com/simickajecka/reps/issues) and say what you did and which device you're on.
+- The phone version has only been tested in Obsidian's phone mode on a computer so far. If something looks wrong on your phone, please [tell me](https://github.com/simickajecka/reps/issues).
+- Reps doesn't send reminders. You see what's due when you open the planner.
+- Reps doesn't sync by itself. Your tasks and habits are notes, so they sync with whatever syncs your vault.
 - iOS pauses Obsidian when you leave it, so the focus timer can't ring then. The guide shows [how to set an alarm with a Shortcut](docs/guide.md#focus-timer).
 - [FORMAT.md](FORMAT.md) describes exactly what Reps writes in your notes.
 

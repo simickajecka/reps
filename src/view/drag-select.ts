@@ -80,7 +80,7 @@ export function onDragSelect(el: HTMLElement, select: DragSelect): void {
 			active = false;
 			select.end(true);
 			// The button is still down; its release must not count as a click.
-			win.addEventListener("pointerup", () => swallowClick(win), { once: true });
+			swallowNextClick(win);
 		};
 		const stop = () => {
 			win.clearTimeout(hold);
@@ -115,6 +115,11 @@ export function onDragSelect(el: HTMLElement, select: DragSelect): void {
 	el.addEventListener("contextmenu", (event) => {
 		if (active) event.preventDefault();
 	});
+}
+
+/** For a drag cancelled while the button is down: letting go must not count as a click. */
+export function swallowNextClick(win: Window): void {
+	win.addEventListener("pointerup", () => swallowClick(win), { once: true });
 }
 
 /** Drops the click the browser sends right after a drag. */

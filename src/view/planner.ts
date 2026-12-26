@@ -28,7 +28,7 @@ import type { TaskRef } from "../tasks/store";
 import { displayText } from "../text";
 import { dayState } from "../habits/schedule";
 import { checkButton, habitIcon } from "../habits/view";
-import { onDragSelect } from "./drag-select";
+import { onDragSelect, swallowNextClick } from "./drag-select";
 import {
 	DAY_MINUTES,
 	DRAG_SNAP,
@@ -831,10 +831,25 @@ export class PlannerView extends ItemView {
 			timeEl.setText(rangeLabel(start, end));
 		};
 
-		const onUp = () => {
+		const stop = () => {
 			win.removeEventListener("pointermove", onMove);
 			win.removeEventListener("pointerup", onUp);
-			win.removeEventListener("pointercancel", onUp);
+			win.removeEventListener("pointercancel", onCancel);
+			win.removeEventListener("keydown", onKey, true);
+		};
+		const onCancel = () => {
+			stop();
+			if (active) this.refresh();
+		};
+		const onKey = (key: KeyboardEvent) => {
+			if (!active || key.key !== "Escape") return;
+			key.preventDefault();
+			key.stopImmediatePropagation();
+			swallowNextClick(win);
+			onCancel();
+		};
+		const onUp = () => {
+			stop();
 			if (!active) return;
 
 			block.removeClass("is-moving");
@@ -855,7 +870,8 @@ export class PlannerView extends ItemView {
 
 		win.addEventListener("pointermove", onMove);
 		win.addEventListener("pointerup", onUp);
-		win.addEventListener("pointercancel", onUp);
+		win.addEventListener("pointercancel", onCancel);
+		win.addEventListener("keydown", onKey, true);
 	}
 
 	// ------------------------------------------------------------ grid week

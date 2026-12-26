@@ -172,8 +172,9 @@ export class PlannerView extends ItemView {
 		this.scope = new Scope(this.app.scope);
 		this.scope.register([], "Escape", () => {
 			// A drag in progress handles Escape itself.
-			if (this.selecting || !this.selectedDays.size) return;
-			this.selectDays([]);
+			if (this.selecting) return;
+			if (this.selectedDays.size) this.selectDays([]);
+			// Obsidian would go back to the last note, and one Escape too many shouldn't leave the planner.
 			return false;
 		});
 		// Clicking beside the days lets go of the picked ones.

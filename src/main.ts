@@ -198,6 +198,8 @@ export default class RepsPlugin extends Plugin {
 
 	async openFocus(): Promise<FocusView | undefined> {
 		const { workspace } = this.app;
+		// Revealing alone leaves the note behind it as the one that commands work on.
+		workspace.setActiveLeaf(leaf, { focus: true });
 		let leaf = workspace.getLeavesOfType(FOCUS_VIEW)[0];
 		if (!leaf) {
 			leaf = workspace.getRightLeaf(false) ?? workspace.getLeaf("tab");

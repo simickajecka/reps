@@ -60,13 +60,13 @@ The pictures use a rose accent color. Reps follows yours, from Settings → Appe
 
 Reps isn't in Obsidian's plugin list yet. Until it is, a plugin called [BRAT](https://github.com/TfTHacker/obsidian42-brat) installs it and keeps it up to date, on a computer and on a phone. You need Obsidian 1.5.7 or newer.
 
-1. In Obsidian, open **Settings → Community plugins**. If they're off, choose **Turn on community plugins**.
+1. In Obsidian, open **Settings → Community plugins**. If they're off, choose **Exit Restricted mode** (**Turn on community plugins** in older versions).
 2. Choose **Browse**, search for **BRAT**, then **Install** and **Enable** it.
-3. Open **BRAT** in Settings and choose **Add beta plugin**.
-4. Enter `simickajecka/reps`, pick **Latest version** if it asks, and choose **Add plugin**.
-5. Check that **Reps** is turned on under Community plugins.
+3. Open **BRAT** in Settings and choose the **+** next to **Beta plugin list**.
+4. Enter `simickajecka/reps`, choose **Latest version** in the list below it, then **Add plugin**.
+5. Reps is on now. If you can't find it, check that it's turned on under Community plugins.
 
-To get new versions by themselves, turn on **Auto-update plugins at startup** in BRAT's settings.
+BRAT looks for new versions each time Obsidian starts, as long as **Auto-update plugins at startup** is on in its settings.
 
 **Without BRAT**, on a computer: download `main.js`, `manifest.json` and `styles.css` from the [latest release](https://github.com/simickajecka/reps/releases/latest) into `<your vault>/.obsidian/plugins/reps/`, restart Obsidian and turn on Reps under Community plugins.
 

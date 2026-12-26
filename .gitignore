@@ -4,6 +4,7 @@ scripts/preview/preview.js
 *.map
 data.json
 coverage/
+tests/obsidian/failed/
 .DS_Store
 .vscode/
 .idea/

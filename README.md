@@ -106,17 +106,22 @@ The [guide](docs/guide.md) covers the rest: every view, habit goals, timer lengt
 
 ```sh
 npm install
-npm run dev      # rebuild on every change
-npm test
-npm run build    # typecheck + production bundle
-npm run preview  # views in the browser with sample data, no Obsidian needed
+npm run dev            # rebuild on every change
+npm test               # dates, words, repeats and layout, in seconds
+npm run test:obsidian  # Reps in a real Obsidian, in about a minute
+npm run build          # typecheck + production bundle
+npm run preview        # views in the browser with sample data, no Obsidian needed
 ```
 
 The preview runs on http://localhost:5178 and fills the window; `?w=390&h=780` sets a size. Add `?view=habits` or `?view=focus` to see the other views.
 
 Set `REPS_PLUGIN_DIR` to `<test vault>/.obsidian/plugins/reps` and every build is copied there. Reload the plugin in Obsidian to pick it up.
 
-To release, write what's new in [CHANGELOG.md](CHANGELOG.md) under the next version number and commit it. Then run `npm version patch` (or `minor`) and `git push --follow-tags`. The release workflow builds the plugin and creates a draft GitHub release with those notes and the files Obsidian needs. Publish the draft to make it available.
+GitHub runs `npm test` on every push. `npm run test:obsidian` runs on your computer and needs Obsidian installed. It opens a separate copy with made-up notes in a temporary folder, uses Reps there with real clicks, and deletes the folder afterwards, so your own vaults aren't touched. Set `OBSIDIAN_PATH` if Obsidian isn't in its usual place. A test that fails leaves a picture in `tests/obsidian/failed`. So far these tests have only run on Windows.
+
+When you fix a bug, add a test that fails without the fix.
+
+To release, run both kinds of tests, then write what's new in [CHANGELOG.md](CHANGELOG.md) under the next version number and commit it. Then run `npm version patch` (or `minor`) and `git push --follow-tags`. The release workflow builds the plugin and creates a draft GitHub release with those notes and the files Obsidian needs. Publish the draft to make it available.
 
 ## License
 

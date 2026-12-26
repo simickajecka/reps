@@ -567,9 +567,10 @@ export class PlannerView extends ItemView {
 		const head = box.createDiv("reps-overdue-head");
 		head.createSpan({ text: "Overdue" });
 		head.createSpan({ cls: "reps-count", text: String(overdue.length) });
-		head.createEl("button", { cls: "reps-link-btn", text: "Move all to today" }).addEventListener("click", async () => {
+		const moveAll = async () => {
 			for (const ref of overdue) await this.moveToDay(ref, today, false);
-		});
+		};
+		head.createEl("button", { cls: "reps-link-btn", text: "Move all to today" }).addEventListener("click", () => void moveAll());
 
 		const list = box.createDiv("reps-overdue-list");
 		for (const ref of overdue) this.renderBar(list, ref, { check: true, date: true });
@@ -765,8 +766,9 @@ export class PlannerView extends ItemView {
 				if (Math.abs(move.clientX - originX) + Math.abs(move.clientY - originY) < 5) return;
 				active = true;
 				block.addClass("is-moving");
-				block.style.left = "2px";
-				block.style.width = "calc(100% - 4px)";
+				// It leaves its lane and takes the whole width of the day.
+				block.style.removeProperty("left");
+				block.style.removeProperty("width");
 			}
 			if (kind === "move") {
 				const col =

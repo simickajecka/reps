@@ -33,7 +33,7 @@ const INTERVAL_RE = /^every\s+(\d+)\s+days?$/;
 
 /** Reads the `repeat` property: "every day", "mon, wed, fri", "3 per week", "every 2 days". */
 export function parseRepeat(value: unknown): Repeat {
-	const text = (Array.isArray(value) ? value.join(", ") : String(value ?? "")).trim().toLowerCase();
+	const text = (Array.isArray(value) ? value.join(", ") : typeof value === "string" ? value : "").trim().toLowerCase();
 	if (!text || /^(every\s*day|daily|each day)$/.test(text)) return DAILY;
 	if (text === "weekdays") return { kind: "days", days: [1, 2, 3, 4, 5] };
 	if (text === "weekends") return { kind: "days", days: [0, 6] };

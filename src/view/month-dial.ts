@@ -234,9 +234,9 @@ export class MonthDial {
 }
 
 function outline(parent: HTMLElement, cls: string): SVGPathElement {
-	const svg = document.createElementNS(SVG_NS, "svg");
+	const svg = activeDocument.createElementNS(SVG_NS, "svg");
 	svg.setAttribute("class", cls);
-	const path = document.createElementNS(SVG_NS, "path");
+	const path = activeDocument.createElementNS(SVG_NS, "path");
 	svg.appendChild(path);
 	parent.appendChild(svg);
 	return path;

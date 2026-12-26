@@ -151,11 +151,11 @@ export function write(text: string): Writing {
 /** The writing as a picture in the color of the text around it. */
 export function handwriting(text: string): SVGElement {
 	const { path, width, height } = write(text);
-	const svg = document.createElementNS(SVG_NS, "svg");
+	const svg = activeDocument.createElementNS(SVG_NS, "svg");
 	svg.setAttribute("class", "reps-handwriting");
 	svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
 	svg.setAttribute("aria-hidden", "true");
-	const lines = document.createElementNS(SVG_NS, "path");
+	const lines = activeDocument.createElementNS(SVG_NS, "path");
 	lines.setAttribute("d", path);
 	lines.setAttribute("stroke-width", String(LINE_WIDTH));
 	svg.appendChild(lines);

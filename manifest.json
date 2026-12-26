@@ -2,7 +2,7 @@
 	"id": "reps",
 	"name": "Reps",
 	"version": "0.1.0",
-	"minAppVersion": "1.5.0",
+	"minAppVersion": "1.5.7",
 	"description": "Plan your days on a calendar, add tasks in plain words, keep habits with streaks and time your focus. Everything stays as plain Markdown in the standard Tasks plugin format. Works offline, no account needed.",
 	"author": "simickajecka",
 	"authorUrl": "https://github.com/simickajecka",

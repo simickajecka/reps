@@ -1217,6 +1217,8 @@
 
 .reps-block.is-moving {
 	z-index: 6;
+	left: 2px;
+	width: calc(100% - 4px);
 	opacity: 0.9;
 	box-shadow: 0 6px 18px rgba(0, 0, 0, 0.14);
 	cursor: grabbing;
@@ -2484,6 +2486,12 @@
 .reps-focus-row-min {
 	color: var(--text-muted);
 	font-variant-numeric: tabular-nums;
+}
+
+/* The same width for every time, so the bars can be compared. */
+.reps-focus-tag-time {
+	min-width: 7ch;
+	text-align: right;
 }
 
 .reps-focus-row {

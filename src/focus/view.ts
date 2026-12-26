@@ -106,12 +106,13 @@ export class FocusView extends ItemView {
 				button.disabled = true;
 				button.setAttr("aria-label", "End the current session first");
 			}
-			button.addEventListener("click", async () => {
+			const pick = async () => {
 				if (value === mode) return;
 				if (session) await focus.stop();
 				this.mode = value;
 				this.render();
-			});
+			};
+			button.addEventListener("click", () => void pick());
 		}
 
 		const task = session ? session.task : this.pendingTask;
@@ -129,7 +130,7 @@ export class FocusView extends ItemView {
 
 		const ring = panel.createDiv("reps-ring");
 		ring.toggleClass("is-break", session !== undefined && session.phase !== "focus");
-		const svg = document.createElementNS(SVG_NS, "svg");
+		const svg = activeDocument.createElementNS(SVG_NS, "svg");
 		svg.setAttribute("viewBox", "0 0 220 220");
 		const track = circle(svg, "reps-ring-track");
 		track.setAttribute("stroke-dasharray", String(RING_LENGTH));
@@ -316,7 +317,7 @@ export class FocusView extends ItemView {
 }
 
 function circle(svg: SVGSVGElement, cls: string): SVGCircleElement {
-	const el = document.createElementNS(SVG_NS, "circle");
+	const el = activeDocument.createElementNS(SVG_NS, "circle");
 	el.setAttribute("class", cls);
 	el.setAttribute("cx", "110");
 	el.setAttribute("cy", "110");

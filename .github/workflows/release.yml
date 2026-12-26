@@ -10,6 +10,8 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      id-token: write
+      attestations: write
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -27,9 +29,17 @@ jobs:
             echo "Tag $tag doesn't match manifest.json version $version" >&2
             exit 1
           fi
+      - name: Attest where the files were built
+        uses: actions/attest@v4
+        with:
+          subject-path: |
+            main.js
+            manifest.json
+            styles.css
       - name: Create draft release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           tag="${GITHUB_REF#refs/tags/}"
-          gh release create "$tag" --title "$tag" --draft main.js manifest.json styles.css
+          awk -v version="$tag" '/^## /{found = ($2 == version); next} found' CHANGELOG.md > notes.md
+          gh release create "$tag" --title "$tag" --notes-file notes.md --draft main.js manifest.json styles.css

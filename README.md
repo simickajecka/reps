@@ -20,7 +20,11 @@ Type a task the way you'd say it. Reps finds the day, the time, the priority and
 
 ![The box for a new task, showing that it read tomorrow at 18:00](images/add-task.png)
 
-No time to think about the day? Add the task without one. **Sort inbox** goes through those one at a time, and one tap puts each on **Today**, **Tomorrow** or **Later**.
+### Sort your inbox with one tap
+
+No time to think about the day? Add the task without one. When you're ready, go through those tasks one at a time and put each on **Today**, **Tomorrow** or **Later**. You see how much is already on each day before you choose.
+
+![Sorting the inbox, one task at a time, with buttons for Today, Tomorrow and Later](images/inbox.png)
 
 ### See your days, weeks and months
 
@@ -50,7 +54,7 @@ The pictures use a rose accent color. Reps follows yours, from Settings → Appe
 
 ## Install
 
-Reps isn't in Obsidian's plugin list yet. Until it is, a plugin called [BRAT](https://github.com/TfTHacker/obsidian42-brat) installs it and keeps it up to date, on a computer and on a phone:
+Reps isn't in Obsidian's plugin list yet. Until it is, a plugin called [BRAT](https://github.com/TfTHacker/obsidian42-brat) installs it and keeps it up to date, on a computer and on a phone. You need Obsidian 1.5.7 or newer.
 
 1. In Obsidian, open **Settings → Community plugins**. If they're off, choose **Turn on community plugins**.
 2. Choose **Browse**, search for **BRAT**, then **Install** and **Enable** it.
@@ -69,7 +73,8 @@ Does your vault already sync to your phone? See [Installing on a phone](docs/gui
 1. Press **Ctrl+P** (**Cmd+P** on a Mac, or pull down on an open note on a phone) and type `reps`. Everything Reps does is in that list.
 2. Pick **Add task**, write `buy milk tomorrow at 17h` and press Enter.
 3. Pick **Open planner**. Your task is on tomorrow. Drag over a few empty hours to plan something else (on a phone, hold first, then drag).
-4. Pick **New habit** and add one small thing you want to do every day.
+4. Add a task without a day, like `buy a notebook`. An inbox icon with a number shows up at the top left of the planner. Click it and choose a day.
+5. Pick **New habit** and add one small thing you want to do every day.
 
 The [guide](docs/guide.md) covers the rest: every view, habit goals, timer lengths, shortcuts and settings.
 
@@ -100,8 +105,8 @@ The preview runs on http://localhost:5178 and fills the window; `?w=390&h=780` s
 
 Set `REPS_PLUGIN_DIR` to `<test vault>/.obsidian/plugins/reps` and every build is copied there. Reload the plugin in Obsidian to pick it up.
 
-To release: `npm version patch` (or `minor`), then `git push --follow-tags`. The release workflow builds the plugin and creates a draft GitHub release with the files Obsidian needs.
+To release, write what's new in [CHANGELOG.md](CHANGELOG.md) under the next version number and commit it. Then run `npm version patch` (or `minor`) and `git push --follow-tags`. The release workflow builds the plugin and creates a draft GitHub release with those notes and the files Obsidian needs. Publish the draft to make it available.
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). Reps includes [chrono-node](https://github.com/wanasit/chrono), also under the MIT license, to read dates.

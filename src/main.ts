@@ -54,10 +54,12 @@ export default class RepsPlugin extends Plugin {
 			this.app.vault.on("rename", (file, oldPath) => {
 				this.store.remove(oldPath);
 				this.habits.remove(oldPath);
-				if (file instanceof TFile && file.extension === "md") {
+				if (!(file instanceof TFile) || file.extension !== "md") return;
+				// Obsidian moves what it knows about a note to the new path right after this event.
+				window.setTimeout(() => {
 					void this.store.indexFile(file);
 					void this.habits.index(file);
-				}
+				}, 0);
 			}),
 		);
 

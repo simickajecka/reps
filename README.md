@@ -1,10 +1,10 @@
 # Reps
 
-**Plan your days, keep your habits and time your focus, all inside Obsidian.**
+**An [Obsidian](https://obsidian.md) plugin to plan your days, keep your habits and time your focus.**
 
 Small, repeated steps for studying, working and training.
 
-Reps turns the tasks in your notes into a calendar. Write `read chapter 4 tomorrow at 18h` and it's on tomorrow's page at 18:00. Your habits and a focus timer are right there with it, so you don't need a separate app for each.
+Obsidian is a free app for notes. Reps is a plugin you add to it, and it turns the tasks in your notes into a calendar. Write `read chapter 4 tomorrow at 18h` and it's on tomorrow's page at 18:00. Your habits and a focus timer are right there with it, so you don't need a separate app for each.
 
 ![A week in Reps, with today's habits on top and tasks in the hours below](images/planner.png)
 

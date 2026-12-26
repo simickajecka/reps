@@ -58,6 +58,12 @@ const HOUR_HEIGHT = 48;
 const DAY_CELLS = ".reps-cell, .reps-gw-cell[data-day], .reps-tl-day, .reps-tl-allday, .reps-year-day";
 /** Tasks shown per day in Month when there's no height to go by. */
 const MONTH_CELL_LIMIT = 3;
+/** Overdue tasks shown. More than this only makes the planner slow. */
+const OVERDUE_LIMIT = 100;
+/** Moving more tasks than this at once asks first, because it can't be undone. */
+const MOVE_WITHOUT_ASKING = 20;
+/** The lists above the calendar that scroll on their own. */
+const STRIPS = [".reps-goals-strip", ".reps-deadlines-list", ".reps-habit-chips", ".reps-overdue-list"];
 /** Days with this many tasks or more get the strongest tint in Year. */
 const YEAR_FULL_DAY = 4;
 const DOUBLE_CLICK_MS = 500;
@@ -228,6 +234,10 @@ export class PlannerView extends ItemView {
 		const root = this.contentEl;
 		const oldBody = root.querySelector(".reps-body");
 		const scroll = oldBody ? { top: oldBody.scrollTop, left: oldBody.scrollLeft } : null;
+		const strips = STRIPS.map((strip) => {
+			const el = root.querySelector(strip);
+			return { strip, top: el?.scrollTop ?? 0, left: el?.scrollLeft ?? 0 };
+		});
 
 		root.empty();
 		root.setAttr("data-mode", this.mode);
@@ -253,6 +263,9 @@ export class PlannerView extends ItemView {
 		else this.renderTimeline(root, days, tasks, today);
 		this.showSelection();
 
+		for (const { strip, top, left } of strips) {
+			if (top || left) root.querySelector(strip)?.scrollTo({ top, left, behavior: "instant" });
+		}
 		const body = root.querySelector(".reps-body");
 		if (body && scroll && layout === this.lastLayout) {
 			body.scrollTop = scroll.top;
@@ -609,10 +622,17 @@ export class PlannerView extends ItemView {
 		const moveAll = async () => {
 			for (const ref of overdue) await this.moveToDay(ref, today, false);
 		};
-		head.createEl("button", { cls: "reps-link-btn", text: "Move all to today" }).addEventListener("click", () => void moveAll());
+		let sure = overdue.length <= MOVE_WITHOUT_ASKING;
+		const move = head.createEl("button", { cls: "reps-link-btn", text: "Move all to today" });
+		move.addEventListener("click", () => {
+			if (sure) return void moveAll();
+			sure = true;
+			move.setText(`Move ${overdue.length} tasks?`);
+		});
 
 		const list = box.createDiv("reps-overdue-list");
-		for (const ref of overdue) this.renderBar(list, ref, { check: true, date: true });
+		for (const ref of overdue.slice(0, OVERDUE_LIMIT)) this.renderBar(list, ref, { check: true, date: true });
+		if (overdue.length > OVERDUE_LIMIT) list.createDiv({ cls: "reps-overdue-more", text: `+${overdue.length - OVERDUE_LIMIT} more` });
 	}
 
 	// ------------------------------------------------------------ time grid

@@ -929,6 +929,13 @@
 	max-width: 280px;
 }
 
+.reps-overdue-more {
+	padding: 3px var(--size-4-2);
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+	line-height: 1.35;
+}
+
 /* shared card for the calendar body */
 
 .reps-body {

@@ -169,7 +169,7 @@ When the inbox is empty, **Look through Later** goes through the tasks you put o
 - Tick a task's box to finish it. A narrow task has no box, for example in **Week** on a phone. Right-click or long-press it and choose **Complete**, or open the day. With the Tasks plugin installed, Reps uses it to do this, so repeating tasks get their next date and your Tasks settings apply.
 - Click a task to edit its text, day, time, deadline and priority, delete it, or open its note. The text is saved as you write it, so a word like `Friday` doesn't move the task. A task with lines under it can only be deleted in its note.
 - Right-click or long-press a task for Edit, Complete, Today, Tomorrow, Next week, Make all-day, Remove date, priority, Start focus and Open note.
-- Open tasks from past days collect in an **Overdue** box above today, with **Move all to today**.
+- Open tasks from past days collect in an **Overdue** box above today, with **Move all to today**. With more than 20 it asks first.
 - Filter by tag, and show or hide completed tasks.
 - Colors follow your accent color in Settings → Appearance. Tasks are tinted by priority: pink for high, orange for medium, blue for low and gray for none.
 
@@ -264,6 +264,8 @@ Reading dates is rule-based ([chrono-node](https://github.com/wanasit/chrono)) a
 - A month on its own ("review March notes") is not a date.
 - A bare range like `10-12` only counts as hours right after a date, so "chapters 1-3" stays as written.
 - Date words inside `#tags`, `[[links]]` and URLs are ignored.
+- Words like `every monday` stay in the text, because Reps doesn't set up repeating tasks yet. To repeat a task, use the Tasks plugin.
+- A task ends at midnight at the latest: `tomorrow 22-24` and `tomorrow 23-1` both end at 23:59.
 
 ## Quick capture from anywhere
 

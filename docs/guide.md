@@ -59,7 +59,7 @@ Run **Open planner**. Your task is on tomorrow at 18:00.
 - Drag over empty hours, say from 10 to 12, and write what you'll do then. Drag sideways too and it goes on each of those days. On a phone, hold first and then drag.
 - In **Week** and **Month**, drag through days to put the same task on all of them. Or hold Ctrl (Cmd on a Mac), click the days you want and let go.
 - On desktop, drag a task to move it, or drag its bottom edge to make it longer.
-- Tick the box on a task when it's done.
+- Tick the box on a task when it's done. Where a task is too narrow for a box, right-click it (long-press on a phone) and choose **Complete**.
 - Click a task to change its text, day, time, deadline or priority, or to delete it.
 - Right-click a task (long-press on a phone) to move it to today or tomorrow, change its priority or start a focus session on it.
 
@@ -166,9 +166,9 @@ When the inbox is empty, **Look through Later** goes through the tasks you put o
 - On a phone, hold for a moment and then drag to pick hours or days. While days are picked, tap to add or remove more.
 - To cancel, press Esc while you drag. To close the task box, click outside it, press Esc or use its ×. Picked days are cleared by clicking beside the days, with Esc, or with the × in the bar at the bottom.
 - On desktop, drag a block to another time or day, or drag its bottom edge to change how long it lasts (15 minute steps). Drag a task into the All day row to remove its time.
-- Check tasks off on the bar. With the Tasks plugin installed, Reps uses it to do this, so repeating tasks get their next date and your Tasks settings apply.
+- Tick a task's box to finish it. A narrow task has no box, for example in **Week** on a phone. Right-click or long-press it and choose **Complete**, or open the day. With the Tasks plugin installed, Reps uses it to do this, so repeating tasks get their next date and your Tasks settings apply.
 - Click a task to edit its text, day, time, deadline and priority, delete it, or open its note. The text is saved as you write it, so a word like `Friday` doesn't move the task. A task with lines under it can only be deleted in its note.
-- Right-click or long-press a task for Edit, Today, Tomorrow, Next week, Make all-day, priority and Open note.
+- Right-click or long-press a task for Edit, Complete, Today, Tomorrow, Next week, Make all-day, Remove date, priority, Start focus and Open note.
 - Open tasks from past days collect in an **Overdue** box above today, with **Move all to today**.
 - Filter by tag, and show or hide completed tasks.
 - Colors follow your accent color in Settings → Appearance. Tasks are tinted by priority: pink for high, orange for medium, blue for low and gray for none.

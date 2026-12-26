@@ -3,6 +3,7 @@
 ## 0.3.0
 
 - **Plan this note**, a command and an item in a note's menu. It opens the task box with a link to the note, so the note's backlinks show the tasks and focus sessions you spent on it.
+- Tasks with a time have a box to tick in Day, 3 days and Week, and so do all-day tasks in Week. Where a task is too narrow for it, right-click or long-press still has **Complete**.
 - Fixed: Obsidian kept working on the note behind the planner or habits when they were already open in a tab.
 - Fixed: pressing Esc in the planner with nothing to cancel went to the last note.
 

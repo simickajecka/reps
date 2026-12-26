@@ -18,13 +18,17 @@ Obsidian is a free app for notes. Reps is a plugin you add to it, and it turns t
 
 Type a task the way you'd say it. Reps finds the day, the time, the priority and the tags, and shows what it understood before you add it.
 
-![The box for a new task, showing that it read tomorrow at 18:00](images/add-task.png)
+![The box for a new task, showing that it read tomorrow from 10:00 to 12:00, with the deadline on Friday](images/add-task.png)
 
 ### Sort your inbox with one tap
 
 No time to think about the day? Add the task without one. When you're ready, go through those tasks one at a time and put each on **Today**, **Tomorrow** or **Later**. You see how much is already on each day before you choose.
 
 ![Sorting the inbox, one task at a time, with buttons for Today, Tomorrow and Later](images/inbox.png)
+
+### Keep an eye on deadlines
+
+The day you do something and the day it's due are two different things. Write `write essay tomorrow 10-12 due friday` and it's planned for tomorrow, with the deadline on Friday. What's due in the next seven days is at the top of the planner, with the days left and whether you've planned it yet. Moving a task never moves its deadline.
 
 ### See your days, weeks and months
 
@@ -46,7 +50,7 @@ A Pomodoro timer and a stopwatch. Tie a session to a task and you'll see how lon
 
 ### Take it with you
 
-Reps is made for phones and tablets too. You can also add a task from outside Obsidian, with a shortcut on your Home Screen or a launcher on your computer.
+Reps is made for phones and tablets too. The timer and your habits are one tap away in the planner. You can also put them on your Home Screen, or add a task from outside Obsidian with a shortcut or a launcher.
 
 <img src="images/phone.png" alt="A day in Reps on a phone" width="280">
 

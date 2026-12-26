@@ -5,10 +5,10 @@ Everything Reps can do, in detail. For a quick look at what it is and how to ins
 - [Getting started](#getting-started)
 - [Adding tasks](#adding-tasks) and [writing them in plain words](#writing-tasks)
 - [Sorting the inbox](#sorting-the-inbox)
-- [Planner](#planner) and [goals for a year](#goals-for-a-year)
+- [Planner](#planner), [deadlines](#deadlines) and [goals for a year](#goals-for-a-year)
 - [Habits](#habits)
 - [Focus timer](#focus-timer)
-- [Quick capture from anywhere](#quick-capture-from-anywhere)
+- [Quick capture from anywhere](#quick-capture-from-anywhere) and [Home Screen links](#open-habits-or-the-timer-from-your-home-screen)
 - [Settings](#settings)
 - [Installing on a phone](#installing-on-a-phone)
 
@@ -59,7 +59,7 @@ Run **Open planner**. Your task is on tomorrow at 18:00.
 - In **Week** and **Month**, drag through days to put the same task on all of them. Or hold Ctrl (Cmd on a Mac), click the days you want and let go.
 - On desktop, drag a task to move it, or drag its bottom edge to make it longer.
 - Tick the box on a task when it's done.
-- Click a task to change its text, day, time or priority, or to delete it.
+- Click a task to change its text, day, time, deadline or priority, or to delete it.
 - Right-click a task (long-press on a phone) to move it to today or tomorrow, change its priority or start a focus session on it.
 
 ### 5. Start a habit
@@ -95,6 +95,8 @@ You can rename the inbox, the habits folder and the focus log in Settings → Re
 Reps works the same on a phone or tablet. [Installing on a phone](#installing-on-a-phone) has the steps for putting it there.
 
 - On a phone, tap the **≡** button at the bottom right for the planner, a new task, habits and the focus timer. The timer opens as a panel from the right.
+- The planner has buttons for the timer and your habits at the top right. While the timer runs, the time is there instead of its icon.
+- [Put habits or the timer on your Home Screen](#open-habits-or-the-timer-from-your-home-screen) to get to them with one tap.
 - Pull down on an open note to get the command palette.
 - Long-press a task or habit where desktop uses right-click.
 - iOS pauses Obsidian when you leave it, so the timer can't ring then. [Focus timer](#focus-timer) explains how a Shortcut can set an alarm instead.
@@ -114,7 +116,7 @@ and Reps adds this line to the end of your inbox note:
 - [ ] read GRPO paper #learn ⏫ ⏳ 2026-12-16
 ```
 
-While you type, the date chip shows the day and time it found, so you can check before adding. The flag and tag buttons add a priority or a tag.
+While you type, the date chip shows the day and time it found, so you can check before adding. The buttons next to it add a deadline (the alarm clock), a priority (the flag) or a tag.
 
 - **Add task** command and ribbon button, on desktop and mobile
 - **A link that adds tasks** (`obsidian://reps-add?text=...`) for shortcuts and launchers on any platform
@@ -144,18 +146,29 @@ When the inbox is empty, **Look through Later** goes through the tasks you put o
 - **Year** shows all twelve months at once. Days with tasks are tinted, stronger the more there are. Click a day to open it, or a month's name to open the month. On a phone, tap a month.
 - **Double-click Year** to see this year and the next four. The button then says **5-year**; double-click it again to get back to one year. Click a year to open it. Or press and hold a year to choose a month: a wheel appears that you drag left or right, with a tick for each month. Let go to open it. Slide far up or down, or press Esc, to cancel.
 - On a trackpad, swipe sideways with two fingers over the calendar to move **Day, 3 days and Week** by one day per swipe. With a mouse, hold Shift and turn the wheel. In **Month**, swipe up or down, or turn the wheel, to change the month, and in **Year** to change the year. In the week **grid** that goes to the next or previous 7 days. The arrows still move a whole view, and **Today** puts the week back on its usual first day.
-- A task sits on its scheduled date, or on its due date if it has no scheduled date.
+- A task sits on the day it's planned for (its scheduled date), or on its deadline if it isn't planned yet.
+- The timer and habit buttons at the top right open those. With the habits open, there's one to go back to the planner.
 - Drag over empty hours to pick a time from start to end, then write the task for it. A click picks one slot of the default length. In **Week** and **3 days**, drag sideways as well to put the task at the same time on every day you cross.
 - To pick whole days, drag through them in **Month**, **Year** or the week **grid**. In the hour view, drag along the day names or the All day row. For days that aren't next to each other, hold Ctrl (Cmd on a Mac) and click them; the task box opens when you let go. Keep holding it while you click the arrows to add days from other weeks or months. Then write a task and it's added once on each day. A time you type, like `gym at 18h`, goes on every day.
 - On a phone, hold for a moment and then drag to pick hours or days. While days are picked, tap to add or remove more.
 - To cancel, press Esc while you drag. To close the task box, click outside it, press Esc or use its ×. Picked days are cleared by clicking beside the days, with Esc, or with the × in the bar at the bottom.
 - On desktop, drag a block to another time or day, or drag its bottom edge to change how long it lasts (15 minute steps). Drag a task into the All day row to remove its time.
 - Check tasks off on the bar. With the Tasks plugin installed, Reps uses it to do this, so repeating tasks get their next date and your Tasks settings apply.
-- Click a task to edit its text, day, time and priority, delete it, or open its note. The text is saved as you write it, so a word like `Friday` doesn't move the task. A task with lines under it can only be deleted in its note.
+- Click a task to edit its text, day, time, deadline and priority, delete it, or open its note. The text is saved as you write it, so a word like `Friday` doesn't move the task. A task with lines under it can only be deleted in its note.
 - Right-click or long-press a task for Edit, Today, Tomorrow, Next week, Make all-day, priority and Open note.
 - Open tasks from past days collect in an **Overdue** box above today, with **Move all to today**.
 - Filter by tag, and show or hide completed tasks.
 - Colors follow your accent color in Settings → Appearance. Tasks are tinted by priority: pink for high, orange for medium, blue for low and gray for none.
+
+### Deadlines
+
+A task can have a day you plan to do it (⏳) and a deadline (📅). Write both, like `write essay tomorrow 10-12 due friday`, or set them when you click a task.
+
+- **Deadlines** at the top of the planner lists what's due in the next seven days, the closest first, with the days left. It's there in Day, 3 days and Week when today is in view.
+- **Not planned** means the task has a deadline but no day to do it. Drag it onto a day or some hours, or click it and set a day.
+- On the calendar, a task with a close deadline says how many days are left, and comes first among the tasks without a time. Where there's little room it's a dot: orange for the next seven days, red for today, tomorrow and late.
+- Moving a task, also with **Move all to today**, only changes the day you do it. The deadline changes only when you edit it.
+- If you type an hour for the deadline as well, like `write essay tomorrow due friday 18:00`, it stays in the text as "by 18:00". The time in front of a task is when you do it.
 
 ### Goals for a year
 
@@ -218,12 +231,13 @@ Each time a pomo or break starts, Reps runs the shortcut with the minutes left. 
 | You type | You get |
 |---|---|
 | `tomorrow`, `friday`, `in 3 days`, `next week`, `dec 20` | ⏳ scheduled date |
-| `due friday`, `by dec 20` | 📅 due date |
+| `due friday`, `by dec 20`, `deadline jan 5` | 📅 due date |
+| `tomorrow 10-12 due friday` | both: the day to do it and the deadline |
 | `at 9`, `18h`, `9:30`, `tomorrow 10-12`, `friday from 14 to 16` | start time, or start and end |
 | `!highest` `!high` `!medium` `!low` `!lowest` (or `!h` `!m` `!l`) | 🔺 ⏫ 🔼 🔽 ⏬ priority |
 | `#learn`, `#gym` | tags, kept where you wrote them |
 
-A date without `due` or `by` becomes a **scheduled** date: the day you plan to do it. Save due dates for real deadlines.
+A date without `due`, `by` or `deadline` becomes a **scheduled** date: the day you plan to do it. Save due dates for real deadlines.
 
 Times go at the start of the task, the way the [Day Planner](https://github.com/ivan-lednev/obsidian-day-planner) plugin writes them, so both plugins read the same tasks:
 
@@ -251,6 +265,28 @@ The text must be URL-encoded. If you have more than one vault, add `&vault=Your%
 - **iPhone and iPad:** in the Shortcuts app, use *Ask for Input* → *URL Encode* → *Open URLs* with `obsidian://reps-add?text=` followed by the encoded text. Put the shortcut on your Home Screen, the Action button or Back Tap.
 - **Android:** any automation app that can open a URL, such as Tasker or HTTP Shortcuts.
 - **Mac, Windows and Linux:** a launcher like Raycast or Alfred, or set a hotkey for *Reps: Add task* in Obsidian's hotkey settings.
+
+### Open habits or the timer from your Home Screen
+
+These links open a part of Reps:
+
+| Link | Opens |
+|---|---|
+| `obsidian://reps-planner` | the planner |
+| `obsidian://reps-habits` | your habits |
+| `obsidian://reps-focus` | the focus timer |
+| `obsidian://reps-focus?start=pomo` | the timer, and starts a pomo |
+| `obsidian://reps-focus?start=stopwatch` | the timer, and starts the stopwatch |
+
+A session that's already running goes on. With more than one vault, add `?vault=Your%20Vault`, or `&vault=Your%20Vault` after `start`.
+
+**On iPhone and iPad:**
+
+1. In the Shortcuts app, tap **+** and add the action **Open URLs**.
+2. Enter one of the links, like `obsidian://reps-habits`.
+3. Name the shortcut and choose **Add to Home Screen** from its menu.
+
+It also works with the Action button and Back Tap. On Android, a shortcut app that can open a link does the same.
 
 ## Settings
 

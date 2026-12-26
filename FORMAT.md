@@ -51,7 +51,7 @@ This is the convention of the [Day Planner](https://github.com/ivan-lednev/obsid
 - **⏳ Scheduled** is the plan: the day you intend to work on it. Most tasks only need this.
 - **📅 Due** is a deadline that has consequences if missed.
 
-Reps writes a due date only when the input says `due` or `by`.
+Reps writes a due date only when the input says `due`, `by` or `deadline`, or when you set one. A task can have both dates. Moving a task on the calendar writes the scheduled date and leaves the due date alone.
 
 ## Inbox
 

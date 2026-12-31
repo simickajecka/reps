@@ -38,11 +38,10 @@ import {
 	draggedRange,
 	fromMinutes,
 	layoutDay,
+	monthOnLine,
 	snap,
 	toMinutes,
 } from "./layout";
-import { handwriting } from "./marker";
-import { MonthDial, dialSteps, leavesDial, rubberBand } from "./month-dial";
 import { SwipeSteps } from "./swipe";
 import { Ticker } from "./ticker";
 import { WhenShown } from "./when-shown";
@@ -69,6 +68,8 @@ const YEAR_FULL_DAY = 4;
 const DOUBLE_CLICK_MS = 500;
 /** How long a tap on a year waits for a second one before it opens the year. */
 const DOUBLE_TAP_MS = 300;
+/** Sliding this far to the side of the five-year line means no month. */
+const CANCEL_PX = 160;
 const ROMAN_MONTHS = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII"];
 const MORNING = 8 * 60;
 
@@ -1054,29 +1055,42 @@ export class PlannerView extends ItemView {
 		this.makeDaySelect(grid, body);
 	}
 
-	/** This year and the next four with their goals. Click one to open it, twice to write goals, or hold it to choose a month. */
+	/** This year and the next four on one line. Slide along it to a month, click a year to open it, or twice to write its goals. */
 	private renderFiveYears(root: HTMLElement, days: string[], today: string): void {
-		const body = root.createDiv("reps-body reps-years");
-		const grid = body.createDiv("reps-years-grid");
+		const months = days.filter((day) => day.endsWith("-01"));
+		const line = root.createDiv("reps-body reps-years").createDiv("reps-years-line");
+		const mark = (day: string, cls: string) => {
+			const el = line.createDiv(cls);
+			const month = months.indexOf(`${day.slice(0, 8)}01`);
+			el.style.top = `${((month + Number(day.slice(8)) / 32) / months.length) * 100}%`;
+			return el;
+		};
+
 		const tasks = this.plugin.store.all();
-		for (const first of days.filter((day) => day.endsWith("-01-01"))) {
-			const year = grid.createDiv("reps-years-year");
-			year.setAttr("data-year", first);
-			year.toggleClass("is-current", first.slice(0, 4) === today.slice(0, 4));
-			// The text is only for screen readers.
+		const goals = new Map<string, string[]>();
+		for (const [i, first] of months.filter((day) => day.endsWith("-01-01")).entries()) {
+			const year = line.createDiv("reps-years-year");
+			year.style.top = `${i * 20}%`;
 			year.createSpan({ text: yearName(first) });
-			year.appendChild(handwriting(yearName(first)));
-			const goals = goalsOf(tasks, first.slice(0, 4));
-			if (goals.length) {
-				grid.addClass("has-goals");
-				const list = year.createDiv("reps-years-goals");
-				for (const { task } of goals) {
-					list.createSpan({ text: displayText(task.text) }).toggleClass("is-done", isDone({ task }));
-				}
+			for (const { task } of goalsOf(tasks, first.slice(0, 4))) {
+				// A goal without a deadline in the year has until its last day.
+				const due = task.due ?? task.scheduled ?? "";
+				const day = due.startsWith(first.slice(0, 4)) ? due : `${first.slice(0, 4)}-12-31`;
+				const text = displayText(task.text);
+				const dot = mark(day, "reps-years-goal");
+				dot.setAttr("aria-label", text);
+				dot.toggleClass("is-done", isDone({ task }));
+				const month = `${day.slice(0, 8)}01`;
+				goals.set(month, [...(goals.get(month) ?? []), text]);
 			}
-			year.addEventListener("click", () => this.onYearTap(first));
 		}
-		this.makeMonthDial(grid, body);
+		mark(today, "reps-years-today").setText("Today");
+
+		line.addEventListener("click", (event) => {
+			const { top, height } = line.getBoundingClientRect();
+			this.onYearTap(`${months[monthOnLine(event.clientY - top, height, months.length)].slice(0, 4)}-01-01`);
+		});
+		this.makeMonthSlide(line, months, goals);
 	}
 
 	/** One tap opens the year, once it's clear that no second one follows. Two open its goals. */
@@ -1099,64 +1113,63 @@ export class PlannerView extends ItemView {
 		this.tappedYear = undefined;
 	}
 
-	/** Hold a year for its months, drag the wheel to one and let go to open it. */
-	private makeMonthDial(grid: HTMLElement, body: HTMLElement): void {
-		const years = Array.from(grid.querySelectorAll<HTMLElement>(".reps-years-year"));
+	/** Slide along the five years to a month, and let go to open it. */
+	private makeMonthSlide(line: HTMLElement, months: string[], goals: Map<string, string[]>): void {
+		const years = Array.from(line.querySelectorAll<HTMLElement>(".reps-years-year"));
 		const titles = Array.from(this.contentEl.querySelectorAll<HTMLElement>(".reps-title span"));
 		const range = titles.map((title) => title.textContent ?? "");
-		let months: string[] = [];
-		let dial: MonthDial | undefined;
-		let pressed = { x: 0, y: 0, index: 0, step: 1 };
-		let steps = 0;
-		let shown = -1;
+		const dot = line.createDiv("reps-years-dot");
+		const label = line.createDiv("reps-years-label");
+		const name = label.createDiv("reps-years-month");
+		const note = label.createDiv("reps-years-note");
+		let pressedAt = 0;
+		let picked: number | undefined;
 		let leaving = false;
-		onDragSelect(grid, {
-			hold: true,
+		onDragSelect(line, {
+			slides: true,
 			accepts: () => true,
 			start: (press) => {
 				this.selecting = true;
 				this.forgetYearTap();
 				this.ticker.unlock();
-				const year = nearest(years, press);
-				const start = (year.getAttr("data-year") ?? "").slice(0, 5);
-				months = Array.from({ length: 12 }, (_, i) => `${start}${String(i + 1).padStart(2, "0")}-01`);
-
-				// The wheel follows the finger, so later months come by dragging left. Starting
-				// later in the year on the left leaves room to reach all of them from anywhere.
-				const { left, width } = year.getBoundingClientRect();
-				const index = clamp(Math.round((1 - (press.clientX - left) / width) * 11), 0, 11);
-				pressed = { x: press.clientX, y: press.clientY, index, step: clamp(width / 12, 24, 44) };
-				steps = 0;
-				shown = index;
-
-				dial = new MonthDial(this.contentEl, body, months.map(romanMonth));
-				body.addClass("is-choosing");
-				this.ticker.tick();
+				pressedAt = press.clientX;
+				picked = undefined;
+				line.addClass("is-choosing");
 			},
 			move: (event) => {
-				const dragged = pressed.x - event.clientX;
-				steps = dialSteps(steps, dragged, pressed.step);
-				leaving = leavesDial(event.clientY - pressed.y);
-				const index = clamp(pressed.index + steps, 0, 11);
-				if (index !== shown) this.ticker.tick();
-				shown = index;
-				dial?.turn(rubberBand(pressed.index + dragged / pressed.step, 11), index, leaving);
+				const { top, left, height } = line.getBoundingClientRect();
+				const y = event.clientY - top;
+				const month = monthOnLine(y, height, months.length, picked);
+				if (month !== picked) {
+					this.ticker.tick();
+					picked = month;
+					for (const el of [dot, label]) el.style.top = `${((month + 0.5) / months.length) * 100}%`;
+					years.forEach((year, i) => year.toggleClass("is-picked", i === Math.floor(month / 12)));
+					name.setText(monthName(months[month]));
+					note.setText(goals.get(months[month])?.join(", ") ?? "");
+				}
+				// A finger beside the line would cover the name.
+				const covered = event.pointerType === "touch" && event.clientX - left > label.offsetLeft;
+				label.toggleClass("is-above", covered && y > 110);
+				label.toggleClass("is-below", covered && y <= 110);
+				leaving = Math.abs(event.clientX - pressedAt) > CANCEL_PX;
+				line.toggleClass("is-leaving", leaving);
 				titles.forEach((title, i) =>
-					title.setText(leaving ? range[i] : `${monthName(months[index])} ${yearName(months[index])}`),
+					title.setText(leaving ? range[i] : `${monthName(months[month])} ${yearName(months[month])}`),
 				);
 			},
 			end: (cancelled) => {
 				this.selecting = false;
-				dial?.remove();
-				body.removeClass("is-choosing");
+				line.removeClass("is-choosing", "is-leaving");
+				for (const year of years) year.removeClass("is-picked");
 				titles.forEach((title, i) => title.setText(range[i]));
-				if (cancelled || leaving) return;
-				this.anchor = months[shown];
+				if (cancelled || leaving || picked === undefined) return;
+				this.anchor = months[picked];
 				this.setMode("month");
 			},
 		});
-		// On a phone the first hold is silent if nothing was tapped before it.
-		grid.addEventListener("touchend", () => this.ticker.unlock());
+		// On a phone the first slide is silent if nothing was tapped before it.
+		line.addEventListener("touchend", () => this.ticker.unlock());
 	}
 
 	// ---------------------------------------------------------- picking days

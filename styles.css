@@ -336,9 +336,10 @@
 	color: var(--reps-accent);
 }
 
-.reps-goals-year svg {
-	display: block;
-	height: 46px;
+.reps-goals-year {
+	font-size: 40px;
+	font-weight: 200;
+	line-height: 46px;
 }
 
 .reps-goals-done {
@@ -1968,247 +1969,159 @@
 
 /* -------------------------------------------------------------- 5 years */
 
+/* One line through all five years, with nothing around it. */
 .reps-years {
-	container: reps-years / size;
+	overflow: hidden;
+	background-color: transparent;
 }
 
-.reps-years-grid {
-	display: grid;
-	grid-auto-rows: minmax(60px, 1fr);
-	box-sizing: border-box;
-	min-height: 100%;
-	padding: 4px clamp(18px, 5cqw, 44px);
-	overflow: clip;
+.reps-years-line {
+	/* Where the line is, and its width. */
+	--reps-years-x: 72px;
+	--reps-years-w: 2px;
+	position: relative;
+	height: calc(100% - 40px);
+	margin: 20px var(--size-4-3);
+	cursor: pointer;
+	/* It never scrolls, so a finger can slide right away. */
+	touch-action: none;
 	-webkit-user-select: none;
 	user-select: none;
 	-webkit-touch-callout: none;
 }
 
+.reps-years-line::before {
+	content: "";
+	position: absolute;
+	inset: 0 auto 0 var(--reps-years-x);
+	width: var(--reps-years-w);
+	border-radius: 1px;
+	background-color: var(--background-modifier-border);
+}
+
 .reps-years-year {
-	display: flex;
-	flex-direction: column;
-	align-items: center;
-	justify-content: center;
-	min-width: 0;
-	cursor: pointer;
-	/* Two quick taps open the goals; they must not zoom. */
-	touch-action: manipulation;
+	position: absolute;
+	left: 0;
+	height: 20%;
+	color: var(--text-normal);
+	font-size: 19px;
+	font-variant-numeric: tabular-nums;
+	line-height: 24px;
 }
 
-.reps-handwriting {
-	fill: none;
-	stroke: currentColor;
-	stroke-linecap: round;
-	stroke-linejoin: round;
+.reps-years-year > span {
+	display: block;
+	margin-top: -12px;
 }
 
-.reps-years-year > svg {
-	height: clamp(50px, min(15cqh, 24cqw), 122px);
+.reps-years-year::before {
+	content: "";
+	position: absolute;
+	top: -1px;
+	left: calc(var(--reps-years-x) - 12px);
+	width: 26px;
+	height: var(--reps-years-w);
+	background-color: var(--text-faint);
 }
 
-/* A little smaller, to make room for the goals under them. */
-.reps-years-grid.has-goals .reps-years-year > svg {
-	height: clamp(42px, min(11cqh, 20cqw), 96px);
+/* The months of the year the finger is in. */
+.reps-years-year.is-picked::after {
+	content: "";
+	position: absolute;
+	top: -1px;
+	left: var(--reps-years-x);
+	width: 10px;
+	height: 100%;
+	background: linear-gradient(var(--text-faint) 2px, transparent 2px) 0 0 / 100% calc(100% / 12);
 }
 
-.reps-years-goals {
-	display: flex;
-	flex-wrap: wrap;
-	justify-content: center;
-	gap: 0 16px;
-	max-width: 100%;
-	color: var(--text-muted);
-	font-size: var(--font-ui-small);
-	line-height: 1.4;
+.reps-years-goal,
+.reps-years-dot,
+.reps-years-today::before {
+	--reps-years-size: 16px;
+	position: absolute;
+	left: calc(var(--reps-years-x) + (var(--reps-years-w) - var(--reps-years-size)) / 2);
+	width: var(--reps-years-size);
+	height: var(--reps-years-size);
+	margin-top: calc(var(--reps-years-size) / -2);
+	border-radius: 50%;
+	background-color: var(--reps-accent);
 }
 
-.reps-years-goals > span {
+.reps-years-goal {
+	--reps-years-size: 8px;
+	background-color: var(--color-orange);
+}
+
+.reps-years-goal.is-done {
+	background-color: var(--text-faint);
+}
+
+.reps-years-today {
+	position: absolute;
+	left: 0;
+	padding-left: calc(var(--reps-years-x) + 28px);
+	color: var(--reps-accent);
+	font-size: var(--font-ui-medium);
+	line-height: 0;
+}
+
+.reps-years-today::before {
+	content: "";
+}
+
+.reps-years-label {
+	position: absolute;
+	left: calc(var(--reps-years-x) + 32px);
+	right: 0;
+	transform: translateY(-50%);
+	pointer-events: none;
+}
+
+.reps-years-label.is-above {
+	transform: translateY(calc(-50% - 64px));
+}
+
+.reps-years-label.is-below {
+	transform: translateY(calc(-50% + 64px));
+}
+
+.reps-years-month,
+.reps-years-note {
 	overflow: hidden;
-	max-width: 100%;
 	text-overflow: ellipsis;
 	white-space: nowrap;
 }
 
-.reps-years-goals > .is-done {
-	color: var(--text-faint);
-	text-decoration: line-through;
-}
-
-.reps-years-year > span {
-	position: absolute;
-	width: 1px;
-	height: 1px;
-	overflow: hidden;
-	clip-path: inset(50%);
-}
-
-.reps-years-year.is-current {
-	color: var(--reps-accent);
-}
-
-/* Gives way under the finger. */
-.reps-years-year:active > svg {
-	opacity: 0.55;
-	transform: scale(0.97);
-}
-
-/* Only the chooser is left while a month is chosen; the title names the year. */
-.reps-years.is-choosing {
-	background-color: color-mix(in srgb, var(--text-normal) 9%, var(--reps-card));
-}
-
-.reps-years.is-choosing > .reps-years-grid {
-	opacity: 0;
-}
-
-/*
- * The month chooser, open while a year is held: a glass tire that turns in place,
- * seen from above. month-dial.ts draws it.
- */
-.reps-dial {
-	position: absolute;
-	left: 50%;
-	z-index: 8;
-	width: min(400px, 100% - 24px);
-	height: 132px;
-	transform: translate(-50%, -50%);
-	pointer-events: none;
-	-webkit-user-select: none;
-	user-select: none;
-}
-
-.reps-dial > * {
-	position: absolute;
-	inset: 0;
-	transition: opacity 160ms ease;
-}
-
-.reps-dial.is-leaving > * {
-	opacity: 0.3;
-}
-
-/* Clear, with light falling across it in slanted strokes. */
-.reps-dial-glass {
-	--reps-dial-stroke: rgba(255, 255, 255, 0.6);
-	background:
-		linear-gradient(
-			115deg,
-			transparent 17%,
-			var(--reps-dial-stroke) 17.4% 25%,
-			transparent 25.4% 27.4%,
-			var(--reps-dial-stroke) 27.8% 29.6%,
-			transparent 30% 72%,
-			var(--reps-dial-stroke) 72.4% 77%,
-			transparent 77.4%
-		),
-		rgba(255, 255, 255, 0.2);
-}
-
-.reps-dial svg {
-	position: absolute;
-	inset: 0;
-	width: 100%;
-	height: 100%;
-	overflow: visible;
-	fill: none;
-}
-
-/* White strokes make it glass: its rim, and light reflected inside the rim. */
-.reps-dial-rim {
-	stroke: #fff;
-	stroke-width: 4px;
-}
-
-.reps-dial-gleams {
-	stroke: #fff;
-	stroke-width: 3px;
-	stroke-linecap: round;
-	-webkit-mask-image: linear-gradient(90deg, #000 20%, transparent 47% 53%, #000 80%);
-	mask-image: linear-gradient(90deg, #000 20%, transparent 47% 53%, #000 80%);
-}
-
-.reps-dial-edge {
-	stroke: rgba(0, 0, 0, 0.1);
-	stroke-width: 1.5px;
-}
-
-:is(.theme-dark:not(.reps-light), .reps-dark) .reps-dial-glass {
-	--reps-dial-stroke: rgba(255, 255, 255, 0.07);
-	background-color: rgba(255, 255, 255, 0.05);
-}
-
-:is(.theme-dark:not(.reps-light), .reps-dark) :is(.reps-dial-rim, .reps-dial-gleams) {
-	stroke: rgba(255, 255, 255, 0.4);
-}
-
-:is(.theme-dark:not(.reps-light), .reps-dark) .reps-dial-edge {
-	stroke: rgba(255, 255, 255, 0.16);
-}
-
-.reps-dial-window {
-	overflow: hidden;
-}
-
-.reps-dial-wheel {
-	position: absolute;
-	inset: 0;
-	transform-style: preserve-3d;
-}
-
-.reps-dial-month {
-	position: absolute;
-	inset: 0;
-	display: flex;
-	align-items: center;
-	justify-content: center;
+.reps-years-month {
 	color: var(--text-normal);
-	backface-visibility: hidden;
+	font-size: 46px;
+	font-weight: 200;
+	letter-spacing: -0.5px;
+	line-height: 60px;
 }
 
-.reps-dial-month.is-picked {
-	color: var(--reps-accent);
+/* Under the name, which stays in line with the dot. */
+.reps-years-note {
+	position: absolute;
+	top: 100%;
+	left: 2px;
+	right: 0;
+	color: var(--text-muted);
+	font-size: var(--font-ui-small);
 }
 
-.reps-dial .reps-dial-month > svg {
-	position: static;
-	width: auto;
-	height: 40px;
+.reps-years-line:not(.is-choosing) :is(.reps-years-dot, .reps-years-label),
+.reps-years-line.is-choosing .reps-years-today {
+	display: none;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-	.reps-years-year > svg {
-		transition:
-			transform 320ms cubic-bezier(0.34, 1.5, 0.64, 1),
-			opacity 220ms ease;
-	}
-
-	.reps-years {
-		transition: background-color 220ms ease;
-	}
-
-	.reps-years-grid {
-		transition: opacity 180ms ease;
-	}
-
-	.reps-dial {
-		animation: reps-dial-open 220ms cubic-bezier(0.2, 0.9, 0.3, 1);
-	}
-
-	.reps-dial > * {
-		animation: reps-dial-appear 140ms ease;
-	}
+.reps-years-line.is-choosing .reps-years-year:not(.is-picked) {
+	color: var(--text-faint);
 }
 
-@keyframes reps-dial-open {
-	from {
-		transform: translate(-50%, -50%) scaleX(0.7);
-	}
-}
-
-@keyframes reps-dial-appear {
-	from {
-		opacity: 0;
-	}
+.reps-years-line.is-leaving :is(.reps-years-dot, .reps-years-label) {
+	opacity: 0.3;
 }
 
 /* -------------------------------------------------------------- sundays */

@@ -81,6 +81,16 @@ export function layoutDay(items: TimedItem[]): PlacedItem[] {
 	return placed;
 }
 
+/** How much of a month it takes to get to the next. More than half, so that resting between two doesn't flicker. */
+const MONTH_STEP_AT = 0.65;
+
+/** Which of the months along a line is at `y`, given the one picked before. */
+export function monthOnLine(y: number, height: number, months: number, before?: number): number {
+	const at = (y / height) * months;
+	if (before !== undefined && Math.abs(at - before - 0.5) < MONTH_STEP_AT) return before;
+	return Math.max(0, Math.min(months - 1, Math.floor(at)));
+}
+
 export function toMinutes(time: string): number {
 	const [h, m] = time.split(":").map(Number);
 	return h * 60 + m;

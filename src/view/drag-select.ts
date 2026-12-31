@@ -1,5 +1,6 @@
-// Press-and-drag selection, used for hours in the time grid and for whole days. A mouse selects as soon as it moves. A finger has to hold first, so
-// that swiping still scrolls.
+// Press-and-drag selection, used for hours in the time grid, for whole days and for the
+// months in the five-year view. A mouse selects as soon as it moves. A finger has to hold
+// first, so that swiping still scrolls.
 
 const HOLD_MS = 350;
 const MOVE_PX = 8;
@@ -7,8 +8,8 @@ const EDGE_PX = 28;
 const SCROLL_STEP = 8;
 
 export interface DragSelect {
-	/** Makes a mouse hold first as well. */
-	hold?: boolean;
+	/** For something that never scrolls: a finger selects as soon as it moves, and holding still selects too. */
+	slides?: boolean;
 	/** Scrolls when the pointer is held at its top or bottom edge. */
 	scroller?: HTMLElement;
 	/** Whether a press here may start a selection. */
@@ -31,7 +32,7 @@ export function onDragSelect(el: HTMLElement, select: DragSelect): void {
 		if (press.button !== 0 || !press.isPrimary || !select.accepts(press)) return;
 		const win = el.win;
 		const touch = press.pointerType === "touch";
-		const holds = touch || select.hold;
+		const holds = touch && !select.slides;
 		let last = press;
 		let scrolling: number | undefined;
 
@@ -91,7 +92,7 @@ export function onDragSelect(el: HTMLElement, select: DragSelect): void {
 			win.removeEventListener("keydown", onKey, true);
 		};
 
-		const hold = holds ? win.setTimeout(begin, HOLD_MS) : undefined;
+		const hold = holds || select.slides ? win.setTimeout(begin, HOLD_MS) : undefined;
 		win.addEventListener("pointermove", onMove);
 		win.addEventListener("pointerup", onUp);
 		win.addEventListener("pointercancel", onUp);
@@ -102,7 +103,7 @@ export function onDragSelect(el: HTMLElement, select: DragSelect): void {
 	el.addEventListener(
 		"touchmove",
 		(event) => {
-			if (!active) return;
+			if (!active && !select.slides) return;
 			event.preventDefault();
 			event.stopPropagation();
 		},

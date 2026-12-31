@@ -5,7 +5,6 @@ import { closeOnOutsideClick } from "./modal";
 import { type FormatOptions, formatTask, withTaskTag } from "./parser";
 import { applyEdit } from "./tasks/line";
 import type { TaskRef, TaskStore } from "./tasks/store";
-import { handwriting } from "./view/marker";
 
 interface Row {
 	/** The goal in the note; none for a new one. */
@@ -37,8 +36,7 @@ export class YearGoalsModal extends Modal {
 		closeOnOutsideClick(this);
 
 		const head = this.contentEl.createDiv("reps-goals-head");
-		const title = head.createDiv({ cls: "reps-goals-year", attr: { role: "heading", "aria-label": `Goals for ${this.year}` } });
-		title.appendChild(handwriting(this.year));
+		head.createDiv({ cls: "reps-goals-year", text: this.year, attr: { role: "heading", "aria-label": `Goals for ${this.year}` } });
 		const cancel = head.createEl("button", { cls: "clickable-icon reps-qa-icon", attr: { "aria-label": "Cancel" } });
 		setIcon(cancel, "x");
 		cancel.addEventListener("click", () => this.close());

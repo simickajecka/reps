@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { barsThatFit, draggedRange, fromMinutes, layoutDay, snap, toMinutes } from "../src/view/layout";
+import { barsThatFit, draggedRange, fromMinutes, layoutDay, monthOnLine, snap, toMinutes } from "../src/view/layout";
 
 const lanes = (items: ReturnType<typeof layoutDay>) =>
 	Object.fromEntries(items.map((i) => [i.id, [i.lane, i.lanes]]));
@@ -93,5 +93,25 @@ describe("draggedRange", () => {
 	it("stays inside the day", () => {
 		expect(draggedRange(23 * 60 + 50, 2000)).toEqual({ start: 1410, end: 1440 });
 		expect(draggedRange(60, -200)).toEqual({ start: 0, end: 90 });
+	});
+});
+
+describe("monthOnLine", () => {
+	// Five years on a line of 600 pixels: ten for each month.
+	const slide = (...ys: number[]) => {
+		let month: number | undefined;
+		return ys.map((y) => (month = monthOnLine(y, 600, 60, month)));
+	};
+
+	it("finds the month under the finger, however fast it goes", () => {
+		expect(slide(5, 185, 595)).toEqual([0, 18, 59]);
+	});
+
+	it("doesn't flicker when the finger rests between two months", () => {
+		expect(slide(185, 189, 191, 189, 192)).toEqual([18, 18, 18, 18, 19]);
+	});
+
+	it("stays on the first and last month past the ends", () => {
+		expect(slide(-40, 700)).toEqual([0, 59]);
 	});
 });

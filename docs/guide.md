@@ -91,16 +91,21 @@ Reps keeps everything as plain notes in your vault, so you can read and edit the
 
 You can rename the inbox, the habits folder and the focus log in Settings → Reps.
 
-### On iPhone and iPad
+### On iPhone and Android
 
 Reps works the same on a phone or tablet. [Installing on a phone](#installing-on-a-phone) has the steps for putting it there.
 
-- On a phone, tap the **≡** button at the bottom right for the planner, a new task, habits and the focus timer. The timer opens as a panel from the right.
+- Pull down from the top of an open note and type `reps`. Everything Reps does is in that list.
+- For one tap, put the parts you use at the bottom of the screen: **Settings → Interface → Navigation → Add a command...**, then **Reps: Open planner**, **Reps: Add task**, **Reps: Open habits** or **Reps: Open focus timer**. What doesn't fit goes in the **•••** menu there.
+- That setting comes with Obsidian's native interface, which is on by default from iOS 26 and Android 12. If you don't have it, look for a **≡** button at the bottom right. Reps is in its menu.
+- **iPad and Android tablets:** Reps is in the ribbon on the left, like on a computer.
+- The **+** at the bottom right is Obsidian's own and makes a plain note, not a task.
+- The timer opens as a panel from the right.
 - The planner has buttons for the timer and your habits at the top right. While the timer runs, the time is there instead of its icon.
 - [Put habits or the timer on your Home Screen](#open-habits-or-the-timer-from-your-home-screen) to get to them with one tap.
-- Pull down on an open note to get the command palette.
 - Long-press a task or habit where desktop uses right-click.
-- iOS pauses Obsidian when you leave it, so the timer can't ring then. [Focus timer](#focus-timer) explains how a Shortcut can set an alarm instead.
+- **iPhone:** iOS pauses Obsidian when you leave it, so the timer can't ring then. [Focus timer](#focus-timer) explains how a Shortcut can set an alarm instead.
+- **Android:** Reps can't set an alarm there. If you leave Obsidian during a session, set a timer in your Clock app too.
 - To add tasks without opening Obsidian, see [Quick capture from anywhere](#quick-capture-from-anywhere).
 
 ## Adding tasks
@@ -320,12 +325,12 @@ It also works with the Action button and Back Tap. On Android, a shortcut app th
 
 ## Installing on a phone
 
-The steps in the [README](../README.md#install) work on a phone too. Settings is the gear icon in the left sidebar.
+Get Obsidian from the [App Store](https://apps.apple.com/us/app/obsidian-connected-notes/id1557175442) on iPhone or from [Google Play](https://play.google.com/store/apps/details?id=md.obsidian) on Android, and create or open a vault. Then follow the steps in the [README](../README.md#install). They're the same on both. Settings is the gear icon in the left sidebar, which opens with the button at the top left.
 
 **If your vault already syncs between devices**, Reps comes along with it, and you don't need BRAT on the phone:
 
 - **Obsidian Sync:** turn on **Installed community plugins** and **Active community plugin list** in Settings → Sync, on both devices.
-- **iCloud Drive:** the plugin is in the vault's `.obsidian` folder, which syncs with the rest of the vault.
+- **iCloud Drive** (iPhone and iPad): the plugin is in the vault's `.obsidian` folder, which syncs with the rest of the vault.
 
 Then check that Reps is turned on under Community plugins on the phone.
 

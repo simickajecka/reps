@@ -74,11 +74,27 @@ BRAT looks for new versions each time Obsidian starts, as long as **Auto-update 
 
 **Without BRAT**, on a computer: download `main.js`, `manifest.json` and `styles.css` from the [latest release](https://github.com/simickajecka/reps/releases/latest) into `<your vault>/.obsidian/plugins/reps/`, restart Obsidian and turn on Reps under Community plugins.
 
+### On iPhone and Android
+
+Reps isn't an app of its own. It runs inside Obsidian, so get that first:
+
+- **iPhone:** [Obsidian in the App Store](https://apps.apple.com/us/app/obsidian-connected-notes/id1557175442)
+- **Android:** [Obsidian on Google Play](https://play.google.com/store/apps/details?id=md.obsidian)
+
+From here it's the same on both:
+
+1. Open Obsidian and create a vault, or open the one you have. Plugins are installed per vault.
+2. Tap the sidebar button at the top left, then the gear icon. That's **Settings**. Follow the five steps above.
+3. Go back to a note and pull down from the top of it. Type `reps` and pick **Reps: Add task** or **Reps: Open planner**.
+4. To have them one tap away, open **Settings → Interface → Navigation**, choose **Add a command...** and add both. They're now at the bottom of the screen.
+
+No **Navigation** there? Look for a **≡** button at the bottom right instead. Reps is in its menu.
+
 Does your vault already sync to your phone? See [Installing on a phone](docs/guide.md#installing-on-a-phone).
 
 ## Your first five minutes
 
-1. Press **Ctrl+P** (**Cmd+P** on a Mac, or pull down on an open note on a phone) and type `reps`. Everything Reps does is in that list. On a phone, the **≡** button at the bottom right opens the main parts too.
+1. Press **Ctrl+P** (**Cmd+P** on a Mac, or pull down on an open note on a phone) and type `reps`. Everything Reps does is in that list. On a phone, you can also [put Reps at the bottom of the screen](#on-iphone-and-android).
 2. Pick **Add task**, write `buy milk tomorrow at 17h` and press Enter.
 3. Pick **Open planner**. Your task is on tomorrow. Drag over a few empty hours to plan something else (on a phone, hold first, then drag).
 4. Add a task without a day, like `buy a notebook`. An inbox icon with a number shows up at the top left of the planner. Click it and choose a day.

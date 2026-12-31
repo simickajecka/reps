@@ -1991,6 +1991,12 @@
 	-webkit-user-select: none;
 	user-select: none;
 	-webkit-touch-callout: none;
+	font-weight: 300;
+}
+
+/* As light as the line under it. */
+.reps-planner[data-mode="5year"] .reps-title {
+	font-weight: 400;
 }
 
 /* Stretched, it's longer than the view. */

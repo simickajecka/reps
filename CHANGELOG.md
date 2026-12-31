@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.0
+
+- **Color scheme** in Settings → Reps: use Reps in light or dark without changing the rest of Obsidian.
+
 ## 0.3.1
 
 Fixes from testing on large and unusual vaults.

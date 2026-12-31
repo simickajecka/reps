@@ -7,7 +7,7 @@ import { HABITS_VIEW, HabitsView } from "./habits/view";
 import { appendLine, appendToInbox, inboxFilePath, notePath } from "./inbox";
 import { QuickAddModal } from "./modal";
 import { type TaskDefaults, formatTask, parseTask, tasksToAdd, toISODate } from "./parser";
-import { DEFAULT_SETTINGS, RepsSettingTab, type RepsSettings } from "./settings";
+import { type ColorScheme, DEFAULT_SETTINGS, RepsSettingTab, type RepsSettings } from "./settings";
 import { SortInboxModal } from "./sort-modal";
 import { TaskStore } from "./tasks/store";
 import { PLANNER_VIEW, PlannerView } from "./view/planner";
@@ -21,6 +21,10 @@ export default class RepsPlugin extends Plugin {
 
 	async onload(): Promise<void> {
 		await this.loadSettings();
+
+		this.applyColorScheme();
+		this.registerEvent(this.app.workspace.on("window-open", (_, win) => markColorScheme(win.document, this.settings.colorScheme)));
+		this.register(() => this.applyColorScheme("obsidian"));
 
 		this.store = new TaskStore(this.app, () => this.settings.taskTag);
 		this.registerView(PLANNER_VIEW, (leaf) => new PlannerView(leaf, this));
@@ -270,6 +274,12 @@ export default class RepsPlugin extends Plugin {
 		update();
 	}
 
+	/** Marks each window with the color scheme chosen for Reps. The styles do the rest. */
+	applyColorScheme(scheme = this.settings.colorScheme): void {
+		markColorScheme(document, scheme);
+		this.app.workspace.iterateAllLeaves((leaf) => markColorScheme(leaf.view.containerEl.ownerDocument, scheme));
+	}
+
 	refreshPlanners(): void {
 		for (const leaf of this.app.workspace.getLeavesOfType(PLANNER_VIEW)) {
 			if (leaf.view instanceof PlannerView) leaf.view.refresh();
@@ -326,6 +336,7 @@ export default class RepsPlugin extends Plugin {
 	/** The settings were changed by sync. */
 	async onExternalSettingsChange(): Promise<void> {
 		await this.loadSettings();
+		this.applyColorScheme();
 		await Promise.all([this.store.rebuild(), this.habits.rebuild()]);
 		this.refreshPlanners();
 	}
@@ -340,6 +351,11 @@ export default class RepsPlugin extends Plugin {
 	async saveSettings(): Promise<void> {
 		await this.saveData({ ...this.settings, focusSession: this.focus?.session });
 	}
+}
+
+function markColorScheme({ body }: Document, scheme: ColorScheme): void {
+	body.toggleClass("reps-light", scheme === "light");
+	body.toggleClass("reps-dark", scheme === "dark");
 }
 
 /** The time left, or the time so far on the stopwatch. */

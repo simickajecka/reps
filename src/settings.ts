@@ -2,10 +2,14 @@ import { App, PluginSettingTab, Setting } from "obsidian";
 import type { ViewMode, WeekStart } from "./dates";
 import type RepsPlugin from "./main";
 
+/** "obsidian" follows Obsidian; the others are for Reps alone. */
+export type ColorScheme = "obsidian" | "light" | "dark";
+
 export interface RepsSettings {
 	inboxPath: string;
 	taskTag: string;
 	addCreatedDate: boolean;
+	colorScheme: ColorScheme;
 	defaultView: ViewMode;
 	weekStart: WeekStart;
 	/** Minutes, for tasks with a start time and no end time. */
@@ -29,6 +33,7 @@ export const DEFAULT_SETTINGS: RepsSettings = {
 	inboxPath: "Inbox.md",
 	taskTag: "",
 	addCreatedDate: false,
+	colorScheme: "obsidian",
 	defaultView: "week",
 	weekStart: 1,
 	defaultDuration: 60,
@@ -98,6 +103,20 @@ export class RepsSettingTab extends PluginSettingTab {
 					this.plugin.settings.addCreatedDate = value;
 					await this.plugin.saveSettings();
 				}),
+			);
+
+		new Setting(containerEl)
+			.setName("Color scheme")
+			.setDesc("Light or dark for Reps only. The rest of Obsidian stays as it is.")
+			.addDropdown((dropdown) =>
+				dropdown
+					.addOptions({ obsidian: "Same as Obsidian", light: "Light", dark: "Dark" })
+					.setValue(this.plugin.settings.colorScheme)
+					.onChange(async (value) => {
+						this.plugin.settings.colorScheme = value as ColorScheme;
+						this.plugin.applyColorScheme();
+						await this.plugin.saveSettings();
+					}),
 			);
 
 		new Setting(containerEl).setName("Planner").setHeading();

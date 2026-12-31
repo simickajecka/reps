@@ -1,3 +1,73 @@
+/*
+ * A color scheme of its own, from Settings → Reps. It only does something when Obsidian shows
+ * the other one, so a theme's own colors stay when they match. The values are Obsidian's defaults.
+ */
+.theme-dark.reps-light :is(.workspace-leaf-content[data-type^="reps-"], .reps-modal, .reps-habit-modal, .reps-prompt-modal, .reps-pick-modal) {
+	color-scheme: light;
+	--background-primary: #fff;
+	--background-primary-alt: #fafafa;
+	--background-secondary: #f6f6f6;
+	--background-secondary-alt: #fcfcfc;
+	--background-modifier-hover: rgba(0, 0, 0, 0.067);
+	--background-modifier-border: #e4e4e4;
+	--background-modifier-border-hover: #dadada;
+	--background-modifier-border-focus: #bdbdbd;
+	--background-modifier-form-field: #fff;
+	--interactive-normal: #fff;
+	--interactive-hover: #fafafa;
+	--text-normal: #222;
+	--text-muted: #5c5c5c;
+	--text-faint: #ababab;
+	--color-red: #e93147;
+	--color-orange: #ec7500;
+	--color-green: #08b94e;
+	--color-blue: #086ddd;
+	--color-pink: #d53984;
+}
+
+.theme-light.reps-dark :is(.workspace-leaf-content[data-type^="reps-"], .reps-modal, .reps-habit-modal, .reps-prompt-modal, .reps-pick-modal) {
+	color-scheme: dark;
+	--background-primary: #1c1c1c;
+	--background-primary-alt: #232323;
+	--background-secondary: #282828;
+	--background-secondary-alt: #212121;
+	--background-modifier-hover: rgba(255, 255, 255, 0.067);
+	--background-modifier-border: #333;
+	--background-modifier-border-hover: #3f3f3f;
+	--background-modifier-border-focus: #555;
+	--background-modifier-form-field: #2e2e2e;
+	--interactive-normal: #333;
+	--interactive-hover: #3f3f3f;
+	--text-normal: #dadada;
+	--text-muted: #b3b3b3;
+	--text-faint: #666;
+	--color-red: #fb464c;
+	--color-orange: #e9973f;
+	--color-green: #44cf6e;
+	--color-blue: #027aff;
+	--color-pink: #fa99cd;
+}
+
+/* Obsidian works these out for the whole window, so they have to be worked out again here. */
+:is(.theme-dark.reps-light, .theme-light.reps-dark) :is(.workspace-leaf-content[data-type^="reps-"], .reps-modal, .reps-habit-modal, .reps-prompt-modal, .reps-pick-modal) {
+	--text-error: var(--color-red);
+	--caret-color: var(--text-normal);
+	--icon-color: var(--text-muted);
+	--icon-color-hover: var(--text-muted);
+	--icon-color-focused: var(--text-normal);
+	--divider-color: var(--background-modifier-border);
+	--checkbox-border-color: var(--text-faint);
+	--dropdown-background: var(--interactive-normal);
+	--dropdown-background-hover: var(--interactive-hover);
+	--modal-background: var(--background-primary);
+	--modal-border-color: var(--background-modifier-border);
+	--prompt-border-color: var(--background-modifier-border);
+	--file-header-background: var(--background-secondary);
+	--file-header-background-focused: var(--background-secondary);
+	background-color: var(--background-primary);
+	color: var(--text-normal);
+}
+
 /* Reps follows the accent color set in Settings → Appearance. */
 
 .reps-modal,
@@ -2062,16 +2132,16 @@
 	stroke-width: 1.5px;
 }
 
-.theme-dark .reps-dial-glass {
+:is(.theme-dark:not(.reps-light), .reps-dark) .reps-dial-glass {
 	--reps-dial-stroke: rgba(255, 255, 255, 0.07);
 	background-color: rgba(255, 255, 255, 0.05);
 }
 
-.theme-dark :is(.reps-dial-rim, .reps-dial-gleams) {
+:is(.theme-dark:not(.reps-light), .reps-dark) :is(.reps-dial-rim, .reps-dial-gleams) {
 	stroke: rgba(255, 255, 255, 0.4);
 }
 
-.theme-dark .reps-dial-edge {
+:is(.theme-dark:not(.reps-light), .reps-dark) .reps-dial-edge {
 	stroke: rgba(255, 255, 255, 0.16);
 }
 

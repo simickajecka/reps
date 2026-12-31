@@ -313,6 +313,7 @@ It also works with the Action button and Back Tap. On Android, a shortcut app th
 - **Inbox note**: where new tasks go. Default `Inbox.md`, created if it doesn't exist.
 - **Task tag**: if the Tasks plugin uses a global filter such as `#task`, enter it and every new task gets it.
 - **Add created date**: mark each task with the day it was added (➕).
+- **Color scheme**: light or dark for Reps only, while the rest of Obsidian stays as it is. Default is the same as Obsidian. Right-click menus and the bars around Reps stay Obsidian's.
 - **Default view**: what the planner shows when it opens. Default Week.
 - **Default task length**: how long a task with only a start time lasts in the grid, and how long a task added from a clicked slot is. Default 1 hour.
 - **Week starts on**: Monday or Sunday.

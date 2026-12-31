@@ -20,6 +20,7 @@ export class TaskPickModal extends FuzzySuggestModal<TaskRef> {
 		private readonly onPick: (ref: TaskRef) => void,
 	) {
 		super(app);
+		this.modalEl.addClass("reps-pick-modal");
 		this.setPlaceholder("Focus on which task?");
 	}
 

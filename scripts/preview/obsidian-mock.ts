@@ -50,7 +50,7 @@ export class Events {
 	on(name: string, fn: Function) { const list = this.handlers.get(name) ?? []; list.push(fn); this.handlers.set(name, list); return { name, fn }; }
 	trigger(name: string, ...args: unknown[]) { for (const fn of this.handlers.get(name) ?? []) fn(...args); }
 }
-export class FuzzySuggestModal<T> { constructor(public app: any) {} setPlaceholder() {} open() {} }
+export class FuzzySuggestModal<T> { modalEl = document.createElement("div"); constructor(public app: any) {} setPlaceholder() {} open() {} }
 export class Setting { constructor(_el: HTMLElement) {} }
 export class Notice { constructor(m: string) { console.log("Notice:", m); } }
 export class TFile {

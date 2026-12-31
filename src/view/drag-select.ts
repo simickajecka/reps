@@ -26,6 +26,8 @@ export interface DragSelect {
 export function onDragSelect(el: HTMLElement, select: DragSelect): void {
 	let active = false;
 	let held = false;
+	/** Pressed on something that slides, and not let go. */
+	let sliding = false;
 
 	el.addEventListener("pointerdown", (press) => {
 		held = false;
@@ -83,9 +85,19 @@ export function onDragSelect(el: HTMLElement, select: DragSelect): void {
 			// The button is still down; its release must not count as a click.
 			swallowNextClick(win);
 		};
+		// A second finger is there to zoom.
+		const onSecond = (event: PointerEvent) => {
+			if (!select.slides || event.pointerId === press.pointerId) return;
+			stop();
+			if (!active) return;
+			active = false;
+			select.end(true);
+		};
 		const stop = () => {
+			sliding = false;
 			win.clearTimeout(hold);
 			win.clearInterval(scrolling);
+			win.removeEventListener("pointerdown", onSecond);
 			win.removeEventListener("pointermove", onMove);
 			win.removeEventListener("pointerup", onUp);
 			win.removeEventListener("pointercancel", onUp);
@@ -93,6 +105,8 @@ export function onDragSelect(el: HTMLElement, select: DragSelect): void {
 		};
 
 		const hold = holds || select.slides ? win.setTimeout(begin, HOLD_MS) : undefined;
+		sliding = !!select.slides;
+		win.addEventListener("pointerdown", onSecond);
 		win.addEventListener("pointermove", onMove);
 		win.addEventListener("pointerup", onUp);
 		win.addEventListener("pointercancel", onUp);
@@ -103,7 +117,7 @@ export function onDragSelect(el: HTMLElement, select: DragSelect): void {
 	el.addEventListener(
 		"touchmove",
 		(event) => {
-			if (!active && !select.slides) return;
+			if (!active && !sliding) return;
 			event.preventDefault();
 			event.stopPropagation();
 		},

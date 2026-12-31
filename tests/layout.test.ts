@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { barsThatFit, draggedRange, fromMinutes, layoutDay, monthOnLine, snap, toMinutes } from "../src/view/layout";
+import { barsThatFit, draggedRange, fromMinutes, layoutDay, monthOnLine, namesOut, pulledZoom, restingZoom, snap, toMinutes } from "../src/view/layout";
 
 const lanes = (items: ReturnType<typeof layoutDay>) =>
 	Object.fromEntries(items.map((i) => [i.id, [i.lane, i.lanes]]));
@@ -113,5 +113,19 @@ describe("monthOnLine", () => {
 
 	it("stays on the first and last month past the ends", () => {
 		expect(slide(-40, 700)).toEqual([0, 59]);
+	});
+});
+
+describe("zooming the five years", () => {
+	it("follows the fingers and gives a little past both ends", () => {
+		expect(pulledZoom(3)).toBe(3);
+		expect(pulledZoom(0.5)).toBeGreaterThan(0.8);
+		expect(pulledZoom(12)).toBeGreaterThan(6);
+		expect(pulledZoom(12)).toBeLessThan(7);
+	});
+
+	it("never rests where the names of the months are only half out", () => {
+		for (let zoom = 0.8; zoom < 7; zoom += 0.1) expect([0, 1]).toContain(namesOut(restingZoom(zoom)));
+		expect([1.3, 2, 4, 6.5].map(restingZoom)).toEqual([1, 2.6, 4, 6]);
 	});
 });

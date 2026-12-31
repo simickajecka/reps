@@ -39,9 +39,13 @@ import {
 	fromMinutes,
 	layoutDay,
 	monthOnLine,
+	namesOut,
+	pulledZoom,
+	restingZoom,
 	snap,
 	toMinutes,
 } from "./layout";
+import { onPinch } from "./pinch";
 import { SwipeSteps } from "./swipe";
 import { Ticker } from "./ticker";
 import { WhenShown } from "./when-shown";
@@ -70,6 +74,9 @@ const DOUBLE_CLICK_MS = 500;
 const DOUBLE_TAP_MS = 300;
 /** Sliding this far to the side of the five-year line means no month. */
 const CANCEL_PX = 160;
+/** Zooming in, months come out one after the other, up to this many away from the fingers. */
+const WAVE_MONTHS = 18;
+const SETTLE_MS = 320;
 const ROMAN_MONTHS = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII"];
 const MORNING = 8 * 60;
 
@@ -113,6 +120,8 @@ export class PlannerView extends ItemView {
 	private readonly ticker = new Ticker();
 	/** The year tapped once, while a second tap can still come. */
 	private tappedYear: string | undefined;
+	/** How far the five-year line is stretched. 1 shows all of it. */
+	private lineZoom = 1;
 	private yearTapTimer: number | undefined;
 	private focusRecords: FocusRecord[] = [];
 	private tag = "";
@@ -371,6 +380,7 @@ export class PlannerView extends ItemView {
 
 	private setMode(mode: ViewMode): void {
 		this.forgetYearTap();
+		this.lineZoom = 1;
 		this.mode = mode;
 		this.weekFrom = undefined;
 		this.selectedDays.clear();
@@ -1055,16 +1065,27 @@ export class PlannerView extends ItemView {
 		this.makeDaySelect(grid, body);
 	}
 
-	/** This year and the next four on one line. Slide along it to a month, click a year to open it, or twice to write its goals. */
+	/**
+	 * This year and the next four on one line. Slide along it to a month, click a
+	 * year to open it, or twice to write its goals. With two fingers it stretches,
+	 * and then a click opens a month.
+	 */
 	private renderFiveYears(root: HTMLElement, days: string[], today: string): void {
 		const months = days.filter((day) => day.endsWith("-01"));
-		const line = root.createDiv("reps-body reps-years").createDiv("reps-years-line");
+		const body = root.createDiv("reps-body reps-years");
+		const line = body.createDiv("reps-years-line");
 		const mark = (day: string, cls: string) => {
 			const el = line.createDiv(cls);
 			const month = months.indexOf(`${day.slice(0, 8)}01`);
 			el.style.top = `${((month + Number(day.slice(8)) / 32) / months.length) * 100}%`;
 			return el;
 		};
+
+		months.forEach((month, i) => {
+			const tick = line.createDiv("reps-years-tick");
+			tick.style.top = `${(i / months.length) * 100}%`;
+			tick.createSpan({ text: fromISODate(month).toLocaleDateString(undefined, { month: "short" }) });
+		});
 
 		const tasks = this.plugin.store.all();
 		const goals = new Map<string, string[]>();
@@ -1077,20 +1098,28 @@ export class PlannerView extends ItemView {
 				const due = task.due ?? task.scheduled ?? "";
 				const day = due.startsWith(first.slice(0, 4)) ? due : `${first.slice(0, 4)}-12-31`;
 				const text = displayText(task.text);
-				const dot = mark(day, "reps-years-goal");
-				dot.setAttr("aria-label", text);
-				dot.toggleClass("is-done", isDone({ task }));
+				const goal = mark(day, "reps-years-mark reps-years-goal");
+				goal.setAttr("aria-label", text);
+				goal.createSpan({ text });
+				goal.toggleClass("is-done", isDone({ task }));
 				const month = `${day.slice(0, 8)}01`;
 				goals.set(month, [...(goals.get(month) ?? []), text]);
 			}
 		}
-		mark(today, "reps-years-today").setText("Today");
+		mark(today, "reps-years-mark reps-years-today").createSpan({ text: "Today" });
 
 		line.addEventListener("click", (event) => {
 			const { top, height } = line.getBoundingClientRect();
-			this.onYearTap(`${months[monthOnLine(event.clientY - top, height, months.length)].slice(0, 4)}-01-01`);
+			const month = months[monthOnLine(event.clientY - top, height, months.length)];
+			if (this.lineZoom === 1) {
+				this.onYearTap(`${month.slice(0, 4)}-01-01`);
+				return;
+			}
+			this.anchor = month;
+			this.setMode("month");
 		});
 		this.makeMonthSlide(line, months, goals);
+		this.makeLineZoom(body, line);
 	}
 
 	/** One tap opens the year, once it's clear that no second one follows. Two open its goals. */
@@ -1127,7 +1156,8 @@ export class PlannerView extends ItemView {
 		let leaving = false;
 		onDragSelect(line, {
 			slides: true,
-			accepts: () => true,
+			// Zoomed in, one finger scrolls.
+			accepts: () => this.lineZoom === 1 && !this.selecting,
 			start: (press) => {
 				this.selecting = true;
 				this.forgetYearTap();
@@ -1170,6 +1200,62 @@ export class PlannerView extends ItemView {
 		});
 		// On a phone the first slide is silent if nothing was tapped before it.
 		line.addEventListener("touchend", () => this.ticker.unlock());
+	}
+
+	/** Two fingers stretch the line around the point between them, and the months come out of it. */
+	private makeLineZoom(body: HTMLElement, line: HTMLElement): void {
+		const { win } = line;
+		const ticks = Array.from(line.querySelectorAll<HTMLElement>(".reps-years-tick"));
+		let from = 1;
+		/** The point of the line that's held, from 0 at its top to 1, and where it is on the screen. */
+		let held = 0;
+		let at = 0;
+		let frame = 0;
+		const show = (zoom: number) => {
+			this.lineZoom = zoom;
+			line.style.setProperty("--reps-zoom", String(zoom));
+			line.style.setProperty("--reps-near", String(namesOut(zoom)));
+			body.toggleClass("is-zoomed", zoom > 1);
+		};
+		const hold = (zoom: number) => {
+			show(zoom);
+			const { top, height } = line.getBoundingClientRect();
+			body.scrollTop += top + held * height - at;
+		};
+		show(this.lineZoom);
+
+		onPinch(body, {
+			start: (y) => {
+				win.cancelAnimationFrame(frame);
+				this.selecting = true;
+				this.forgetYearTap();
+				const { top, height } = line.getBoundingClientRect();
+				from = this.lineZoom;
+				at = y;
+				held = clamp((y - top) / height, 0, 1);
+				ticks.forEach((tick, i) => {
+					const away = Math.abs(i + 0.5 - held * ticks.length) / WAVE_MONTHS;
+					tick.style.setProperty("--reps-away", String(Math.min(1, away)));
+				});
+			},
+			move: (scale, y) => {
+				at = y;
+				hold(pulledZoom(from * scale));
+			},
+			end: () => {
+				const start = this.lineZoom;
+				const rest = restingZoom(start);
+				const still = start === rest || win.matchMedia("(prefers-reduced-motion: reduce)").matches;
+				const began = win.performance.now();
+				const step = () => {
+					const t = still ? 1 : Math.min(1, (win.performance.now() - began) / SETTLE_MS);
+					hold(t === 1 ? rest : start + (rest - start) * (1 - (1 - t) ** 3));
+					if (t < 1) frame = win.requestAnimationFrame(step);
+					else this.selecting = false;
+				};
+				step();
+			},
+		});
 	}
 
 	// ---------------------------------------------------------- picking days

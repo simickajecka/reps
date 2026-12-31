@@ -91,6 +91,26 @@ export function monthOnLine(y: number, height: number, months: number, before?: 
 	return Math.max(0, Math.min(months - 1, Math.floor(at)));
 }
 
+/** How far the five-year line stretches: until every month has room for its name, and at most to about a year in view. */
+const ZOOM_NAMES = 2.6;
+const ZOOM_MOST = 6;
+
+/** The zoom while two fingers hold it. It gives a little past either end. */
+export function pulledZoom(zoom: number): number {
+	if (zoom < 1) return zoom ** 0.2;
+	return zoom > ZOOM_MOST ? ZOOM_MOST * (zoom / ZOOM_MOST) ** 0.2 : zoom;
+}
+
+/** Where it goes when let go: all five years, or months you can read. */
+export function restingZoom(zoom: number): number {
+	return zoom < 1.6 ? 1 : Math.max(ZOOM_NAMES, Math.min(ZOOM_MOST, zoom));
+}
+
+/** How far the names of the months are out, from 0 to 1. */
+export function namesOut(zoom: number): number {
+	return Math.max(0, Math.min(1, (zoom - 1.2) / (ZOOM_NAMES - 1.2)));
+}
+
 export function toMinutes(time: string): number {
 	const [h, m] = time.split(":").map(Number);
 	return h * 60 + m;

@@ -3,7 +3,7 @@
 ## 0.4.0
 
 - **Color scheme** in Settings → Reps: use Reps in light or dark without changing the rest of Obsidian.
-- The **5-year** view is one line now. Slide along it to choose a month, instead of holding a year for the wheel. Goals are dots at their deadlines.
+- The **5-year** view is one line now. Slide along it to choose a month, instead of holding a year for the wheel. Goals are dots at their deadlines. Zoom in with two fingers, and the months and the names of your goals come out of the line.
 
 ## 0.3.1
 

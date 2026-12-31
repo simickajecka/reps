@@ -1092,6 +1092,7 @@ export class PlannerView extends ItemView {
 		for (const [i, first] of months.filter((day) => day.endsWith("-01-01")).entries()) {
 			const year = line.createDiv("reps-years-year");
 			year.style.top = `${i * 20}%`;
+			year.toggleClass("is-current", first.slice(0, 4) === today.slice(0, 4));
 			year.createSpan({ text: yearName(first) });
 			for (const { task } of goalsOf(tasks, first.slice(0, 4))) {
 				// A goal without a deadline in the year has until its last day.
@@ -1106,7 +1107,9 @@ export class PlannerView extends ItemView {
 				goals.set(month, [...(goals.get(month) ?? []), text]);
 			}
 		}
-		mark(today, "reps-years-mark reps-years-today").createSpan({ text: "Today" });
+		const now = mark(today, "reps-years-mark reps-years-today");
+		now.createSpan({ text: "Today" });
+		line.style.setProperty("--reps-today", now.style.top);
 
 		line.addEventListener("click", (event) => {
 			const { top, height } = line.getBoundingClientRect();

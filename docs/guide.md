@@ -162,7 +162,7 @@ When the inbox is empty, **Look through Later** goes through the tasks you put o
 - **Week** can also be a **grid**: a mini month and one box per day, like a paper week planner. Switch with the button left of the title.
 - **Month** shows each day's tasks as bars, as many as there's room for and a count of the rest, or as colored dots on a phone.
 - **Year** shows all twelve months at once. Days with tasks are tinted, stronger the more there are. Click a day to open it, or a month's name to open the month. On a phone, tap a month.
-- **Double-click Year** to see this year and the next four. The button then says **5-year**; double-click it again to get back to one year. They're on one line, with a dot for today and an orange one for the deadline of each goal. Slide up or down along the line to choose a month, and let go to open it. Slide far to the side, or press Esc, to cancel. Click a year to open it. To see the months and the names of your goals, spread two fingers on the line (or pinch on a trackpad). Then scroll through it with one finger, and tap a month to open it. Pinch to get all five years back.
+- **Double-click Year** to see this year and the next four. The button then says **5-year**; double-click it again to get back to one year. They're on one line, colored as far as today, with an orange ring at the deadline of each goal. Slide up or down along the line to choose a month, and let go to open it. Slide far to the side, or press Esc, to cancel. Click a year to open it. To see the months and the names of your goals, spread two fingers on the line (or pinch on a trackpad). Then scroll through it with one finger, and tap a month to open it. Pinch to get all five years back.
 - On a trackpad, swipe sideways with two fingers over the calendar to move **Day, 3 days and Week** by one day per swipe. With a mouse, hold Shift and turn the wheel. In **Month**, swipe up or down, or turn the wheel, to change the month, and in **Year** to change the year. In the week **grid** that goes to the next or previous 7 days. The arrows still move a whole view, and **Today** puts the week back on its usual first day.
 - A task sits on the day it's planned for (its scheduled date), or on its deadline if it isn't planned yet.
 - The timer and habit buttons at the top right open those. With the habits open, there's one to go back to the planner.
@@ -190,7 +190,7 @@ A task can have a day you plan to do it (⏳) and a deadline (📅). Write both,
 
 ### Goals for a year
 
-Double-click a year in the five-year view (double-tap on a phone) and write up to three things you want to finish that year, each with a tag and a deadline. Each is an orange dot on the line, and its name shows when you slide to that month.
+Double-click a year in the five-year view (double-tap on a phone) and write up to three things you want to finish that year, each with a tag and a deadline. Each is an orange ring on the line, and its name shows when you slide to that month. When it's done, the ring is filled and gray.
 
 **Week** then shows them on top, with the time left and what that week does for each: its tasks and focus time with the same tag. A goal nothing is planned for comes first. Press its **+** to add a task for it, or click the goal to edit it. Tick it when you've reached it. Once a year has no open goals, Week shows the next year's.
 

@@ -1982,6 +1982,8 @@
 	/* planner.ts sets these while two fingers stretch it: how far, and how far the months are out. */
 	--reps-zoom: 1;
 	--reps-near: 0;
+	/* And how far down today is. */
+	--reps-today: 0%;
 	position: relative;
 	height: calc((100% - 40px) * var(--reps-zoom));
 	margin: 20px var(--size-4-3);
@@ -2009,13 +2011,14 @@
 	touch-action: pan-y;
 }
 
+/* Colored as far as today. */
 .reps-years-line::before {
 	content: "";
 	position: absolute;
 	inset: 0 auto 0 var(--reps-years-x);
 	width: var(--reps-years-w);
 	border-radius: 1px;
-	background-color: var(--background-modifier-border);
+	background: linear-gradient(var(--reps-accent) var(--reps-today), var(--background-modifier-border) var(--reps-today));
 }
 
 .reps-years-year {
@@ -2049,6 +2052,15 @@
 	width: 26px;
 	height: var(--reps-years-w);
 	background-color: var(--text-faint);
+}
+
+.reps-years-year.is-current > span {
+	border-color: var(--reps-accent);
+	color: var(--reps-accent);
+}
+
+.reps-years-year.is-current::before {
+	background-color: var(--reps-accent);
 }
 
 /* The months of the year the finger is in. */
@@ -2142,10 +2154,12 @@
 	color: var(--reps-accent);
 }
 
-/* Grows from a small dot, and its name follows once the months are nearly out. */
+/* A ring until it's done. It grows, and its name follows once the months are nearly out. */
 .reps-years-goal::before {
-	--reps-years-size: 8px;
-	background-color: var(--color-orange);
+	--reps-years-size: 10px;
+	box-sizing: border-box;
+	border: 2px solid var(--color-orange);
+	background-color: var(--background-secondary);
 	transform: scale(calc(1 + 0.6 * var(--reps-near)));
 }
 
@@ -2156,6 +2170,7 @@
 }
 
 .reps-years-goal.is-done::before {
+	border-color: var(--text-faint);
 	background-color: var(--text-faint);
 }
 

@@ -2031,12 +2031,14 @@
 	line-height: 24px;
 }
 
-/* Stays in view as long as its year does. */
+/* Underlined, with its middle at its mark on the line. Stays in view as long as its year does. */
 .reps-years-year > span {
 	position: sticky;
-	top: 8px;
+	top: 7px;
 	display: block;
-	margin-top: -12px;
+	width: fit-content;
+	margin-top: -13px;
+	border-bottom: var(--reps-years-w) solid var(--text-faint);
 }
 
 .reps-years-year::before {
